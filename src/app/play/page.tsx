@@ -63,7 +63,19 @@ export default function PlayPage() {
 
   useEffect(() => {
     // Initial load
-    showNextQuestion();
+    startTransition(async () => {
+      try {
+        const newQuestion = await getNewQuestion();
+        setQuestion(newQuestion);
+      } catch (error) {
+        console.error(error);
+        toast({
+          title: "Error",
+          description: "Could not load the first question. Please try again.",
+          variant: "destructive",
+        });
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -78,7 +90,7 @@ export default function PlayPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-0">
         {/* Left side: Pokédex */}
-        <div className="relative bg-[#c00] rounded-2xl rounded-r-none border-4 border-t-gray-600 border-l-gray-600 border-b-gray-800 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center">
+        <div className="relative bg-[#c00] rounded-2xl md:rounded-r-none border-4 border-t-gray-600 border-l-gray-600 border-b-gray-800 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
             <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
                  <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
@@ -134,59 +146,60 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
+        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
+          <div className="flex-grow flex flex-col justify-center">
+            {/* Digital Screen */}
+            <div className="bg-gray-800 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg">
+              {!isAnswered && "Who's that Pokémon?"}
+              {isAnswered && isCorrect && `Correct! It's ${question?.card.name}!`}
+              {isAnswered && !isCorrect && `Not quite! The answer was ${question?.card.name}.`}
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-              {question ? (
-                question.choices.map((choice) => {
-                  const isSelected = selectedAnswer === choice;
-                  const isTheCorrectAnswer = choice === question.card.name;
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                {question ? (
+                  question.choices.map((choice) => {
+                    const isSelected = selectedAnswer === choice;
+                    const isTheCorrectAnswer = choice === question.card.name;
 
-                  return (
-                    <Button
-                      key={choice}
-                      onClick={() => handleAnswerClick(choice)}
-                      disabled={isAnswered}
-                      variant="secondary"
-                      className={cn(
-                        'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                        'bg-gray-700 text-white border-b-4 border-gray-900 shadow-md',
-                        'hover:bg-gray-600 active:bg-gray-800 active:border-b-0 active:mt-1',
-                        'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
-                        isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-gray-800',
-                        isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
-                        isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
-                        isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
-                      )}
-                    >
-                      <div className="flex items-center justify-center gap-3">
-                        {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-5 w-5 flex-shrink-0" />}
-                        {isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0" />}
-                        <span className="flex-1">{choice}</span>
-                      </div>
-                    </Button>
-                  );
-                })
-              ) : (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-[58px] w-full bg-gray-500/50" />
-                ))
-              )}
+                    return (
+                      <Button
+                        key={choice}
+                        onClick={() => handleAnswerClick(choice)}
+                        disabled={isAnswered}
+                        variant="secondary"
+                        className={cn(
+                          'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
+                          'bg-gray-700 text-white border-b-4 border-gray-900 shadow-md',
+                          'hover:bg-gray-600 active:bg-gray-800 active:border-b-0 active:mt-1',
+                          'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
+                          isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-gray-800',
+                          isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
+                          isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
+                          isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
+                        )}
+                      >
+                        <div className="flex items-center justify-center gap-3">
+                          {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-5 w-5 flex-shrink-0" />}
+                          {isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0" />}
+                          <span className="flex-1">{choice}</span>
+                        </div>
+                      </Button>
+                    );
+                  })
+                ) : (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-[58px] w-full bg-gray-500/50" />
+                  ))
+                )}
+              </div>
             </div>
 
             <div className="mt-auto text-center">
               {isAnswered ? (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  {isCorrect ? (
-                    <p className="text-xl font-semibold text-green-800 dark:text-green-300 bg-green-200 dark:bg-green-800/50 rounded-md py-2 px-4 inline-block">Correct!</p>
-                  ) : (
-                    <p className="text-xl font-semibold text-red-800 dark:text-red-200 bg-red-200 dark:bg-red-800/50 rounded-md py-2 px-4 inline-block">Not quite! The answer was {question?.card.name}.</p>
-                  )}
                   <Button onClick={showNextQuestion} disabled={isPending && !nextQuestion} className="mt-4 w-full sm:w-auto" size="lg">
                     {isPending && !nextQuestion ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
                     Next Card
                   </Button>
-                </div>
               ) : (
                 <Button onClick={showNextQuestion} disabled={!question || (isPending && !nextQuestion)} className="w-full sm:w-auto" variant="outline">
                   {(isPending && !question) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
