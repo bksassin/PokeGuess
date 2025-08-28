@@ -121,9 +121,9 @@ export default function PlayPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
-      <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-0">
+      <div className="w-full max-w-4xl mx-auto grid md:grid-cols-[55%_45%] gap-0">
         {/* Left side: Pokédex */}
-        <div className="relative bg-[#c00] rounded-2xl md:rounded-r-none border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center justify-center">
+        <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#c00] shadow-2xl p-4 flex flex-col items-center justify-center">
             {/* Hinge */}
             <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
                  <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
@@ -155,7 +155,7 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-            <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-2">
+             <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-2">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
@@ -182,7 +182,7 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
+        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-[#c00]">
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
             <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
