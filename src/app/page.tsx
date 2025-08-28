@@ -16,32 +16,29 @@ import { Users, LogIn, HelpCircle } from 'lucide-react';
 
 export default function LandingPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 text-center bg-[#1c1c1c] text-white">
-      <div className="max-w-2xl">
-        <h1 className="text-5xl font-bold tracking-tight text-white sm:text-6xl font-headline">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-[#E0F7FA] p-4 text-center">
+      <div className="max-w-md">
+        <h1 className="text-4xl font-extrabold tracking-tight text-slate-800 sm:text-5xl">
           Who's That Pokémon?
         </h1>
-        <p className="mt-6 text-lg leading-8 text-gray-300">
+        <p className="mt-4 text-lg text-slate-600">
           A Pokémon Card Trivia Game
         </p>
-        <p className="mt-2 text-md leading-8 text-gray-400">
+        <p className="mt-2 text-sm text-slate-500">
           Test your Pokémon knowledge and become the ultimate trainer!
         </p>
-        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Button size="lg" disabled>
-            <LogIn className="mr-2" />
-            Login / Sign Up
-          </Button>
-          <Link href="/play">
-            <Button size="lg">
-              <Users className="mr-2" />
+
+        <div className="mt-8 flex flex-col items-center justify-center gap-4">
+          <Link href="/play" className="w-full">
+            <Button size="lg" className="w-full">
+              <Users />
               Play as Guest
             </Button>
           </Link>
           <Dialog>
-            <DialogTrigger asChild>
-              <Button size="lg" variant="outline">
-                <HelpCircle className="mr-2" />
+            <DialogTrigger asChild className="w-full">
+              <Button size="lg" variant="outline" className="w-full">
+                <HelpCircle />
                 How to Play
               </Button>
             </DialogTrigger>
@@ -73,6 +70,10 @@ export default function LandingPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          <Button size="lg" disabled className="w-full">
+            <LogIn />
+            Login / Sign Up
+          </Button>
         </div>
       </div>
     </main>
