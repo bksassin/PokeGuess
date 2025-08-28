@@ -67,17 +67,11 @@ export default function PlayPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Preload the next question whenever the current one is displayed or answered
-  useEffect(() => {
-    if (question) {
-      preloadNextQuestion();
-    }
-     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question]);
-
   const handleAnswerClick = (answer: string) => {
     if (isAnswered) return;
     setSelectedAnswer(answer);
+    // Preload the next question as soon as the user answers the current one.
+    preloadNextQuestion();
   };
 
   return (
