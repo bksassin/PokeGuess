@@ -84,11 +84,11 @@ export default function PlayPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-4 md:gap-8">
         {/* Left side: Pokédex */}
-        <div className="relative bg-primary rounded-2xl md:rounded-br-none md:rounded-tr-2xl md:rounded-tl-2xl md:rounded-bl-2xl border-4 border-black shadow-2xl p-4 flex flex-col items-center">
+        <div className="relative bg-primary rounded-2xl md:rounded-r-none border-4 border-black shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
-            <div className="absolute top-0 bottom-0 -right-4 w-4 bg-red-800 border-y-4 border-r-4 border-black z-10 hidden md:block">
-                 <div className="h-1/3 border-b-2 border-black"></div>
-                 <div className="h-1/3"></div>
+            <div className="absolute top-0 bottom-0 -right-4 w-8 bg-primary border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-around items-center">
+                 <div className="w-4 h-4 bg-red-700 rounded-full border-2 border-black"></div>
+                 <div className="w-4 h-4 bg-red-700 rounded-full border-2 border-black"></div>
             </div>
 
             {/* Top decorative elements */}
@@ -140,10 +140,7 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-bl-none md:rounded-tl-none p-6 flex flex-col justify-center shadow-lg">
-          <header className="text-center mb-6">
-            <h1 className="text-3xl md:text-4xl font-bold font-headline tracking-tight text-gray-800 dark:text-gray-200">Who's That Pokémon?</h1>
-          </header>
+        <div className="bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
               {question ? (
