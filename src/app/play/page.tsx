@@ -179,8 +179,8 @@ export default function PlayPage() {
             </div>
 
             {/* Top decorative elements */}
-            <div className="w-full flex items-start justify-end mb-2">
-                <div className="flex items-start gap-4 mr-4">
+            <div className="w-full flex items-center justify-between mb-2">
+                 <div className="flex items-start gap-4">
                     {/* Shiny Lens */}
                      <div className="relative w-12 h-12">
                       <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
@@ -201,7 +201,7 @@ export default function PlayPage() {
                         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
                 </div>
-                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center ml-auto">
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
                     Score: {score}
                 </div>
             </div>
@@ -263,14 +263,14 @@ export default function PlayPage() {
                             disabled={isAnswered}
                             variant="secondary"
                             className={cn(
-                              'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                              'bg-sky-600 text-white border-b-4 border-sky-800 shadow-md',
-                              'hover:bg-sky-500 active:bg-sky-700 active:border-b-0 active:mt-1',
-                              'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
-                              isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-sky-700',
-                              isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
-                              isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
-                              isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
+                              'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all rounded-md',
+                              'bg-sky-800 text-white shadow-sm',
+                              'hover:bg-sky-700 active:bg-sky-900',
+                              'disabled:opacity-70',
+                              isSelected && 'opacity-100 ring-2 ring-offset-2 ring-offset-sky-700',
+                              isSelected && isCorrect && 'bg-green-600 text-white ring-green-500 hover:bg-green-600/90 active:bg-green-700',
+                              isSelected && !isCorrect && 'bg-red-600 text-white ring-red-500 hover:bg-red-600/90 active:bg-red-700',
+                              isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-600/50 text-white'
                             )}
                           >
                             <div className="flex items-center justify-center gap-3">
