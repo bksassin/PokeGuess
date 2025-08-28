@@ -31,10 +31,32 @@ function useTypewriter(text: string, speed: number = 50) {
   return displayedText;
 }
 
+const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <line x1="2" y1="12" x2="22" y2="12"></line>
+      <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z"></path>
+      <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z"></path>
+      <circle cx="12" cy="12" r="3" fill="white"></circle>
+    </svg>
+  );
+
 export default function PlayPage() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -123,7 +145,7 @@ export default function PlayPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-[55%_45%] gap-0">
         {/* Left side: Pokédex */}
-        <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#c00] shadow-2xl p-4 flex flex-col items-center justify-center">
+        <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#c00] shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
             <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
                  <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
@@ -131,31 +153,35 @@ export default function PlayPage() {
             </div>
 
             {/* Top decorative elements */}
-            <div className="w-full flex items-start gap-4 mb-4">
-                {/* Shiny Lens */}
-                <div className="relative w-10 h-10">
-                  <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
-                  <div className="absolute inset-1 bg-cyan-500 rounded-full"></div>
-                  <div className="absolute inset-2 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
-                  <div 
-                    className="absolute top-1.5 left-1.5 w-3 h-3 bg-white/50 rounded-full blur-sm" 
-                    style={{ transform: 'rotate(-45deg)' }}
-                  ></div>
-                   <div 
-                    className="absolute top-2 left-3 w-4 h-1 bg-white/40 rounded-full blur-sm" 
-                    style={{ transform: 'rotate(-45deg)' }}
-                  ></div>
+            <div className="w-full flex items-start justify-between mb-2">
+                <div className="flex items-start gap-4">
+                    {/* Shiny Lens */}
+                     <div className="relative w-12 h-12">
+                      <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
+                      <div className="absolute inset-1 bg-cyan-500 rounded-full"></div>
+                      <div className="absolute inset-2 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
+                      <div 
+                        className="absolute top-1.5 left-1.5 w-3 h-3 bg-white/50 rounded-full blur-sm" 
+                        style={{ transform: 'rotate(-45deg)' }}
+                      ></div>
+                       <div 
+                        className="absolute top-2 left-3 w-4 h-1 bg-white/40 rounded-full blur-sm" 
+                        style={{ transform: 'rotate(-45deg)' }}
+                      ></div>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                        <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-black"></div>
+                        <div className="w-4 h-4 bg-yellow-400 rounded-full border-2 border-black"></div>
+                        <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
+                    </div>
                 </div>
-
-                <div className="flex gap-2 pt-2">
-                    <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-black"></div>
-                    <div className="w-4 h-4 bg-yellow-400 rounded-full border-2 border-black"></div>
-                    <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
+                 <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center">
+                    Score: {score}
                 </div>
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-2">
+             <div className="aspect-[63/88] w-full max-w-xs bg-sky-900/80 rounded-lg shadow-inner flex items-center justify-center p-2 flex-grow">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
@@ -182,7 +208,15 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-[#c00]">
+        <div className="relative bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-[#c00]">
+           <div className="absolute top-4 right-6 bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center flex items-center gap-2">
+                <span>Lives:</span>
+                <div className="flex gap-1">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                    <PokeballIcon key={i} className={cn("h-5 w-5", i < lives ? 'text-white' : 'text-gray-700')} />
+                    ))}
+                </div>
+            </div>
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
             <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
