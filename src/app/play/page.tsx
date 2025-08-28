@@ -124,7 +124,7 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-            <div className="aspect-[63/88] w-full max-w-xs bg-sky-900/70 rounded-lg shadow-inner flex items-center justify-center p-4">
+            <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-4">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
@@ -154,7 +154,7 @@ export default function PlayPage() {
         <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
-            <div className="bg-gray-800 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg">
+            <div className="bg-sky-800 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg">
               {!isAnswered && "Who's that Pokémon?"}
               {isAnswered && isCorrect && `Correct! It's ${question?.card.name}!`}
               {isAnswered && !isCorrect && `Not quite! The answer was ${question?.card.name}.`}
