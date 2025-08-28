@@ -172,14 +172,14 @@ export default function PlayPage() {
                   key={i}
                   className="w-full h-1"
                   style={{
-                    background: 'linear-gradient(to right, #600, #900, #600)',
+                    background: 'linear-gradient(to right, #9f0000, #7f0000, #9f0000)',
                   }}
                 />
               ))}
             </div>
 
             {/* Top decorative elements */}
-            <div className="w-full flex items-start justify-between mb-2">
+            <div className="w-full flex items-start justify-end mb-2">
                 <div className="flex items-start gap-4 mr-4">
                     {/* Shiny Lens */}
                      <div className="relative w-12 h-12">
@@ -201,7 +201,7 @@ export default function PlayPage() {
                         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
                 </div>
-                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center">
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center ml-auto">
                     Score: {score}
                 </div>
             </div>
@@ -249,7 +249,7 @@ export default function PlayPage() {
               <span>{displayedMessage}</span>
             </div>
 
-            <div className="bg-sky-700/80 p-4 rounded-lg shadow-inner mb-6">
+            <div className="p-4 rounded-lg shadow-inner mb-6" style={{backgroundColor: '#7aceff'}}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {question ? (
                       question.choices.map((choice) => {
