@@ -45,13 +45,13 @@ function shuffle<T>(array: T[]): T[] {
 
 /**
  * Fetches a single random Pokemon card from a small subset for faster testing.
- * This function now fetches a single page of 10 cards and picks one randomly.
+ * This function now fetches the first 4 cards from page 1.
  * @returns A promise that resolves to a random PokemonCard.
  */
 async function getRandomPokemonCard(): Promise<PokemonCard> {
     const apiKey = process.env.POKE_API_KEY || '1a448a51-2888-4346-80eb-34cdc740a044';
-    const testPageSize = 10;
-    const page = Math.floor(Math.random() * 5) + 1; // get a page from 1 to 5
+    const testPageSize = 4;
+    const page = 1;
 
     // Fetch a single page of cards to act as our test set
     const cardResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=${page}&pageSize=${testPageSize}`, {
