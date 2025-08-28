@@ -9,6 +9,28 @@ import { getNewQuestion, type Question } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 
+function useTypewriter(text: string, speed: number = 50) {
+  const [displayedText, setDisplayedText] = useState('');
+
+  useEffect(() => {
+    setDisplayedText('');
+    if (text) {
+      let i = 0;
+      const intervalId = setInterval(() => {
+        setDisplayedText(text.slice(0, i + 1));
+        i++;
+        if (i >= text.length) {
+          clearInterval(intervalId);
+        }
+      }, speed);
+
+      return () => clearInterval(intervalId);
+    }
+  }, [text, speed]);
+
+  return displayedText;
+}
+
 export default function PlayPage() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
@@ -18,6 +40,15 @@ export default function PlayPage() {
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
+
+  const getMessage = () => {
+    if (!question) return "";
+    if (!isAnswered) return "Who's that Pokémon?";
+    if (isCorrect) return `Correct! It's ${question.card.name}!`;
+    return `Not quite! The answer was ${question.card.name}.`;
+  }
+
+  const displayedMessage = useTypewriter(getMessage());
 
   const preloadNextQuestion = () => {
     // Don't preload if we already have one or if we are already loading
@@ -124,7 +155,7 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-            <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-4">
+            <div className="aspect-[63/88] w-full max-w-xs bg-sky-700 rounded-lg shadow-inner flex items-center justify-center p-2">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
@@ -154,10 +185,8 @@ export default function PlayPage() {
         <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
-            <div className="bg-sky-800 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg">
-              {!isAnswered && "Who's that Pokémon?"}
-              {isAnswered && isCorrect && `Correct! It's ${question?.card.name}!`}
-              {isAnswered && !isCorrect && `Not quite! The answer was ${question?.card.name}.`}
+            <div className="bg-sky-700 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
+              <span>{displayedMessage}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
