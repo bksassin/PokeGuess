@@ -78,7 +78,7 @@ export default function PlayPage() {
         }
       });
     }
-  }, [question, toast]);
+  }, []); // Only run on initial mount
 
 
   const handleAnswerClick = (answer: string) => {
@@ -102,16 +102,16 @@ export default function PlayPage() {
             {/* Top decorative elements */}
             <div className="w-full flex items-start gap-4 mb-4">
                 {/* Shiny Lens */}
-                <div className="relative w-16 h-16">
+                <div className="relative w-14 h-14">
                   <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
                   <div className="absolute inset-1 bg-cyan-500 rounded-full"></div>
                   <div className="absolute inset-2 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
                   <div 
-                    className="absolute top-3 left-3 w-4 h-4 bg-white/50 rounded-full blur-sm" 
+                    className="absolute top-2.5 left-2.5 w-3 h-3 bg-white/50 rounded-full blur-sm" 
                     style={{ transform: 'rotate(-45deg)' }}
                   ></div>
                    <div 
-                    className="absolute top-4 left-6 w-5 h-2 bg-white/40 rounded-full blur-sm" 
+                    className="absolute top-3 left-5 w-4 h-1.5 bg-white/40 rounded-full blur-sm" 
                     style={{ transform: 'rotate(-45deg)' }}
                   ></div>
                 </div>
