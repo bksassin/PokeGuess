@@ -44,36 +44,58 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Fetches a random Pokemon card from the Pokemon TCG API.
+ * Fetches a single random Pokemon card from the Pokemon TCG API.
+ * This is now a two-step process:
+ * 1. Get the total count of cards.
+ * 2. Request a single card from a random page.
  * @returns A promise that resolves to a random PokemonCard.
  */
 async function getRandomPokemonCard(): Promise<PokemonCard> {
-  const apiKey = process.env.POKE_API_KEY || '1a448a51-2888-4346-80eb-34cdc740a044';
-  
-  const randomPage = Math.floor(Math.random() * 160) + 1;
+    const apiKey = process.env.POKE_API_KEY || '1a448a51-2888-4346-80eb-34cdc740a044';
 
-  const response = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=${randomPage}&pageSize=100`, {
-    headers: {
-      'X-Api-Key': apiKey,
-    },
-    cache: 'no-store',
-  });
+    // First, get the total count of cards to determine the random page
+    const countResponse = await fetch('https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&pageSize=1', {
+        headers: { 'X-Api-Key': apiKey },
+        cache: 'no-store',
+    });
 
-  if (!response.ok) {
-    console.error('Failed to fetch from Pokémon TCG API', { status: response.status, statusText: response.statusText });
-    throw new Error('Could not fetch Pokémon cards. Please try again later.');
-  }
+    if (!countResponse.ok) {
+        console.error('Failed to fetch card count from Pokémon TCG API', { status: countResponse.status, statusText: countResponse.statusText });
+        throw new Error('Could not fetch Pokémon card count.');
+    }
 
-  const data: CardApiResponse = await response.json();
-  const cards = data.data.filter(card => card.images?.large);
+    const countData: CardApiResponse = await countResponse.json();
+    const totalCount = countData.totalCount;
 
-  if (!cards || cards.length === 0) {
-    console.warn('No Pokémon cards with images found on this page. Retrying...');
-    return getRandomPokemonCard(); // Recursive call to try another page
-  }
+    if (totalCount === 0) {
+        throw new Error('No Pokémon cards found.');
+    }
 
-  return cards[Math.floor(Math.random() * cards.length)];
+    const randomPage = Math.floor(Math.random() * totalCount) + 1;
+
+    // Now, fetch the single random card
+    const cardResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=${randomPage}&pageSize=1`, {
+        headers: { 'X-Api-Key': apiKey },
+        cache: 'no-store',
+    });
+
+    if (!cardResponse.ok) {
+        console.error('Failed to fetch a random Pokémon card', { status: cardResponse.status, statusText: cardResponse.statusText });
+        throw new Error('Could not fetch a random Pokémon card.');
+    }
+
+    const cardData: CardApiResponse = await cardResponse.json();
+    const card = cardData.data[0];
+
+    // If for some reason the random card doesn't have an image, try again.
+    if (!card?.images?.large) {
+        console.warn('Random card found without a large image. Retrying...');
+        return getRandomPokemonCard();
+    }
+
+    return card;
 }
+
 
 /**
  * Fetches a new Pokémon question, including a card image, a correct name, and three incorrect names.
