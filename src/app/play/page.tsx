@@ -78,8 +78,7 @@ export default function PlayPage() {
         }
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [question, toast]);
 
 
   const handleAnswerClick = (answer: string) => {
@@ -195,7 +194,8 @@ export default function PlayPage() {
                 className={cn(
                   'h-auto py-2 px-6 justify-center text-center text-sm font-bold transition-all text-white',
                   'bg-[#c00] border-2 border-t-red-400 border-l-red-400 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
-                  'hover:bg-red-800 active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
+                  'hover:bg-red-800',
+                  'active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
                   'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-red-700 disabled:hover:bg-red-700 disabled:border-red-800'
                 )}
               >
@@ -207,7 +207,8 @@ export default function PlayPage() {
                 className={cn(
                   'h-auto py-2 px-6 justify-center text-center text-sm font-bold transition-all text-white',
                   'bg-[#c00] border-2 border-t-red-400 border-l-red-400 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
-                  'hover:bg-red-800 active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
+                  'hover:bg-red-800',
+                  'active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
                   'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-red-700 disabled:hover:bg-red-700 disabled:border-red-800'
                 )}
               >
