@@ -117,8 +117,8 @@ export async function getNewQuestion(): Promise<Question> {
     const fallbackNames = ["Pikachu", "Charizard", "Bulbasaur", "Squirtle", "Jigglypuff", "Meowth", "Eevee"];
     incorrectNames = shuffle(fallbackNames.filter(name => name !== correctName)).slice(0, 3);
     
-    while (incorrectNames.length < 3) {
-      // Ensure we have 3 names, even if the correct answer was in the fallback list
+    // Ensure we have 3 names, even if the correct answer was in the fallback list
+    while (incorrectNames.length < 3 && fallbackNames.length > 3) {
       const randomFallback = fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
       if (!incorrectNames.includes(randomFallback) && randomFallback !== correctName) {
         incorrectNames.push(randomFallback);
