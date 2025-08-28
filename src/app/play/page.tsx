@@ -68,6 +68,8 @@ export default function PlayPage() {
         try {
           const newQuestion = await getNewQuestion();
           setQuestion(newQuestion);
+          // Preload the next question right away
+          preloadNextQuestion();
         } catch (error) {
           console.error(error);
           toast({
@@ -78,7 +80,7 @@ export default function PlayPage() {
         }
       });
     }
-  }, [question, toast]);
+  }, []); // Changed to run only once on mount to avoid re-triggering
 
 
   const handleAnswerClick = (answer: string) => {
@@ -102,16 +104,16 @@ export default function PlayPage() {
             {/* Top decorative elements */}
             <div className="w-full flex items-start gap-4 mb-4">
                 {/* Shiny Lens */}
-                <div className="relative w-12 h-12">
+                <div className="relative w-10 h-10">
                   <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
                   <div className="absolute inset-1 bg-cyan-500 rounded-full"></div>
                   <div className="absolute inset-2 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
                   <div 
-                    className="absolute top-2 left-2 w-3 h-3 bg-white/50 rounded-full blur-sm" 
+                    className="absolute top-1.5 left-1.5 w-3 h-3 bg-white/50 rounded-full blur-sm" 
                     style={{ transform: 'rotate(-45deg)' }}
                   ></div>
                    <div 
-                    className="absolute top-2.5 left-4 w-4 h-1.5 bg-white/40 rounded-full blur-sm" 
+                    className="absolute top-2 left-3 w-4 h-1 bg-white/40 rounded-full blur-sm" 
                     style={{ transform: 'rotate(-45deg)' }}
                   ></div>
                 </div>
@@ -124,7 +126,7 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-            <div className="aspect-[63/88] w-full max-w-xs bg-gray-800 rounded-lg shadow-inner flex items-center justify-center p-2">
+            <div className="aspect-[63/88] w-full max-w-xs bg-sky-900 rounded-lg shadow-inner flex items-center justify-center p-4">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
