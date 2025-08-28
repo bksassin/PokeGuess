@@ -160,13 +160,9 @@ export default function PlayPage() {
         {/* Left side: Pokédex */}
         <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#900] shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
-            <div className="absolute top-0 bottom-0 -right-4 w-8 z-10 hidden md:flex flex-col justify-around items-center bg-[#a00] py-12">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="w-full h-4 bg-gray-700 relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-gray-600 via-gray-800 to-gray-600"></div>
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gray-500/50"></div>
-                  <div className="absolute bottom-0 left-0 right-0 h-px bg-black/50"></div>
-                </div>
+            <div className="absolute top-0 bottom-0 -right-4 w-8 z-10 hidden md:flex flex-col justify-around items-center bg-[#a00] py-10">
+              {[...Array(12)].map((_, i) => (
+                <div key={i} className="w-full h-2 bg-[#800]"></div>
               ))}
             </div>
 
