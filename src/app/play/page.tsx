@@ -207,10 +207,10 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-xs rounded-lg flex items-center justify-center p-2 flex-grow" style={{backgroundColor: '#7aceff'}}>
-                <div className="w-full h-full relative">
+             <div className="aspect-[63/88] w-full max-w-xs rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow">
+                <div className="w-full h-full bg-gray-700/50 rounded-md relative shadow-lg">
                     {(isPending && !question) || !question ? (
-                        <Skeleton className="w-full h-full rounded-lg bg-sky-900/50" />
+                        <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
                     ) : (
                         question && (
                             <Image
@@ -234,7 +234,7 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="relative bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-[#c00]">
+        <div className="relative bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-red-400 border-r-red-900 border-b-red-900 border-l-[#c00]">
            <div className="absolute top-4 right-6 bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
                 <span>Lives:</span>
                 <div className="flex gap-1">
@@ -249,7 +249,7 @@ export default function PlayPage() {
               <span>{displayedMessage}</span>
             </div>
 
-            <div className="p-4 rounded-lg shadow-inner mb-6" style={{backgroundColor: '#7aceff'}}>
+            <div className="bg-black/30 p-4 rounded-lg shadow-inner mb-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {question ? (
                       question.choices.map((choice) => {
@@ -263,14 +263,19 @@ export default function PlayPage() {
                             disabled={isAnswered}
                             variant="secondary"
                             className={cn(
-                              'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all rounded-md',
-                              'bg-sky-800 text-white shadow-sm',
-                              'hover:bg-sky-700 active:bg-sky-900',
-                              'disabled:opacity-70',
-                              isSelected && 'opacity-100 ring-2 ring-offset-2 ring-offset-sky-700',
-                              isSelected && isCorrect && 'bg-green-600 text-white ring-green-500 hover:bg-green-600/90 active:bg-green-700',
-                              isSelected && !isCorrect && 'bg-red-600 text-white ring-red-500 hover:bg-red-600/90 active:bg-red-700',
-                              isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-600/50 text-white'
+                              'h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                              // Default raised state
+                              'bg-gray-300 border-b-4 border-gray-500',
+                              'hover:bg-gray-200',
+                              // Pushed-in active state
+                              'active:bg-gray-400 active:border-b-0 active:translate-y-1',
+                              // Disabled state
+                              'disabled:bg-gray-400/50 disabled:border-b-4 disabled:border-gray-600/50 disabled:cursor-not-allowed disabled:hover:bg-gray-400/50 disabled:active:translate-y-0 disabled:text-gray-200',
+                              // Correct/Incorrect states
+                              isSelected && 'opacity-100 ring-2 ring-offset-2 ring-offset-gray-800',
+                              isSelected && isCorrect && 'bg-green-500 border-green-700 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
+                              isSelected && !isCorrect && 'bg-red-500 border-red-700 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
+                              isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
                             )}
                           >
                             <div className="flex items-center justify-center gap-3">
