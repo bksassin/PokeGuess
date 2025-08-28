@@ -219,47 +219,49 @@ export default function PlayPage() {
             </div>
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
-            <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
+            <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-20 flex items-center justify-center">
               <span>{displayedMessage}</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                {question ? (
-                  question.choices.map((choice) => {
-                    const isSelected = selectedAnswer === choice;
-                    const isTheCorrectAnswer = choice === question.card.name;
+            <div className="bg-sky-700/80 p-4 rounded-lg shadow-inner mb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {question ? (
+                      question.choices.map((choice) => {
+                        const isSelected = selectedAnswer === choice;
+                        const isTheCorrectAnswer = choice === question.card.name;
 
-                    return (
-                      <Button
-                        key={choice}
-                        onClick={() => handleAnswerClick(choice)}
-                        disabled={isAnswered}
-                        variant="secondary"
-                        className={cn(
-                          'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                          'bg-sky-600 text-white border-b-4 border-sky-800 shadow-md',
-                          'hover:bg-sky-500 active:bg-sky-700 active:border-b-0 active:mt-1',
-                          'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
-                          isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-gray-800',
-                          isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
-                          isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
-                          isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
-                        )}
-                      >
-                        <div className="flex items-center justify-center gap-3">
-                          {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-5 w-5 flex-shrink-0" />}
-                          {isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0" />}
-                          <span className="flex-1">{choice}</span>
-                        </div>
-                      </Button>
-                    );
-                  })
-                ) : (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-[58px] w-full bg-gray-500/50" />
-                  ))
-                )}
-              </div>
+                        return (
+                          <Button
+                            key={choice}
+                            onClick={() => handleAnswerClick(choice)}
+                            disabled={isAnswered}
+                            variant="secondary"
+                            className={cn(
+                              'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
+                              'bg-sky-600 text-white border-b-4 border-sky-800 shadow-md',
+                              'hover:bg-sky-500 active:bg-sky-700 active:border-b-0 active:mt-1',
+                              'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
+                              isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-sky-700',
+                              isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
+                              isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
+                              isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
+                            )}
+                          >
+                            <div className="flex items-center justify-center gap-3">
+                              {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-5 w-5 flex-shrink-0" />}
+                              {isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0" />}
+                              <span className="flex-1">{choice}</span>
+                            </div>
+                          </Button>
+                        );
+                      })
+                    ) : (
+                      Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-[58px] w-full bg-gray-500/50" />
+                      ))
+                    )}
+                  </div>
+            </div>
             </div>
 
              <div className="mt-auto flex justify-center items-center gap-6">
