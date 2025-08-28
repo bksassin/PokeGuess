@@ -40,6 +40,7 @@ export default function Home() {
 
   useEffect(() => {
     loadQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAnswerClick = (answer: string) => {
@@ -50,7 +51,7 @@ export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-md mx-auto">
-        <header className="text-center mb-8">
+        <header className="text-center mb-8 relative">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary">PokeGuess</h1>
           <p className="text-muted-foreground mt-2">Who's That Pokémon?</p>
         </header>
@@ -117,20 +118,27 @@ export default function Home() {
             </div>
           </CardContent>
         </Card>
-
-        {isAnswered && (
-          <div className="mt-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
-             {isCorrect ? (
-              <p className="text-xl font-semibold text-accent-foreground bg-accent/80 rounded-md py-2 px-4 inline-block">Correct!</p>
+        
+        <div className="mt-6 text-center">
+            {isAnswered ? (
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                {isCorrect ? (
+                  <p className="text-xl font-semibold text-accent-foreground bg-accent/80 rounded-md py-2 px-4 inline-block">Correct!</p>
+                ) : (
+                  <p className="text-xl font-semibold text-destructive-foreground bg-destructive/90 rounded-md py-2 px-4 inline-block">Not quite! The answer was {question?.card.name}.</p>
+                )}
+                <Button onClick={loadQuestion} disabled={isPending} className="mt-4 w-full sm:w-auto" size="lg">
+                  {isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
+                  Next Card
+                </Button>
+              </div>
             ) : (
-              <p className="text-xl font-semibold text-destructive-foreground bg-destructive/90 rounded-md py-2 px-4 inline-block">Not quite! The answer was {question?.card.name}.</p>
+              <Button onClick={loadQuestion} disabled={isPending} className="w-full sm:w-auto" variant="outline">
+                {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                New Card
+              </Button>
             )}
-            <Button onClick={loadQuestion} disabled={isPending} className="mt-4 w-full sm:w-auto" size="lg">
-              {isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
-              Play Again
-            </Button>
-          </div>
-        )}
+        </div>
       </div>
     </main>
   );
