@@ -32,12 +32,10 @@ export default function LandingPage() {
             <LogIn className="mr-2" />
             Login / Sign Up
           </Button>
-          <Link href="/play" passHref>
-            <Button size="lg" asChild>
-              <a>
-                <Users className="mr-2" />
-                Play as Guest
-              </a>
+          <Link href="/play" passHref legacyBehavior>
+            <Button as="a" size="lg">
+              <Users className="mr-2" />
+              Play as Guest
             </Button>
           </Link>
           <Dialog>
