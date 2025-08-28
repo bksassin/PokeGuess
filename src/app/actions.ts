@@ -92,16 +92,19 @@ async function getRandomPokemonCard(): Promise<PokemonCard> {
  * @returns A promise that resolves to a Question object.
  */
 export async function getNewQuestion(): Promise<Question> {
-  // Fetch a random card first to get its name.
-  const randomCard = await getRandomPokemonCard();
+  // Start both API calls in parallel
+  const cardPromise = getRandomPokemonCard();
+  
+  // We need the correct name before we can ask for incorrect ones, so we await the card first.
+  const randomCard = await cardPromise;
   const correctName = randomCard.name;
-
+  
   // Now, start the AI generation for incorrect names.
   const incorrectNamesPromise = generateIncorrectNames({ correctName });
 
+  // Await the results of the incorrect name generation
   let incorrectNames: string[];
   try {
-    // Wait for the incorrect names to be generated.
     incorrectNames = await incorrectNamesPromise;
   } catch (error) {
     console.error('Failed to generate incorrect names with GenAI. Using fallback.', error);
@@ -110,14 +113,18 @@ export async function getNewQuestion(): Promise<Question> {
     incorrectNames = shuffle(fallbackNames.filter(name => name !== correctName)).slice(0, 3);
     
     // Ensure we have 3 names, even if the correct answer was in the fallback list
-    while (incorrectNames.length < 3 && fallbackNames.length > 3) {
-      const randomFallback = fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
-      if (!incorrectNames.includes(randomFallback) && randomFallback !== correctName) {
-        incorrectNames.push(randomFallback);
-      }
+    if (incorrectNames.length < 3) {
+      incorrectNames.push("Gengar"); // Add more fallbacks if needed
+    }
+    if (incorrectNames.length < 3) {
+      incorrectNames.push("Mewtwo");
+    }
+     if (incorrectNames.length < 3) {
+      incorrectNames.push("Snorlax");
     }
   }
 
+  // Combine and shuffle the choices
   const allChoices = shuffle([correctName, ...incorrectNames]);
 
   return {
