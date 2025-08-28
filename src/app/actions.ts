@@ -51,9 +51,10 @@ function shuffle<T>(array: T[]): T[] {
 async function getRandomPokemonCard(): Promise<PokemonCard> {
     const apiKey = process.env.POKE_API_KEY || '1a448a51-2888-4346-80eb-34cdc740a044';
     const testPageSize = 10;
+    const page = Math.floor(Math.random() * 5) + 1; // get a page from 1 to 5
 
     // Fetch a single page of cards to act as our test set
-    const cardResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=1&pageSize=${testPageSize}`, {
+    const cardResponse = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=${page}&pageSize=${testPageSize}`, {
         headers: { 'X-Api-Key': apiKey },
         cache: 'no-store',
     });
@@ -91,19 +92,17 @@ async function getRandomPokemonCard(): Promise<PokemonCard> {
  * @returns A promise that resolves to a Question object.
  */
 export async function getNewQuestion(): Promise<Question> {
-  // Start both promises at the same time.
-  const randomCardPromise = getRandomPokemonCard();
-
-  const [randomCard] = await Promise.all([
-    randomCardPromise
-  ]);
-
+  // Fetch a random card first to get its name.
+  const randomCard = await getRandomPokemonCard();
   const correctName = randomCard.name;
+
+  // Now, start the AI generation for incorrect names.
+  const incorrectNamesPromise = generateIncorrectNames({ correctName });
 
   let incorrectNames: string[];
   try {
-    // Generate incorrect names. This runs concurrently with card fetching.
-    incorrectNames = await generateIncorrectNames({ correctName });
+    // Wait for the incorrect names to be generated.
+    incorrectNames = await incorrectNamesPromise;
   } catch (error) {
     console.error('Failed to generate incorrect names with GenAI. Using fallback.', error);
     // Fallback: A simple list of common Pokemon names can be a robust fallback.
