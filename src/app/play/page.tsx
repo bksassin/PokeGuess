@@ -201,8 +201,8 @@ export default function PlayPage() {
                     Next Card
                   </Button>
               ) : (
-                <Button onClick={showNextQuestion} disabled={!question || (isPending && !nextQuestion)} className="w-full sm:w-auto" variant="outline">
-                  {(isPending && !question) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                <Button onClick={showNextQuestion} disabled={!isAnswered} className="w-full sm:w-auto" variant="outline">
+                  <RefreshCw className="mr-2 h-4 w-4" />
                   New Card
                 </Button>
               )}
