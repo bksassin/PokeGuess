@@ -81,14 +81,14 @@ export default function PlayPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-      <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-4 md:gap-8">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
+      <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-0">
         {/* Left side: Pokédex */}
-        <div className="relative bg-primary rounded-2xl md:rounded-r-none border-4 border-black shadow-2xl p-4 flex flex-col items-center">
+        <div className="relative bg-[#c00] rounded-2xl rounded-r-none border-4 border-t-gray-600 border-l-gray-600 border-b-gray-800 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
-            <div className="absolute top-0 bottom-0 -right-4 w-8 bg-primary border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-around items-center">
-                 <div className="w-4 h-4 bg-red-700 rounded-full border-2 border-black"></div>
-                 <div className="w-4 h-4 bg-red-700 rounded-full border-2 border-black"></div>
+            <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
+                 <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
+                 <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
             </div>
 
             {/* Top decorative elements */}
@@ -140,7 +140,7 @@ export default function PlayPage() {
         </div>
 
         {/* Right side: Choices and controls */}
-        <div className="bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg">
+        <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
               {question ? (
@@ -155,13 +155,13 @@ export default function PlayPage() {
                       disabled={isAnswered}
                       variant="secondary"
                       className={cn(
-                        'h-auto py-3 px-4 justify-center text-center transition-all transform motion-safe:hover:scale-105',
-                        'relative text-base',
-                        'dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white',
-                        isAnswered && 'opacity-70 motion-safe:hover:scale-100',
+                        'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
+                        'bg-gray-700 text-white border-b-4 border-gray-900 shadow-md',
+                        'hover:bg-gray-600 active:bg-gray-800 active:border-b-0 active:mt-1',
+                        'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
                         isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-gray-800',
-                        isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 dark:bg-green-600 dark:hover:bg-green-500',
-                        isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 dark:bg-red-600 dark:hover:bg-red-500',
+                        isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
+                        isSelected && !isCorrect && 'bg-red-500 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
                         isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 text-white'
                       )}
                     >
