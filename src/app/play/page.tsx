@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle } from 'lucide-react';
 import { getNewQuestion, type Question } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +55,7 @@ export default function PlayPage() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [isPending, startTransition] = useTransition();
@@ -65,6 +66,7 @@ export default function PlayPage() {
 
   const getMessage = () => {
     if (!question) return "";
+    if (showHint) return `Hint: This Pokémon's type is ${question.card.type}.`;
     if (!isAnswered) return "Who's that Pokémon?";
     if (isCorrect) return `Correct! It's ${question.card.name}!`;
     return `Not quite! The answer was ${question.card.name}.`;
@@ -91,6 +93,7 @@ export default function PlayPage() {
     if (isPending && !nextQuestion) return;
     
     setSelectedAnswer(null);
+    setShowHint(false);
 
     if (nextQuestion) {
       setQuestion(nextQuestion);
@@ -141,6 +144,11 @@ export default function PlayPage() {
     preloadNextQuestion();
   };
 
+  const handleHintClick = () => {
+    if (isAnswered) return;
+    setShowHint(true);
+  }
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-[55%_45%] gap-0">
@@ -182,7 +190,7 @@ export default function PlayPage() {
 
             {/* Card display */}
              <div className="aspect-[63/88] w-full max-w-xs bg-black/80 rounded-lg shadow-inner flex items-center justify-center p-2 flex-grow">
-                <div className="w-full h-full bg-black rounded relative">
+                <div className="w-full h-full bg-sky-900 rounded relative shadow-inner">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg bg-sky-900/50" />
                     ) : (
@@ -193,7 +201,7 @@ export default function PlayPage() {
                                 fill
                                 priority
                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                className="object-contain rounded-lg transition-opacity duration-500"
+                                className="object-contain rounded-lg transition-opacity duration-500 p-2"
                                 data-ai-hint="pokemon card"
                             />
                         )
@@ -263,6 +271,26 @@ export default function PlayPage() {
                   </div>
             </div>
             </div>
+             <div className="flex justify-center mb-6">
+                <Button
+                    onClick={handleHintClick}
+                    disabled={isAnswered || showHint}
+                    className={cn(
+                        'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                        // Default raised state
+                        'bg-yellow-400 border-b-4 border-yellow-600',
+                        'hover:bg-yellow-300',
+                        // Pushed-in active state
+                        'active:bg-yellow-500 active:border-b-0 active:translate-y-1',
+                        // Disabled state
+                        'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
+                    )}
+                >
+                    <HelpCircle className="mr-2 h-4 w-4" />
+                    Need a hint?
+                </Button>
+            </div>
+
 
              <div className="mt-auto flex justify-center items-center gap-6">
               <Button
@@ -303,3 +331,4 @@ export default function PlayPage() {
       </div>
     </main>
   );
+}

@@ -4,14 +4,14 @@ import { generateIncorrectNames } from '@/ai/flows/generate-incorrect-names';
 
 // Static list of Pokémon data to be used instead of API calls
 const POKEMON_DATA = [
-    { name: 'Pikachu', imageUrl: 'https://images.pokemontcg.io/base1/4.png' },
-    { name: 'Charizard', imageUrl: 'https://images.pokemontcg.io/base1/4.png' },
-    { name: 'Bulbasaur', imageUrl: 'https://images.pokemontcg.io/base1/44.png' },
-    { name: 'Squirtle', imageUrl: 'https://images.pokemontcg.io/base1/63.png' },
-    { name: 'Jigglypuff', imageUrl: 'https://images.pokemontcg.io/base2/39.png' },
-    { name: 'Meowth', imageUrl: 'https://images.pokemontcg.io/base2/56.png' },
-    { name: 'Eevee', imageUrl: 'https://images.pokemontcg.io/xy12/89.png' },
-    { name: 'Snorlax', imageUrl: 'https://images.pokemontcg.io/xy12/77.png' },
+    { name: 'Pikachu', imageUrl: 'https://images.pokemontcg.io/base1/4.png', type: 'Electric' },
+    { name: 'Charizard', imageUrl: 'https://images.pokemontcg.io/base1/4.png', type: 'Fire' },
+    { name: 'Bulbasaur', imageUrl: 'https://images.pokemontcg.io/base1/44.png', type: 'Grass' },
+    { name: 'Squirtle', imageUrl: 'https://images.pokemontcg.io/base1/63.png', type: 'Water' },
+    { name: 'Jigglypuff', imageUrl: 'https://images.pokemontcg.io/base2/39.png', type: 'Normal' },
+    { name: 'Meowth', imageUrl: 'https://images.pokemontcg.io/base2/56.png', type: 'Normal' },
+    { name: 'Eevee', imageUrl: 'https://images.pokemontcg.io/xy12/89.png', type: 'Normal' },
+    { name: 'Snorlax', imageUrl: 'https://images.pokemontcg.io/xy12/77.png', type: 'Normal' },
 ];
 
 // Type definition for the question object returned to the client
@@ -19,6 +19,7 @@ export interface Question {
   card: {
     name: string;
     imageUrl: string;
+    type: string;
   };
   choices: string[];
 }
@@ -40,7 +41,7 @@ function shuffle<T>(array: T[]): T[] {
  * Selects a random Pokémon from the hardcoded list.
  * @returns A promise that resolves to a random Pokémon from the static list.
  */
-async function getRandomPokemon(): Promise<{ name: string; imageUrl: string }> {
+async function getRandomPokemon(): Promise<{ name: string; imageUrl: string, type: string }> {
     const randomIndex = Math.floor(Math.random() * POKEMON_DATA.length);
     return POKEMON_DATA[randomIndex];
 }
@@ -88,6 +89,7 @@ export async function getNewQuestion(): Promise<Question> {
     card: {
       name: correctName,
       imageUrl: randomCard.imageUrl,
+      type: randomCard.type,
     },
     choices: allChoices,
   };
