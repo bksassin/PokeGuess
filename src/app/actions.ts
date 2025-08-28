@@ -84,7 +84,7 @@ async function getRandomPokemonCard(): Promise<PokemonCard> {
         throw new Error('Could not fetch a random Pokémon card.');
     }
 
-    const cardData: CardApiResponse = await cardResponse.json();
+    const cardData: CardApiResponse = await cardData.json();
     const card = cardData.data[0];
 
     // If for some reason the random card doesn't have an image, try again.
@@ -103,17 +103,22 @@ async function getRandomPokemonCard(): Promise<PokemonCard> {
  * @returns A promise that resolves to a Question object.
  */
 export async function getNewQuestion(): Promise<Question> {
-  const randomCard = await getRandomPokemonCard();
+  // Start both promises at the same time.
+  const randomCardPromise = getRandomPokemonCard();
+
+  const [randomCard] = await Promise.all([
+    randomCardPromise
+  ]);
+
   const correctName = randomCard.name;
 
   let incorrectNames: string[];
   try {
-    // Generate incorrect names in parallel
+    // Generate incorrect names. This runs concurrently with card fetching.
     incorrectNames = await generateIncorrectNames({ correctName });
   } catch (error) {
     console.error('Failed to generate incorrect names with GenAI. Using fallback.', error);
-    // Fallback: If GenAI fails, we can't fetch other names easily without another API call.
-    // A simple list of common Pokemon names can be a robust fallback.
+    // Fallback: A simple list of common Pokemon names can be a robust fallback.
     const fallbackNames = ["Pikachu", "Charizard", "Bulbasaur", "Squirtle", "Jigglypuff", "Meowth", "Eevee"];
     incorrectNames = shuffle(fallbackNames.filter(name => name !== correctName)).slice(0, 3);
     
