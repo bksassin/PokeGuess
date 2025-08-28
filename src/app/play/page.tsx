@@ -66,10 +66,12 @@ export default function PlayPage() {
 
   const getMessage = () => {
     if (!question) return "";
+    if (isAnswered) {
+      if (isCorrect) return `Correct! It's ${question.card.name}!`;
+      return `Not quite! The answer was ${question.card.name}.`;
+    }
     if (showHint) return `Hint: This Pokémon's type is ${question.card.type}.`;
-    if (!isAnswered) return "Who's that Pokémon?";
-    if (isCorrect) return `Correct! It's ${question.card.name}!`;
-    return `Not quite! The answer was ${question.card.name}.`;
+    return "Who's that Pokémon?";
   }
 
   const displayedMessage = useTypewriter(getMessage());
