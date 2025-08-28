@@ -16,9 +16,9 @@ import { Users, LogIn, HelpCircle } from 'lucide-react';
 
 export default function LandingPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 text-center bg-background">
+    <main className="flex min-h-screen flex-col items-center justify-center p-8 text-center bg-background text-foreground">
       <div className="max-w-2xl">
-        <h1 className="text-5xl font-bold tracking-tight text-primary sm:text-6xl font-headline">
+        <h1 className="text-5xl font-bold tracking-tight text-primary-foreground sm:text-6xl font-headline">
           Who's That Pokémon?
         </h1>
         <p className="mt-6 text-lg leading-8 text-muted-foreground">
@@ -33,7 +33,7 @@ export default function LandingPage() {
             Login / Sign Up
           </Button>
           <Link href="/play" passHref>
-            <Button as="a" size="lg">
+            <Button size="lg">
               <Users className="mr-2" />
               Play as Guest
             </Button>
