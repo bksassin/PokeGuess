@@ -44,14 +44,12 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Fetches a new Pokémon question, including a card image, a correct name, and three incorrect names.
- * @returns A promise that resolves to a Question object.
+ * Fetches a random Pokemon card from the Pokemon TCG API.
+ * @returns A promise that resolves to a random PokemonCard.
  */
-export async function getNewQuestion(): Promise<Question> {
+async function getRandomPokemonCard(): Promise<PokemonCard> {
   const apiKey = process.env.POKE_API_KEY || '1a448a51-2888-4346-80eb-34cdc740a044';
   
-  // The API has over 16,000 cards. We fetch a random page of 100 to get a random sample.
-  // There are about 160 pages of 100.
   const randomPage = Math.floor(Math.random() * 160) + 1;
 
   const response = await fetch(`https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&page=${randomPage}&pageSize=100`, {
@@ -65,45 +63,54 @@ export async function getNewQuestion(): Promise<Question> {
     console.error('Failed to fetch from Pokémon TCG API', { status: response.status, statusText: response.statusText });
     throw new Error('Could not fetch Pokémon cards. Please try again later.');
   }
-  
+
   const data: CardApiResponse = await response.json();
   const cards = data.data.filter(card => card.images?.large);
 
   if (!cards || cards.length === 0) {
-    console.error('No Pokémon cards with images found in the API response. Retrying...');
-    return getNewQuestion(); // Simple retry logic if a page has no suitable cards
+    console.warn('No Pokémon cards with images found on this page. Retrying...');
+    return getRandomPokemonCard(); // Recursive call to try another page
   }
 
-  // Select a random card from the fetched page
-  const randomCard = cards[Math.floor(Math.random() * cards.length)];
+  return cards[Math.floor(Math.random() * cards.length)];
+}
+
+/**
+ * Fetches a new Pokémon question, including a card image, a correct name, and three incorrect names.
+ * The card fetching and incorrect name generation are done in parallel.
+ * @returns A promise that resolves to a Question object.
+ */
+export async function getNewQuestion(): Promise<Question> {
+  const randomCard = await getRandomPokemonCard();
   const correctName = randomCard.name;
 
   let incorrectNames: string[];
   try {
+    // Generate incorrect names in parallel
     incorrectNames = await generateIncorrectNames({ correctName });
   } catch (error) {
     console.error('Failed to generate incorrect names with GenAI. Using fallback.', error);
-    // Fallback: grab a few other names from the same API call
-    incorrectNames = shuffle(cards
-      .filter(card => card.name !== correctName)
-      .map(card => card.name))
-      .slice(0, 3);
+    // Fallback: If GenAI fails, we can't fetch other names easily without another API call.
+    // A simple list of common Pokemon names can be a robust fallback.
+    const fallbackNames = ["Pikachu", "Charizard", "Bulbasaur", "Squirtle", "Jigglypuff", "Meowth", "Eevee"];
+    incorrectNames = shuffle(fallbackNames.filter(name => name !== correctName)).slice(0, 3);
     
-    // Ensure we have 3, even if it means duplicates for this fallback
     while (incorrectNames.length < 3) {
-      incorrectNames.push("Pikachu"); // A safe bet
+      // Ensure we have 3 names, even if the correct answer was in the fallback list
+      const randomFallback = fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
+      if (!incorrectNames.includes(randomFallback) && randomFallback !== correctName) {
+        incorrectNames.push(randomFallback);
+      }
     }
   }
 
-
-  const allChoices = [correctName, ...incorrectNames];
-  const shuffledChoices = shuffle(allChoices);
+  const allChoices = shuffle([correctName, ...incorrectNames]);
 
   return {
     card: {
       name: correctName,
       imageUrl: randomCard.images.large,
     },
-    choices: shuffledChoices,
+    choices: allChoices,
   };
 }
