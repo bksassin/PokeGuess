@@ -84,7 +84,7 @@ async function getRandomPokemonCard(): Promise<PokemonCard> {
         throw new Error('Could not fetch a random Pokémon card.');
     }
 
-    const cardData: CardApiResponse = await cardData.json();
+    const cardData: CardApiResponse = await cardResponse.json();
     const card = cardData.data[0];
 
     // If for some reason the random card doesn't have an image, try again.
