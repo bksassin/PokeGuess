@@ -68,8 +68,6 @@ export default function PlayPage() {
         try {
           const newQuestion = await getNewQuestion();
           setQuestion(newQuestion);
-          // Preload the next question right away
-          preloadNextQuestion();
         } catch (error) {
           console.error(error);
           toast({
@@ -80,7 +78,7 @@ export default function PlayPage() {
         }
       });
     }
-  }, []); // Changed to run only once on mount to avoid re-triggering
+  }, []);
 
 
   const handleAnswerClick = (answer: string) => {
@@ -126,7 +124,7 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-            <div className="aspect-[63/88] w-full max-w-xs bg-sky-900 rounded-lg shadow-inner flex items-center justify-center p-4">
+            <div className="aspect-[63/88] w-full max-w-xs bg-sky-900/70 rounded-lg shadow-inner flex items-center justify-center p-4">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg" />
