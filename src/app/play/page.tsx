@@ -181,10 +181,10 @@ export default function PlayPage() {
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-xs bg-sky-900/80 rounded-lg shadow-inner flex items-center justify-center p-2 flex-grow">
+             <div className="aspect-[63/88] w-full max-w-xs bg-black/80 rounded-lg shadow-inner flex items-center justify-center p-2 flex-grow">
                 <div className="w-full h-full bg-black rounded relative">
                     {(isPending && !question) || !question ? (
-                        <Skeleton className="w-full h-full rounded-lg" />
+                        <Skeleton className="w-full h-full rounded-lg bg-sky-900/50" />
                     ) : (
                         question && (
                             <Image
@@ -219,7 +219,7 @@ export default function PlayPage() {
             </div>
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
-            <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-20 flex items-center justify-center">
+            <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-24 flex items-center justify-center">
               <span>{displayedMessage}</span>
             </div>
 
@@ -269,11 +269,14 @@ export default function PlayPage() {
                 onClick={showNextQuestion}
                 disabled={(isPending && !nextQuestion) || !isAnswered}
                 className={cn(
-                  'h-auto py-2 px-4 justify-center text-center text-sm font-bold transition-all text-white',
-                  'bg-red-700 border-2 border-t-red-500 border-l-red-500 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
+                  'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
+                  // Default raised state
+                  'bg-red-700 border-b-4 border-red-900',
                   'hover:bg-red-600',
-                  'active:bg-red-800 active:border-t-red-900 active:border-l-red-900 active:border-b-red-500 active:border-r-red-500',
-                  'disabled:bg-gray-500 disabled:border-t-gray-400 disabled:border-l-gray-400 disabled:border-b-gray-600 disabled:border-r-gray-600 disabled:cursor-not-allowed disabled:hover:bg-gray-500'
+                   // Pushed-in active state
+                  'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                  // Disabled state
+                  'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                 )}
               >
                 {isPending && !nextQuestion ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
@@ -282,11 +285,14 @@ export default function PlayPage() {
               <Button
                 disabled // Disabled for now as requested
                 className={cn(
-                  'h-auto py-2 px-4 justify-center text-center text-sm font-bold transition-all text-white',
-                   'bg-red-700 border-2 border-t-red-500 border-l-red-500 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
+                  'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
+                  // Default raised state
+                  'bg-red-700 border-b-4 border-red-900',
                   'hover:bg-red-600',
-                  'active:bg-red-800 active:border-t-red-900 active:border-l-red-900 active:border-b-red-500 active:border-r-red-500',
-                  'disabled:bg-gray-500 disabled:border-t-gray-400 disabled:border-l-gray-400 disabled:border-b-gray-600 disabled:border-r-gray-600 disabled:cursor-not-allowed disabled:hover:bg-gray-500'
+                   // Pushed-in active state
+                  'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                  // Disabled state
+                  'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                 )}
               >
                 <ArrowRightToLine className="mr-2 h-4 w-4" />
