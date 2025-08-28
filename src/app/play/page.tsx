@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, RefreshCw } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine } from 'lucide-react';
 import { getNewQuestion, type Question } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
@@ -60,7 +60,7 @@ export default function PlayPage() {
       });
     }
   };
-
+  
   useEffect(() => {
     // Initial load
     startTransition(async () => {
@@ -78,6 +78,7 @@ export default function PlayPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const handleAnswerClick = (answer: string) => {
     if (isAnswered) return;
@@ -185,19 +186,33 @@ export default function PlayPage() {
               </div>
             </div>
 
-            <div className="mt-auto text-center">
-              {isAnswered ? (
-                  <Button onClick={showNextQuestion} disabled={isPending && !nextQuestion} className="mt-4 w-full sm:w-auto" size="lg">
-                    {isPending && !nextQuestion ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
-                    Next Card
-                  </Button>
-              ) : (
-                <Button onClick={showNextQuestion} disabled={!isAnswered} className="w-full sm:w-auto" variant="outline">
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  New Card
-                </Button>
-              )}
-          </div>
+             <div className="mt-auto flex justify-center items-center gap-4">
+              <Button
+                onClick={showNextQuestion}
+                disabled={(isPending && !nextQuestion) || !isAnswered}
+                className={cn(
+                  'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
+                  'bg-gray-200 text-gray-800 border-b-4 border-gray-400 shadow-md',
+                  'hover:bg-gray-100 active:bg-gray-300 active:border-b-0 active:mt-1',
+                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:mt-0 disabled:active:border-b-4'
+                )}
+              >
+                {isPending && !nextQuestion ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
+                Next Card
+              </Button>
+              <Button
+                disabled // Disabled for now as requested
+                className={cn(
+                  'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
+                  'bg-gray-200 text-gray-800 border-b-4 border-gray-400 shadow-md',
+                  'hover:bg-gray-100 active:bg-gray-300 active:border-b-0 active:mt-1',
+                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:mt-0 disabled:active:border-b-4'
+                )}
+              >
+                <ArrowRightToLine className="mr-2 h-5 w-5" />
+                Skip
+              </Button>
+            </div>
         </div>
       </div>
     </main>
