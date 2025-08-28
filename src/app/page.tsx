@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [question, setQuestion] = useState<Question | null>(null);
+  const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -19,29 +20,61 @@ export default function Home() {
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
 
-  const loadQuestion = () => {
+  const preloadNextQuestion = () => {
+    // Don't preload if we already have one or if we are already loading
+    if (nextQuestion || isPending) return;
+
     startTransition(async () => {
       try {
-        setSelectedAnswer(null);
-        // Set question to null to force skeleton loaders
-        setQuestion(null); 
         const newQuestion = await getNewQuestion();
-        setQuestion(newQuestion);
+        setNextQuestion(newQuestion);
       } catch (error) {
-        console.error(error);
-        toast({
-          title: "Error",
-          description: "Could not load a new question. Please try again.",
-          variant: "destructive",
-        });
+         // Silently fail preloading
+        console.error("Failed to preload next question:", error);
       }
     });
+  }
+
+  const showNextQuestion = () => {
+    if (isPending) return;
+    
+    setSelectedAnswer(null);
+
+    if (nextQuestion) {
+      setQuestion(nextQuestion);
+      setNextQuestion(null); // Clear the preloaded question
+    } else {
+      // Fallback to fetching a new one if preloading failed or hasn't finished
+      setQuestion(null); // Show skeleton
+      startTransition(async () => {
+        try {
+          const newQuestion = await getNewQuestion();
+          setQuestion(newQuestion);
+        } catch (error) {
+          console.error(error);
+          toast({
+            title: "Error",
+            description: "Could not load a new question. Please try again.",
+            variant: "destructive",
+          });
+        }
+      });
+    }
   };
 
   useEffect(() => {
-    loadQuestion();
+    // Initial load
+    showNextQuestion();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Preload the next question whenever the current one is displayed or answered
+  useEffect(() => {
+    if (question) {
+      preloadNextQuestion();
+    }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question]);
 
   const handleAnswerClick = (answer: string) => {
     if (isAnswered) return;
@@ -59,7 +92,7 @@ export default function Home() {
         <Card className="overflow-hidden shadow-2xl">
           <CardContent className="p-4 sm:p-6">
             <div className="aspect-[63/88] w-full relative mb-6">
-              {(isPending || !question) ? (
+              {(isPending && !question) || !question ? (
                 <Skeleton className="w-full h-full rounded-lg" />
               ) : (
                 question && (
@@ -74,7 +107,7 @@ export default function Home() {
                   />
                 )
               )}
-               {isPending && (
+               {isPending && !question && (
                   <div className="absolute inset-0 bg-background/80 flex items-center justify-center rounded-lg">
                     <Loader2 className="h-12 w-12 animate-spin text-primary" />
                   </div>
@@ -91,7 +124,7 @@ export default function Home() {
                     <Button
                       key={choice}
                       onClick={() => handleAnswerClick(choice)}
-                      disabled={isAnswered || isPending}
+                      disabled={isAnswered}
                       className={cn(
                         'h-auto py-3 px-4 justify-start text-left transition-all transform motion-safe:hover:scale-105',
                         'relative text-base',
@@ -127,14 +160,14 @@ export default function Home() {
                 ) : (
                   <p className="text-xl font-semibold text-destructive-foreground bg-destructive/90 rounded-md py-2 px-4 inline-block">Not quite! The answer was {question?.card.name}.</p>
                 )}
-                <Button onClick={loadQuestion} disabled={isPending} className="mt-4 w-full sm:w-auto" size="lg">
-                  {isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
+                <Button onClick={showNextQuestion} disabled={isPending && !nextQuestion} className="mt-4 w-full sm:w-auto" size="lg">
+                  {isPending && !nextQuestion ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
                   Next Card
                 </Button>
               </div>
             ) : (
-              <Button onClick={loadQuestion} disabled={isPending} className="w-full sm:w-auto" variant="outline">
-                {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+              <Button onClick={showNextQuestion} disabled={isPending && !question} className="w-full sm:w-auto" variant="outline">
+                {isPending && !question ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
                 New Card
               </Button>
             )}
