@@ -190,7 +190,7 @@ export default function PlayPage() {
                         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
                 </div>
-                 <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center">
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center">
                     Score: {score}
                 </div>
             </div>
@@ -224,7 +224,7 @@ export default function PlayPage() {
 
         {/* Right side: Choices and controls */}
         <div className="relative bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-[#c00]">
-           <div className="absolute top-4 right-6 bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center flex items-center gap-2">
+           <div className="absolute top-4 right-6 bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
                 <span>Lives:</span>
                 <div className="flex gap-1">
                     {Array.from({ length: 3 }).map((_, i) => (
@@ -319,6 +319,7 @@ export default function PlayPage() {
               </Button>
               <Button
                 onClick={handleSkipClick}
+                disabled={isPending && !nextQuestion}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
