@@ -63,19 +63,21 @@ export default function PlayPage() {
   
   useEffect(() => {
     // Initial load
-    startTransition(async () => {
-      try {
-        const newQuestion = await getNewQuestion();
-        setQuestion(newQuestion);
-      } catch (error) {
-        console.error(error);
-        toast({
-          title: "Error",
-          description: "Could not load the first question. Please try again.",
-          variant: "destructive",
-        });
-      }
-    });
+    if (!question) {
+      startTransition(async () => {
+        try {
+          const newQuestion = await getNewQuestion();
+          setQuestion(newQuestion);
+        } catch (error) {
+          console.error(error);
+          toast({
+            title: "Error",
+            description: "Could not load the first question. Please try again.",
+            variant: "destructive",
+          });
+        }
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -186,30 +188,30 @@ export default function PlayPage() {
               </div>
             </div>
 
-             <div className="mt-auto flex justify-center items-center gap-4">
+             <div className="mt-auto flex justify-center items-center gap-6">
               <Button
                 onClick={showNextQuestion}
                 disabled={(isPending && !nextQuestion) || !isAnswered}
                 className={cn(
-                  'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                  'bg-gray-200 text-gray-800 border-b-4 border-gray-400 shadow-md',
-                  'hover:bg-gray-100 active:bg-gray-300 active:border-b-0 active:mt-1',
-                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:mt-0 disabled:active:border-b-4'
+                  'h-auto py-2 px-6 justify-center text-center text-sm font-bold transition-all text-white',
+                  'bg-[#c00] border-2 border-t-red-400 border-l-red-400 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
+                  'hover:bg-red-800 active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
+                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-red-700 disabled:hover:bg-red-700 disabled:border-red-800'
                 )}
               >
-                {isPending && !nextQuestion ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
-                Next Card
+                {isPending && !nextQuestion ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                Next
               </Button>
               <Button
                 disabled // Disabled for now as requested
                 className={cn(
-                  'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                  'bg-gray-200 text-gray-800 border-b-4 border-gray-400 shadow-md',
-                  'hover:bg-gray-100 active:bg-gray-300 active:border-b-0 active:mt-1',
-                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:mt-0 disabled:active:border-b-4'
+                  'h-auto py-2 px-6 justify-center text-center text-sm font-bold transition-all text-white',
+                  'bg-[#c00] border-2 border-t-red-400 border-l-red-400 border-b-red-900 border-r-red-900 rounded-lg shadow-md',
+                  'hover:bg-red-800 active:bg-red-900 active:border-t-red-900 active:border-l-red-900 active:border-b-red-400 active:border-r-red-400',
+                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-red-700 disabled:hover:bg-red-700 disabled:border-red-800'
                 )}
               >
-                <ArrowRightToLine className="mr-2 h-5 w-5" />
+                <ArrowRightToLine className="mr-2 h-4 w-4" />
                 Skip
               </Button>
             </div>
