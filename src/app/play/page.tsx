@@ -101,9 +101,21 @@ export default function PlayPage() {
 
             {/* Top decorative elements */}
             <div className="w-full flex items-start gap-4 mb-4">
-                <div className="w-16 h-16 bg-white rounded-full border-4 border-black flex items-center justify-center shadow-inner">
-                    <div className="w-12 h-12 bg-cyan-400 rounded-full border-2 border-black shadow-md"></div>
+                {/* Shiny Lens */}
+                <div className="relative w-16 h-16">
+                  <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
+                  <div className="absolute inset-1 bg-cyan-500 rounded-full"></div>
+                  <div className="absolute inset-2 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
+                  <div 
+                    className="absolute top-3 left-3 w-4 h-4 bg-white/50 rounded-full blur-sm" 
+                    style={{ transform: 'rotate(-45deg)' }}
+                  ></div>
+                   <div 
+                    className="absolute top-4 left-6 w-5 h-2 bg-white/40 rounded-full blur-sm" 
+                    style={{ transform: 'rotate(-45deg)' }}
+                  ></div>
                 </div>
+
                 <div className="flex gap-2 pt-2">
                     <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-black"></div>
                     <div className="w-4 h-4 bg-yellow-400 rounded-full border-2 border-black"></div>
