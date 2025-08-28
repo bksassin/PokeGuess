@@ -180,7 +180,7 @@ export default function PlayPage() {
 
             {/* Top decorative elements */}
             <div className="w-full flex items-start justify-between mb-2">
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-4 mr-4">
                     {/* Shiny Lens */}
                      <div className="relative w-12 h-12">
                       <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
@@ -201,13 +201,13 @@ export default function PlayPage() {
                         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
                 </div>
-                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center ml-4">
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center">
                     Score: {score}
                 </div>
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-xs bg-sky-900 rounded-lg flex items-center justify-center p-2 flex-grow">
+             <div className="aspect-[63/88] w-full max-w-xs rounded-lg flex items-center justify-center p-2 flex-grow" style={{backgroundColor: '#7aceff'}}>
                 <div className="w-full h-full relative">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg bg-sky-900/50" />
@@ -219,7 +219,7 @@ export default function PlayPage() {
                                 fill
                                 priority
                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                className="object-contain rounded-lg transition-opacity duration-500 p-2"
+                                className="object-contain rounded-lg transition-opacity duration-500"
                                 data-ai-hint="pokemon card"
                             />
                         )
