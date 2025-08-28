@@ -177,13 +177,10 @@ export default function PlayPage() {
                 />
               ))}
             </div>
-             <div className="absolute top-4 left-4 bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center">
-                Score: {score}
-            </div>
 
             {/* Top decorative elements */}
-            <div className="w-full flex items-start justify-center mb-2">
-                <div className="flex items-start gap-4">
+            <div className="w-full flex items-start justify-start mb-2">
+                <div className="flex-1 flex items-start gap-4">
                     {/* Shiny Lens */}
                      <div className="relative w-12 h-12">
                       <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
@@ -203,6 +200,9 @@ export default function PlayPage() {
                         <div className="w-4 h-4 bg-yellow-400 rounded-full border-2 border-black"></div>
                         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
+                </div>
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center">
+                    Score: {score}
                 </div>
             </div>
 
