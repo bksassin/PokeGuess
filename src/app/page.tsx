@@ -2,6 +2,16 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
 import { Users, LogIn, HelpCircle } from 'lucide-react';
 
 export default function LandingPage() {
@@ -30,10 +40,41 @@ export default function LandingPage() {
               </a>
             </Button>
           </Link>
-          <Button size="lg" variant="outline" disabled>
-            <HelpCircle className="mr-2" />
-            How to Play
-          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button size="lg" variant="outline">
+                <HelpCircle className="mr-2" />
+                How to Play
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>How to Play</DialogTitle>
+                <DialogDescription>
+                  Here are the rules and instructions for the game.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 text-left">
+                <ul className="list-disc list-inside space-y-2">
+                  <li>A Pokémon card image will be displayed.</li>
+                  <li>
+                    You will have four choices to guess the Pokémon's name.
+                  </li>
+                  <li>Select the name you think is correct.</li>
+                  <li>
+                    The result will be shown, and you can proceed to the next
+                    card.
+                  </li>
+                  <li>Have fun becoming a Pokémon Master!</li>
+                </ul>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button>Got it!</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
     </main>
