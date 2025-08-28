@@ -185,7 +185,7 @@ export default function PlayPage() {
         <div className="bg-[#c00] text-gray-900 dark:text-gray-100 rounded-2xl md:rounded-l-none p-6 flex flex-col justify-center shadow-lg border-4 border-t-gray-600 border-r-gray-600 border-b-gray-800 border-l-gray-800">
           <div className="flex-grow flex flex-col justify-center">
             {/* Digital Screen */}
-            <div className="bg-sky-700 text-green-300 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
+            <div className="bg-gray-900 text-green-400 font-mono p-4 rounded-lg shadow-inner mb-6 text-center text-lg h-14 flex items-center justify-center">
               <span>{displayedMessage}</span>
             </div>
 
@@ -203,8 +203,8 @@ export default function PlayPage() {
                         variant="secondary"
                         className={cn(
                           'h-auto py-3 px-4 justify-center text-center text-base font-semibold transition-all',
-                          'bg-gray-700 text-white border-b-4 border-gray-900 shadow-md',
-                          'hover:bg-gray-600 active:bg-gray-800 active:border-b-0 active:mt-1',
+                          'bg-sky-600 text-white border-b-4 border-sky-800 shadow-md',
+                          'hover:bg-sky-500 active:bg-sky-700 active:border-b-0 active:mt-1',
                           'disabled:opacity-70 disabled:mt-0 disabled:active:border-b-4',
                           isSelected && 'opacity-100 scale-105 ring-2 ring-offset-2 ring-offset-gray-800',
                           isSelected && isCorrect && 'bg-green-500 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
