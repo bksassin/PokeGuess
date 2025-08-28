@@ -151,6 +151,11 @@ export default function PlayPage() {
     setShowHint(true);
   }
 
+  const handleSkipClick = () => {
+    // Immediately show the next question without waiting for an answer
+    showNextQuestion();
+  };
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-[55%_45%] gap-0">
@@ -313,7 +318,7 @@ export default function PlayPage() {
                 Next
               </Button>
               <Button
-                disabled // Disabled for now as requested
+                onClick={handleSkipClick}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
