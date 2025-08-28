@@ -123,7 +123,7 @@ export default function PlayPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-2 gap-0">
         {/* Left side: Pokédex */}
-        <div className="relative bg-[#c00] rounded-2xl md:rounded-r-none border-4 border-t-gray-600 border-l-gray-600 border-b-gray-800 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center justify-center">
+        <div className="relative bg-[#c00] rounded-2xl md:rounded-r-none border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-gray-800 shadow-2xl p-4 flex flex-col items-center justify-center">
             {/* Hinge */}
             <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
                  <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
