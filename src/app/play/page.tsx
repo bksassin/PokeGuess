@@ -92,14 +92,13 @@ export default function PlayPage() {
   }
 
   const showNextQuestion = () => {
-    if (isPending && !nextQuestion) return;
-    
     setSelectedAnswer(null);
     setShowHint(false);
 
     if (nextQuestion) {
       setQuestion(nextQuestion);
       setNextQuestion(null); // Clear the preloaded question
+      preloadNextQuestion(); // Start preloading the *next* next one
     } else {
       // Fallback to fetching a new one if preloading failed or hasn't finished
       setQuestion(null); // Show skeleton
@@ -120,12 +119,13 @@ export default function PlayPage() {
   };
   
   useEffect(() => {
-    // Initial load
+    // Initial load and preload
     if (!question) {
       startTransition(async () => {
         try {
-          const newQuestion = await getNewQuestion();
-          setQuestion(newQuestion);
+          const [initial, preloaded] = await Promise.all([getNewQuestion(), getNewQuestion()]);
+          setQuestion(initial);
+          setNextQuestion(preloaded);
         } catch (error) {
           console.error(error);
           toast({
@@ -142,8 +142,6 @@ export default function PlayPage() {
   const handleAnswerClick = (answer: string) => {
     if (isAnswered) return;
     setSelectedAnswer(answer);
-    // Preload the next question as soon as the user answers the current one.
-    preloadNextQuestion();
   };
 
   const handleHintClick = () => {
@@ -162,9 +160,14 @@ export default function PlayPage() {
         {/* Left side: Pokédex */}
         <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#c00] shadow-2xl p-4 flex flex-col items-center">
             {/* Hinge */}
-            <div className="absolute top-0 bottom-0 -right-[1.1rem] w-8 bg-gray-700 border-y-4 border-r-4 border-black z-10 hidden md:flex flex-col justify-center items-center gap-16">
-                 <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
-                 <div className="w-4 h-4 bg-gray-900 rounded-full border-2 border-gray-600 shadow-inner"></div>
+            <div className="absolute top-0 bottom-0 -right-4 w-8 z-10 hidden md:flex flex-col justify-around items-center py-8">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="w-full h-10 bg-gray-700 relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-gray-600 via-gray-800 to-gray-600"></div>
+                  <div className="absolute top-0 left-0 right-0 h-px bg-gray-500/50"></div>
+                  <div className="absolute bottom-0 left-0 right-0 h-px bg-black/50"></div>
+                </div>
+              ))}
             </div>
 
             {/* Top decorative elements */}
@@ -302,7 +305,7 @@ export default function PlayPage() {
              <div className="mt-auto flex justify-center items-center gap-6">
               <Button
                 onClick={showNextQuestion}
-                disabled={(isPending && !nextQuestion) || !isAnswered}
+                disabled={!isAnswered}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
