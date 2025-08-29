@@ -294,12 +294,12 @@ export default function PlayPage() {
                   </div>
             </div>
             </div>
-             <div className="flex justify-center mb-6">
+            <div className="absolute bottom-24 right-6">
                 <Button
                     onClick={handleHintClick}
                     disabled={isAnswered || showHint}
                     className={cn(
-                        'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                        'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
                         // Default raised state
                         'bg-yellow-400 border-b-4 border-yellow-600',
                         'hover:bg-yellow-300',
@@ -309,8 +309,8 @@ export default function PlayPage() {
                         'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
                     )}
                 >
-                    <HelpCircle className="mr-2 h-4 w-4" />
-                    Need a hint?
+                    <HelpCircle className="mr-1 h-4 w-4" />
+                    Hint
                 </Button>
             </div>
 
