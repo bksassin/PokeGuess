@@ -23,7 +23,7 @@ interface PokemonTCGCard {
 const HARDCODED_POKEMON: PokemonTCGCard[] = [
     {
       id: 'g1-22',
-      name: 'Magikarp',
+      name: 'Misty\'s Amazing Magikarp',
       images: { small: 'https://images.pokemontcg.io/g1/22_hires.png' },
       types: ['Water'],
       supertype: 'Pokémon',
