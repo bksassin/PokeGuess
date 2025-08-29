@@ -294,7 +294,22 @@ export default function PlayPage() {
                   </div>
             </div>
             </div>
-            <div className="absolute bottom-24 right-6">
+            <div className="absolute bottom-24 right-6 flex items-center gap-2">
+                 {/* Fake decorative buttons */}
+                 <div
+                    className={cn(
+                        'h-6 w-6 rounded-full transition-transform shadow-md cursor-pointer',
+                        'bg-green-500 border-b-4 border-green-700',
+                        'active:bg-green-600 active:border-b-0 active:translate-y-1'
+                    )}
+                ></div>
+                <div
+                    className={cn(
+                        'h-6 w-6 rounded-full transition-transform shadow-md cursor-pointer',
+                        'bg-blue-500 border-b-4 border-blue-700',
+                        'active:bg-blue-600 active:border-b-0 active:translate-y-1'
+                    )}
+                ></div>
                 <Button
                     onClick={handleHintClick}
                     disabled={isAnswered || showHint}
@@ -309,8 +324,8 @@ export default function PlayPage() {
                         'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
                     )}
                 >
-                    <HelpCircle className="mr-1 h-4 w-4" />
                     Hint
+                    <HelpCircle className="ml-1 h-4 w-4" />
                 </Button>
             </div>
 
