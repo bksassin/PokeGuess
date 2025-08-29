@@ -20,6 +20,38 @@ interface PokemonTCGCard {
   supertype: string;
 }
 
+const HARDCODED_POKEMON: PokemonTCGCard[] = [
+    {
+      id: 'g1-22',
+      name: 'Magikarp',
+      images: { small: 'https://images.pokemontcg.io/g1/22_hires.png' },
+      types: ['Water'],
+      supertype: 'Pokémon',
+    },
+    {
+      id: 'g1-32',
+      name: 'Slowpoke',
+      images: { small: 'https://images.pokemontcg.io/g1/32_hires.png' },
+      types: ['Psychic'],
+      supertype: 'Pokémon',
+    },
+    {
+      id: 'g1-17',
+      name: 'Blastoise EX',
+      images: { small: 'https://images.pokemontcg.io/g1/17_hires.png' },
+      types: ['Water'],
+      supertype: 'Pokémon',
+    },
+    {
+      id: 'swsh1-205',
+      name: 'Stonjourner VMAX',
+      images: { small: 'https://images.pokemontcg.io/swsh1/205_hires.png' },
+      types: ['Fighting'],
+      supertype: 'Pokémon',
+    },
+  ];
+
+
 /**
  * Shuffles an array in place using the Fisher-Yates algorithm.
  * @param array The array to shuffle.
@@ -34,49 +66,13 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Fetches a list of random Pokémon cards from the Pokémon TCG API.
- * @returns A promise that resolves to an array of four unique Pokémon cards.
- */
-async function getFourUniquePokemonFromAPI(): Promise<PokemonTCGCard[]> {
-  try {
-    const apiKey = process.env.POKEMON_TCG_API_KEY;
-    if (!apiKey || apiKey === 'your_api_key_here') {
-      throw new Error("Pokémon TCG API key is not configured. Please add it to your .env file.");
-    }
-
-    // Fetch a random page of cards, filtering for Pokémon only.
-    // Assuming around 15 pages of ~250 Pokémon each.
-    const randomPage = Math.floor(Math.random() * 15) + 1;
-    const response = await fetch(`https://api.pokemontcg.io/v2/cards?page=${randomPage}&pageSize=250&q=supertype:Pokémon`, {
-        headers: {
-            'X-Api-Key': apiKey,
-        },
-    });
-
-    if (!response.ok) {
-        throw new Error(`Failed to fetch cards from API: ${response.statusText}`);
-    }
-
-    const { data }: { data: PokemonTCGCard[] } = await response.json();
-
-    // Get 4 unique cards from the fetched data
-    const shuffled = shuffle([...data]);
-    return shuffled.slice(0, 4);
-  } catch (error) {
-    console.error("Error fetching from Pokémon TCG API:", error);
-    // As a fallback, you could use a static list here, but for now, we'll re-throw.
-    throw error;
-  }
-}
-
-/**
- * Fetches a new Pokémon question. It selects four unique Pokémon from the API.
+ * Uses a hardcoded list of 4 Pokémon cards, shuffles them, and creates a question.
  * One is chosen as the correct answer, and the names of all four are used as choices.
  * @returns A promise that resolves to a Question object.
  */
 export async function getNewQuestion(): Promise<Question> {
-  // Get four unique random cards from the API
-  const fourPokemon = await getFourUniquePokemonFromAPI();
+  // Get four unique random cards from the hardcoded list
+  const fourPokemon = shuffle([...HARDCODED_POKEMON]);
   
   // Designate the first one as the correct answer
   const correctPokemon = fourPokemon[0];
