@@ -263,7 +263,7 @@ export default function PlayPage() {
                             disabled={isAnswered}
                             variant="secondary"
                             className={cn(
-                              'h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                              'flex h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-gray-800 rounded-lg shadow-md',
                               // Default raised state
                               'bg-gray-300 border-b-4 border-gray-500',
                               'hover:bg-gray-200',
