@@ -12,11 +12,12 @@ export interface Question {
 
 interface PokemonTCGCard {
   id: string;
-  name: string;
+  name:string;
   images: {
     small: string;
   };
   types: string[];
+  supertype: string;
 }
 
 /**
@@ -43,10 +44,10 @@ async function getFourUniquePokemonFromAPI(): Promise<PokemonTCGCard[]> {
       throw new Error("Pokémon TCG API key is not configured. Please add it to your .env file.");
     }
 
-    // Fetch a random page of cards. Let's assume there are around 15000 cards and we get 250 per page.
-    // That gives us 60 pages. We'll pick a random page number.
-    const randomPage = Math.floor(Math.random() * 60) + 1;
-    const response = await fetch(`https://api.pokemontcg.io/v2/cards?page=${randomPage}&pageSize=250`, {
+    // Fetch a random page of cards, filtering for Pokémon only.
+    // Assuming around 15 pages of ~250 Pokémon each.
+    const randomPage = Math.floor(Math.random() * 15) + 1;
+    const response = await fetch(`https://api.pokemontcg.io/v2/cards?page=${randomPage}&pageSize=250&q=supertype:Pokémon`, {
         headers: {
             'X-Api-Key': apiKey,
         },
