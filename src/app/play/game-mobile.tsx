@@ -101,7 +101,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { play, toggleMute, isMuted } = useAudio();
+  const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
@@ -194,15 +194,21 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   useEffect(() => {
     loadInitialQuestions();
-  }, [initialPokemonList]);
+    playBackgroundMusic();
+    
+    return () => {
+        stopBackgroundMusic();
+    }
+  }, [initialPokemonList, playBackgroundMusic, stopBackgroundMusic]);
 
   useEffect(() => {
     if (isGameOver) {
         if (user) {
             updateUserScore(user.uid, score, roundsPlayed);
         }
+        stopBackgroundMusic();
     }
-  }, [isGameOver, user, score, roundsPlayed]);
+  }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic]);
 
 
   const handleAnswerClick = (answer: string) => {
@@ -249,6 +255,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     setQuestion(null);
     setNextQuestion(null);
     loadInitialQuestions();
+    playBackgroundMusic();
   }
 
   if (isGameOver && !isAnswered) {
@@ -263,7 +270,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
             <div className="flex items-center justify-between">
               <div className="flex items-start gap-2">
-                 <div className="relative w-10 h-10">
+                 <div className="relative w-6 h-6">
                   <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
                   <div className="absolute inset-0.5 bg-cyan-500 rounded-full"></div>
                   <div className="absolute inset-1 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
@@ -279,10 +286,6 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
               <div className="flex flex-col items-center text-white">
                  <span className="font-bold text-sm">Score: {score}</span>
-                 <div className="flex items-center gap-1 text-xs">
-                   <CardIcon className="h-3 w-3" />
-                   <span>{roundsPlayed}</span>
-                </div>
               </div>
             
               <div className="flex items-center gap-2 text-white">
@@ -291,27 +294,34 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))}
               </div>
             </div>
-            <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-red-700 p-1 shadow-inner">
-              {(isPending && !question) || !question ? (
-                <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
-              ) : (
-                question && (
-                  <Image
-                    src={question.card.imageUrl}
-                    alt="Pokemon Card"
-                    fill
-                    priority
-                    sizes="50vw"
-                    className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-sm')}
-                    data-ai-hint="pokemon card"
-                  />
-                )
-              )}
-              {(isPending && !question) && (
-                <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
-                  <Loader2 className="h-8 w-8 animate-spin text-white" />
+            <div className="relative flex flex-grow self-stretch items-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner">
+                <div className="flex flex-col items-center justify-center w-8 text-white">
+                    <CardIcon className="h-6 w-6" />
+                    <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
-              )}
+                <div className="relative flex-1 self-stretch">
+                  {(isPending && !question) || !question ? (
+                    <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
+                  ) : (
+                    question && (
+                      <Image
+                        src={question.card.imageUrl}
+                        alt="Pokemon Card"
+                        fill
+                        priority
+                        sizes="50vw"
+                        className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-sm')}
+                        data-ai-hint="pokemon card"
+                      />
+                    )
+                  )}
+                  {(isPending && !question) && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                      <Loader2 className="h-8 w-8 animate-spin text-white" />
+                    </div>
+                  )}
+                </div>
+                <div className="w-8"></div>
             </div>
           </div>
           
@@ -468,5 +478,3 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     </main>
   );
 }
-
-    

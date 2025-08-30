@@ -245,7 +245,7 @@ function PlayPageHeader() {
 
 
   return (
-     <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-2 bg-gray-900/50 backdrop-blur-sm h-14">
+     <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
         <Link href="/" className="flex items-center gap-2">
             <PokeballIcon className="h-6 w-6 text-white"/>
             <h1 className="text-xl font-bold text-white">PokéGuess</h1>
@@ -300,7 +300,7 @@ function PlayPageHeader() {
                         </DialogHeader>
                         <div className="py-4 text-sm space-y-2">
                             <p>Created by: <strong>Brandon Sassin</strong></p>
-                            <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio (YOU!)</strong></p>
+                            <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio</strong></p>
                             <p className="pt-2 text-muted-foreground">
                                 This game is a work in progress. More features, Pokémon cards, and challenges are coming soon! Thank you for playing.
                             </p>
@@ -342,7 +342,7 @@ export default function PlayPage() {
   return (
     <div className="relative h-screen bg-gray-900">
       <PlayPageHeader />
-      <main className="h-full pt-14">
+      <main className="">
         {loading || authLoading ? (
             <div className="flex h-full items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin text-white" />

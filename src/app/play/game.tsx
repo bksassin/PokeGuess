@@ -106,7 +106,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { play, toggleMute, isMuted } = useAudio();
+  const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
@@ -203,15 +203,21 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
 
   useEffect(() => {
     loadInitialQuestions();
-  }, [initialPokemonList]);
+    playBackgroundMusic();
+
+    return () => {
+        stopBackgroundMusic();
+    }
+  }, [initialPokemonList, playBackgroundMusic, stopBackgroundMusic]);
 
   useEffect(() => {
     if (isGameOver) {
         if (user) {
             updateUserScore(user.uid, score, roundsPlayed);
         }
+        stopBackgroundMusic();
     }
-  }, [isGameOver, user, score, roundsPlayed]);
+  }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic]);
 
 
   const handleAnswerClick = (answer: string) => {
@@ -264,6 +270,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
     setQuestion(null);
     setNextQuestion(null);
     loadInitialQuestions();
+    playBackgroundMusic();
   }
 
   if (isGameOver && !isAnswered) {
