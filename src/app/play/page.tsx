@@ -95,14 +95,14 @@ function PlayPageHeader() {
     if (loading || (openDialog === 'profile' && profileLoading)) {
       return (
         <div className="py-4 space-y-4">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <Skeleton className="h-20 w-20 rounded-full" />
             <div className="space-y-2">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-4 w-48" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
           </div>
@@ -139,19 +139,19 @@ function PlayPageHeader() {
           </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">
-          <div className="flex items-center gap-4">
+           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <Avatar className="h-20 w-20">
               <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
               <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
             </Avatar>
             <div className="space-y-1">
               <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground break-all">
                 {userProfile.email}
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-lg border p-4">
               <p className="text-sm text-muted-foreground">High Score</p>
               <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
@@ -207,7 +207,7 @@ function PlayPageHeader() {
                     <TableHead className="w-[50px]">Rank</TableHead>
                     <TableHead>Trainer</TableHead>
                     <TableHead className="text-right">Score</TableHead>
-                    <TableHead className="text-right">Rounds</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Rounds</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -229,7 +229,7 @@ function PlayPageHeader() {
                             </div>
                         </TableCell>
                         <TableCell className="text-right font-bold">{scoreUser.highScore}</TableCell>
-                        <TableCell className="text-right">{scoreUser.roundsPlayed}</TableCell>
+                        <TableCell className="text-right hidden sm:table-cell">{scoreUser.roundsPlayed}</TableCell>
                     </TableRow>
                     ))}
                 </TableBody>
