@@ -73,6 +73,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -82,9 +83,11 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
+  const isGameOver = lives <= 0;
 
   const getMessage = () => {
     if (!question) return "";
+    if (isGameOver) return `Game Over! Your final score is ${score}.`;
     if (isAnswered) {
       if (isCorrect) return `Correct! It's ${question.card.name}!`;
       return `Not quite! The answer was ${question.card.name}.`;
@@ -119,6 +122,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
     setSelectedAnswer(null);
     setShowHint(false);
     setAttempts(0);
+    setIncorrectAnswers([]);
 
     if (nextQuestion) {
       setQuestion(nextQuestion);
@@ -170,35 +174,44 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
 
 
   const handleAnswerClick = (answer: string) => {
-    if (isAnswered || !question) return;
+    if (isAnswered || !question || isGameOver) return;
 
     const isCorrectAnswer = answer === question.card.name;
-    setSelectedAnswer(answer);
 
     if (isCorrectAnswer) {
+      setSelectedAnswer(answer);
       if (attempts === 0) {
         setScore(s => s + 50); // First try
       } else if (attempts === 1) {
         setScore(s => s + 25); // Second try
       }
-      // No points for 3rd or 4th try
     } else {
+      setIncorrectAnswers(prev => [...prev, answer]);
       setAttempts(a => a + 1);
       setLives(l => l - 1);
+
+      if (attempts + 1 >= 2) {
+        // This was the second wrong guess, so end the turn
+        setSelectedAnswer(answer); // Set this to lock the board
+      }
     }
   };
 
   const handleHintClick = () => {
-    if (isAnswered || showHint || score < 20) return;
+    if (isAnswered || showHint || score < 20 || isGameOver) return;
     setScore(s => s - 20);
     setShowHint(true);
   }
 
   const handleSkipClick = () => {
-    if (score < 100) return;
+    if (score < 100 || isGameOver) return;
     setScore(s => s - 100);
     showNextQuestion();
   };
+
+  if (isGameOver && !isAnswered) {
+    setSelectedAnswer('game-over');
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
@@ -299,14 +312,16 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {question ? (
                       question.choices.map((choice) => {
-                        const isSelected = selectedAnswer === choice;
                         const isTheCorrectAnswer = choice === question.card.name;
+                        const isSelected = selectedAnswer === choice;
+                        const isIncorrectAndSelected = incorrectAnswers.includes(choice);
+                        const isButtonDisabled = isAnswered || isIncorrectAndSelected || isGameOver;
 
                         return (
                           <Button
                             key={choice}
                             onClick={() => handleAnswerClick(choice)}
-                            disabled={isAnswered}
+                            disabled={isButtonDisabled}
                             variant="secondary"
                             className={cn(
                               'flex h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-gray-800 rounded-lg shadow-md whitespace-normal',
@@ -317,16 +332,19 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                               'active:bg-gray-400 active:border-b-0 active:translate-y-1',
                               // Disabled state
                               'disabled:bg-gray-400/50 disabled:border-b-4 disabled:border-gray-600/50 disabled:cursor-not-allowed disabled:hover:bg-gray-400/50 disabled:active:translate-y-0 disabled:text-gray-200',
-                              // Correct/Incorrect states
-                              isSelected && 'opacity-100 ring-2 ring-offset-2 ring-offset-gray-800',
-                              isSelected && isCorrect && 'bg-green-500 border-green-700 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
-                              isSelected && !isCorrect && 'bg-red-500 border-red-700 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
+                              
+                              // Wrong answer selected
+                              isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600 opacity-50',
+
+                              // Final answer states
+                              isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white ring-green-400 hover:bg-green-500/90 active:bg-green-600',
+                              isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600',
                               isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
                             )}
                           >
                             <div className="flex items-center justify-center gap-3">
                               {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-5 w-5 flex-shrink-0" />}
-                              {isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0" />}
+                              {(isSelected || isIncorrectAndSelected) && !isTheCorrectAnswer && <XCircle className="h-5 w-5 flex-shrink-0" />}
                               <span className="flex-1">{choice}</span>
                             </div>
                           </Button>
@@ -340,22 +358,24 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                   </div>
             </div>
             </div>
-            <div className="absolute bottom-24 right-6 flex items-center gap-2">
+            <div className="absolute bottom-6 left-6 flex items-center gap-2">
                  {/* Fake decorative buttons */}
                  <div
                     className={cn(
-                        'h-6 w-6 rounded-full transition-transform shadow-md cursor-pointer',
+                        'h-5 w-10 rounded transition-transform shadow-md cursor-pointer',
                         'bg-green-500 border-b-4 border-green-700',
                         'active:bg-green-600 active:border-b-0 active:translate-y-1'
                     )}
                 ></div>
                 <div
                     className={cn(
-                        'h-6 w-6 rounded-full transition-transform shadow-md cursor-pointer',
+                        'h-5 w-10 rounded transition-transform shadow-md cursor-pointer',
                         'bg-blue-500 border-b-4 border-blue-700',
                         'active:bg-blue-600 active:border-b-0 active:translate-y-1'
                     )}
                 ></div>
+            </div>
+            <div className="absolute bottom-6 right-6 flex items-center">
                 <Button
                     onClick={handleHintClick}
                     disabled={isAnswered || showHint || score < 20}
@@ -379,7 +399,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
              <div className="mt-auto flex justify-center items-center gap-6">
               <Button
                 onClick={showNextQuestion}
-                disabled={!isAnswered}
+                disabled={!isAnswered || isGameOver}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
@@ -396,7 +416,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
               </Button>
               <Button
                 onClick={handleSkipClick}
-                disabled={(isPending && !nextQuestion) || score < 100}
+                disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
