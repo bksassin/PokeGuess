@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
         hostname: 'images.pokemontcg.io',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
