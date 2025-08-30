@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -25,9 +26,9 @@ export default function LandingPage() {
         className="object-cover"
         data-ai-hint="pokemon background"
       />
-      <div className="absolute inset-0 bg-blue-200/50" />
+      <div className="absolute inset-0 bg-blue-300/60" />
       <div className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center p-4 text-center">
-        <div className="max-w-md">
+        <div className="w-full max-w-md rounded-xl bg-slate-100/80 p-8 shadow-2xl backdrop-blur-sm">
           <div className="flex justify-center">
             <Image
               src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
@@ -38,10 +39,10 @@ export default function LandingPage() {
               data-ai-hint="pokemon logo"
             />
           </div>
-          <p className="mt-4 text-xl font-semibold text-black">
+          <p className="mt-4 text-2xl font-semibold text-black">
             A Pokémon Card Trivia Game
           </p>
-          <p className="mt-2 text-lg text-black">
+          <p className="mt-2 text-xl text-black">
             Test your Pokémon knowledge and become the ultimate trainer!
           </p>
 
@@ -99,3 +100,4 @@ export default function LandingPage() {
     </main>
   );
 }
+
