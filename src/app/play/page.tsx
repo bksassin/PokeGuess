@@ -1,3 +1,6 @@
+
+'use client';
+
 import { getFourPokemon } from '../actions';
 import PokemonGame from './game';
 import Link from 'next/link';
@@ -15,13 +18,17 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { useState, useEffect } from 'react';
+import type { PokemonTCGCard } from '../actions';
+import { getOrCreateUser } from '@/services/user';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -43,137 +50,215 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     </svg>
   );
 
-export default async function PlayPage() {
-  // Fetch the initial, un-shuffled list of Pokémon on the server.
-  const initialPokemonList = await getFourPokemon();
+function PlayPageHeader() {
+  const { user, loading, signOut } = useAuth();
+  const [openDialog, setOpenDialog] = useState<string | null>(null);
 
-  // Pass this server-fetched data to the client component.
+  useEffect(() => {
+    if (user) {
+      getOrCreateUser(user);
+    }
+  }, [user]);
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      setOpenDialog(null); // Close any open dialogs on sign out
+    } catch (error) {
+      console.error("Error signing out:", error);
+    }
+  }
+
+  const renderProfileContent = () => {
+    if (loading) {
+      return (
+        <div className="py-4 space-y-4">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-48" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        </div>
+      );
+    }
+
+    if (!user) {
+      return (
+        <>
+          <DialogHeader>
+            <DialogTitle>Profile</DialogTitle>
+            <DialogDescription>
+              Sign in to view your profile and save your progress.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-start">
+             <DialogClose asChild>
+                <Link href="/login">
+                    <Button>Sign In / Sign Up</Button>
+                </Link>
+             </DialogClose>
+          </DialogFooter>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Profile</DialogTitle>
+          <DialogDescription>
+            View your stats and manage your account.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-4 space-y-4">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} data-ai-hint="avatar placeholder" />
+              <AvatarFallback>{user.displayName?.[0] || user.email?.[0] || 'U'}</AvatarFallback>
+            </Avatar>
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold">{user.displayName || 'User'}</h3>
+              <p className="text-sm text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-lg border p-4">
+              <p className="text-sm text-muted-foreground">High Score</p>
+              <p className="text-2xl font-bold">1250</p>
+            </div>
+            <div className="rounded-lg border p-4">
+              <p className="text-sm text-muted-foreground">Rounds Played</p>
+              <p className="text-2xl font-bold">42</p>
+            </div>
+          </div>
+          <div>
+            <h4 className="text-md font-semibold mb-2">Badges</h4>
+            <div className="flex flex-wrap gap-2">
+              <Badge>Rookie</Badge>
+              <Badge variant="secondary">Collector</Badge>
+              <Badge variant="outline">Sharp Eye</Badge>
+            </div>
+          </div>
+          <Button variant="outline" className="w-full">
+            Send Password Reset Email
+          </Button>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Close</Button>
+          </DialogClose>
+        </DialogFooter>
+      </>
+    );
+  };
+
   return (
-    <div className="relative min-h-screen bg-gray-900">
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-4 bg-gray-900/50 backdrop-blur-sm">
+     <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-4 bg-gray-900/50 backdrop-blur-sm">
         <Link href="/" className="flex items-center gap-2">
             <PokeballIcon className="h-6 w-6 text-white"/>
             <h1 className="text-xl font-bold text-white">PokéGuess</h1>
         </Link>
-        <Dialog>
+        <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
-                        <Menu className="h-6 w-6 text-white" />
+                       {loading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Menu className="h-6 w-6 text-white" />}
                         <span className="sr-only">Open user menu</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DialogTrigger asChild>
-                         <DropdownMenuItem>
-                            <User className="mr-2 h-4 w-4" />
-                            <span>Profile</span>
-                        </DropdownMenuItem>
-                    </DialogTrigger>
-                    <Dialog name="highscores">
-                      <DialogTrigger asChild>
-                           <DropdownMenuItem>
-                              <Trophy className="mr-2 h-4 w-4" />
-                              <span>Highscores</span>
-                          </DropdownMenuItem>
-                      </DialogTrigger>
-                      <DialogContent>
-                          <DialogHeader>
-                              <DialogTitle>Coming Soon!</DialogTitle>
-                              <DialogDescription>
-                                  This feature is not yet implemented. Check back later!
-                              </DialogDescription>
-                          </DialogHeader>
-                          <DialogFooter>
-                              <DialogClose asChild>
-                                  <Button>Close</Button>
-                              </DialogClose>
-                          </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-                     <Dialog name="about">
-                      <DialogTrigger asChild>
-                           <DropdownMenuItem>
-                              <Info className="mr-2 h-4 w-4" />
-                              <span>About</span>
-                          </DropdownMenuItem>
-                      </DialogTrigger>
-                       <DialogContent>
-                          <DialogHeader>
-                              <DialogTitle>Coming Soon!</DialogTitle>
-                              <DialogDescription>
-                                  This feature is not yet implemented. Check back later!
-                              </DialogDescription>
-                          </DialogHeader>
-                          <DialogFooter>
-                              <DialogClose asChild>
-                                  <Button>Close</Button>
-                              </DialogClose>
-                          </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                    <DropdownMenuItem onSelect={() => setOpenDialog('profile')}>
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setOpenDialog('highscores')}>
+                        <Trophy className="mr-2 h-4 w-4" />
+                        <span>Highscores</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
+                        <Info className="mr-2 h-4 w-4" />
+                        <span>About</span>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                     <DropdownMenuItem disabled>
-                        <LogIn className="mr-2 h-4 w-4" />
-                        <span>Sign In / Sign Up</span>
-                    </DropdownMenuItem>
-                     <DropdownMenuItem disabled>
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Sign Out</span>
-                    </DropdownMenuItem>
+                    {user ? (
+                      <DropdownMenuItem onSelect={handleSignOut}>
+                          <LogOut className="mr-2 h-4 w-4" />
+                          <span>Sign Out</span>
+                      </DropdownMenuItem>
+                    ) : (
+                      <Link href="/login">
+                        <DropdownMenuItem>
+                            <LogIn className="mr-2 h-4 w-4" />
+                            <span>Sign In / Sign Up</span>
+                        </DropdownMenuItem>
+                      </Link>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Profile</DialogTitle>
-                <DialogDescription>
-                  View your stats and manage your account.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="py-4 space-y-4">
-                <div className="flex items-center gap-4">
-                  <Avatar className="h-20 w-20">
-                    <AvatarImage src="https://picsum.photos/100/100" alt="@username" data-ai-hint="avatar placeholder" />
-                    <AvatarFallback>U</AvatarFallback>
-                  </Avatar>
-                  <div className="space-y-1">
-                    <h3 className="text-lg font-semibold">GuestUser123</h3>
-                    <p className="text-sm text-muted-foreground">
-                      guest.user@example.com
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">High Score</p>
-                    <p className="text-2xl font-bold">1250</p>
-                  </div>
-                   <div className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">Rounds Played</p>
-                    <p className="text-2xl font-bold">42</p>
-                  </div>
-                </div>
-                <div>
-                   <h4 className="text-md font-semibold mb-2">Badges</h4>
-                   <div className="flex flex-wrap gap-2">
-                        <Badge>Rookie</Badge>
-                        <Badge variant="secondary">Collector</Badge>
-                        <Badge variant="outline">Sharp Eye</Badge>
-                   </div>
-                </div>
-                 <Button variant="outline" className="w-full">
-                  Send Password Reset Email
-                </Button>
-              </div>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button>Close</Button>
-                </DialogClose>
-              </DialogFooter>
+             <DialogContent className="sm:max-w-[425px]">
+                {openDialog === 'profile' && renderProfileContent()}
+                {(openDialog === 'highscores' || openDialog === 'about') && (
+                    <>
+                        <DialogHeader>
+                            <DialogTitle>Coming Soon!</DialogTitle>
+                            <DialogDescription>
+                                This feature is not yet implemented. Check back later!
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button>Close</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </>
+                )}
             </DialogContent>
         </Dialog>
       </header>
-      <PokemonGame initialPokemonList={initialPokemonList} />
+  );
+}
+
+
+export default function PlayPage() {
+  const [initialPokemonList, setInitialPokemonList] = useState<PokemonTCGCard[] | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPokemon = async () => {
+      try {
+        const pokemon = await getFourPokemon();
+        setInitialPokemonList(pokemon);
+      } catch (error) {
+        console.error("Failed to fetch initial Pokémon list:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPokemon();
+  }, []);
+
+  return (
+    <div className="relative min-h-screen bg-gray-900">
+      <PlayPageHeader />
+      {loading ? (
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-white" />
+        </div>
+      ) : initialPokemonList ? (
+        <PokemonGame initialPokemonList={initialPokemonList} />
+      ) : (
+         <div className="flex min-h-screen items-center justify-center text-white">
+            <p>Could not load game data. Please refresh the page.</p>
+        </div>
+      )}
     </div>
   )
 }
