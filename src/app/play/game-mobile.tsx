@@ -16,7 +16,7 @@ import useAudio from '@/hooks/use-audio';
 const SOUND_URLS = {
     background: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fbackground-music.mp3?alt=media',
     click: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fclick.wav?alt=media',
-    correct: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fcorrect.mp3?alt=media',
+    correct: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/correct_answer.mp3?alt=media&token=c0661a27-e8e5-48aa-8ee4-df7effeb0383',
     incorrect: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fincorrect.wav?alt=media',
     gameOver: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fgame-over.wav?alt=media',
     restart: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Frestart.wav?alt=media',
