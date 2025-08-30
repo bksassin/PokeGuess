@@ -6,7 +6,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -20,7 +19,9 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { User, Trophy, Info, LogIn, LogOut } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Menu, Trophy, Info, LogIn, LogOut, User } from 'lucide-react';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -58,31 +59,59 @@ export default async function PlayPage() {
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
-                        <User className="h-6 w-6 text-white" />
+                        <Menu className="h-6 w-6 text-white" />
                         <span className="sr-only">Open user menu</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
                     <DialogTrigger asChild>
                          <DropdownMenuItem>
                             <User className="mr-2 h-4 w-4" />
                             <span>Profile</span>
                         </DropdownMenuItem>
                     </DialogTrigger>
-                    <DialogTrigger asChild>
-                         <DropdownMenuItem>
-                            <Trophy className="mr-2 h-4 w-4" />
-                            <span>Highscores</span>
-                        </DropdownMenuItem>
-                    </DialogTrigger>
-                     <DialogTrigger asChild>
-                         <DropdownMenuItem>
-                            <Info className="mr-2 h-4 w-4" />
-                            <span>About</span>
-                        </DropdownMenuItem>
-                    </DialogTrigger>
+                    <Dialog name="highscores">
+                      <DialogTrigger asChild>
+                           <DropdownMenuItem>
+                              <Trophy className="mr-2 h-4 w-4" />
+                              <span>Highscores</span>
+                          </DropdownMenuItem>
+                      </DialogTrigger>
+                      <DialogContent>
+                          <DialogHeader>
+                              <DialogTitle>Coming Soon!</DialogTitle>
+                              <DialogDescription>
+                                  This feature is not yet implemented. Check back later!
+                              </DialogDescription>
+                          </DialogHeader>
+                          <DialogFooter>
+                              <DialogClose asChild>
+                                  <Button>Close</Button>
+                              </DialogClose>
+                          </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                     <Dialog name="about">
+                      <DialogTrigger asChild>
+                           <DropdownMenuItem>
+                              <Info className="mr-2 h-4 w-4" />
+                              <span>About</span>
+                          </DropdownMenuItem>
+                      </DialogTrigger>
+                       <DialogContent>
+                          <DialogHeader>
+                              <DialogTitle>Coming Soon!</DialogTitle>
+                              <DialogDescription>
+                                  This feature is not yet implemented. Check back later!
+                              </DialogDescription>
+                          </DialogHeader>
+                          <DialogFooter>
+                              <DialogClose asChild>
+                                  <Button>Close</Button>
+                              </DialogClose>
+                          </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                     <DropdownMenuSeparator />
                      <DropdownMenuItem disabled>
                         <LogIn className="mr-2 h-4 w-4" />
@@ -94,20 +123,53 @@ export default async function PlayPage() {
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-
-            {/* Placeholder Dialog Content. We can swap this later. */}
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Coming Soon!</DialogTitle>
-                    <DialogDescription>
-                        This feature is not yet implemented. Check back later!
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button>Close</Button>
-                    </DialogClose>
-                </DialogFooter>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Profile</DialogTitle>
+                <DialogDescription>
+                  View your stats and manage your account.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-4">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src="https://picsum.photos/100/100" alt="@username" data-ai-hint="avatar placeholder" />
+                    <AvatarFallback>U</AvatarFallback>
+                  </Avatar>
+                  <div className="space-y-1">
+                    <h3 className="text-lg font-semibold">GuestUser123</h3>
+                    <p className="text-sm text-muted-foreground">
+                      guest.user@example.com
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg border p-4">
+                    <p className="text-sm text-muted-foreground">High Score</p>
+                    <p className="text-2xl font-bold">1250</p>
+                  </div>
+                   <div className="rounded-lg border p-4">
+                    <p className="text-sm text-muted-foreground">Rounds Played</p>
+                    <p className="text-2xl font-bold">42</p>
+                  </div>
+                </div>
+                <div>
+                   <h4 className="text-md font-semibold mb-2">Badges</h4>
+                   <div className="flex flex-wrap gap-2">
+                        <Badge>Rookie</Badge>
+                        <Badge variant="secondary">Collector</Badge>
+                        <Badge variant="outline">Sharp Eye</Badge>
+                   </div>
+                </div>
+                 <Button variant="outline" className="w-full">
+                  Send Password Reset Email
+                </Button>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button>Close</Button>
+                </DialogClose>
+              </DialogFooter>
             </DialogContent>
         </Dialog>
       </header>
