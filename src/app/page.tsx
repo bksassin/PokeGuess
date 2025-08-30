@@ -73,21 +73,19 @@ export default function LandingPage() {
                     <DialogHeader>
                       <DialogTitle>How to Play</DialogTitle>
                       <DialogDescription>
-                        Here are the rules and instructions for the game.
+                        The ultimate test of a Pokémon Master is to identify a Pokémon from its card alone!
                       </DialogDescription>
                     </DialogHeader>
                     <div className="py-4 text-left">
                       <ul className="list-disc list-inside space-y-2">
-                        <li>A Pokémon card image will be displayed.</li>
-                        <li>
-                          You will have four choices to guess the Pokémon's name.
-                        </li>
-                        <li>Select the name you think is correct.</li>
-                        <li>
-                          The result will be shown, and you can proceed to the next
-                          card.
-                        </li>
-                        <li>Have fun becoming a Pokémon Master!</li>
+                        <li>A Pokémon card image will be shown, but it will be blurred.</li>
+                        <li>You will have four choices to guess the Pokémon's name. You get two tries per card!</li>
+                        <li>Guess correctly on your first try to earn <strong>50 points</strong>.</li>
+                        <li>A correct guess on your second try earns you <strong>25 points</strong>.</li>
+                        <li>If you guess incorrectly twice, you lose one of your three lives. The game ends when you run out of lives!</li>
+                        <li>Stuck? Use a <strong>Hint</strong> to reveal the Pokémon's type for <strong>-20 points</strong>.</li>
+                        <li>Don't know the card at all? Use <strong>Skip</strong> to get a new card for <strong>-100 points</strong>.</li>
+                        <li>Sign in to save your high score and see how you rank against other trainers!</li>
                       </ul>
                     </div>
                     <DialogFooter>
@@ -118,24 +116,22 @@ export default function LandingPage() {
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
+                     <DialogHeader>
                       <DialogTitle>How to Play</DialogTitle>
                       <DialogDescription>
-                        Here are the rules and instructions for the game.
+                        The ultimate test of a Pokémon Master is to identify a Pokémon from its card alone!
                       </DialogDescription>
                     </DialogHeader>
                     <div className="py-4 text-left">
                       <ul className="list-disc list-inside space-y-2">
-                        <li>A Pokémon card image will be displayed.</li>
-                        <li>
-                          You will have four choices to guess the Pokémon's name.
-                        </li>
-                        <li>Select the name you think is correct.</li>
-                        <li>
-                          The result will be shown, and you can proceed to the next
-                          card.
-                        </li>
-                        <li>Have fun becoming a Pokémon Master!</li>
+                        <li>A Pokémon card image will be shown, but it will be blurred.</li>
+                        <li>You will have four choices to guess the Pokémon's name. You get two tries per card!</li>
+                        <li>Guess correctly on your first try to earn <strong>50 points</strong>.</li>
+                        <li>A correct guess on your second try earns you <strong>25 points</strong>.</li>
+                        <li>If you guess incorrectly twice, you lose one of your three lives. The game ends when you run out of lives!</li>
+                        <li>Stuck? Use a <strong>Hint</strong> to reveal the Pokémon's type for <strong>-20 points</strong>.</li>
+                        <li>Don't know the card at all? Use <strong>Skip</strong> to get a new card for <strong>-100 points</strong>.</li>
+                        <li>Sign in to save your high score and see how you rank against other trainers!</li>
                       </ul>
                     </div>
                     <DialogFooter>

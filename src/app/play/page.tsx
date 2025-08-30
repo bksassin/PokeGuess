@@ -296,9 +296,16 @@ function PlayPageHeader() {
                         <DialogHeader>
                             <DialogTitle>About PokéGuess</DialogTitle>
                             <DialogDescription>
-                                This game was built to test your Pokémon knowledge. Have fun!
+                                This game was built for Pokémon enthusiasts to test their knowledge in a fun, interactive way.
                             </DialogDescription>
                         </DialogHeader>
+                        <div className="py-4 text-sm space-y-2">
+                            <p>Created by: <strong>Brandon Sassin</strong></p>
+                            <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio (YOU!)</strong></p>
+                            <p className="pt-2 text-muted-foreground">
+                                This game is a work in progress. More features, Pokémon cards, and challenges are coming soon! Thank you for playing.
+                            </p>
+                        </div>
                         <DialogFooter>
                             <DialogClose asChild>
                                 <Button>Close</Button>
