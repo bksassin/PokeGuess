@@ -76,6 +76,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [attempts, setAttempts] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -117,6 +118,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   const showNextQuestion = () => {
     setSelectedAnswer(null);
     setShowHint(false);
+    setAttempts(0);
 
     if (nextQuestion) {
       setQuestion(nextQuestion);
@@ -168,16 +170,33 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
 
 
   const handleAnswerClick = (answer: string) => {
-    if (isAnswered) return;
+    if (isAnswered || !question) return;
+
+    const isCorrectAnswer = answer === question.card.name;
     setSelectedAnswer(answer);
+
+    if (isCorrectAnswer) {
+      if (attempts === 0) {
+        setScore(s => s + 50); // First try
+      } else if (attempts === 1) {
+        setScore(s => s + 25); // Second try
+      }
+      // No points for 3rd or 4th try
+    } else {
+      setAttempts(a => a + 1);
+      setLives(l => l - 1);
+    }
   };
 
   const handleHintClick = () => {
-    if (isAnswered) return;
+    if (isAnswered || showHint || score < 20) return;
+    setScore(s => s - 20);
     setShowHint(true);
   }
 
   const handleSkipClick = () => {
+    if (score < 100) return;
+    setScore(s => s - 100);
     showNextQuestion();
   };
 
@@ -339,7 +358,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                 ></div>
                 <Button
                     onClick={handleHintClick}
-                    disabled={isAnswered || showHint}
+                    disabled={isAnswered || showHint || score < 20}
                     className={cn(
                         'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
                         // Default raised state
@@ -377,7 +396,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
               </Button>
               <Button
                 onClick={handleSkipClick}
-                disabled={isPending && !nextQuestion}
+                disabled={(isPending && !nextQuestion) || score < 100}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                   // Default raised state
