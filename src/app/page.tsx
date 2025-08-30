@@ -28,9 +28,16 @@ export default function LandingPage() {
       <div className="absolute inset-0 bg-blue-200/50" />
       <div className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center p-4 text-center">
         <div className="max-w-md">
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-800 sm:text-5xl">
-            Who's That Pokémon?
-          </h1>
+          <div className="flex justify-center">
+            <Image
+              src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
+              alt="Who's That Pokémon? title"
+              width={400}
+              height={150}
+              className="object-contain"
+              data-ai-hint="pokemon logo"
+            />
+          </div>
           <p className="mt-4 text-lg text-slate-600">
             A Pokémon Card Trivia Game
           </p>
