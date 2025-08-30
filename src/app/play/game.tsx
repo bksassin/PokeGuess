@@ -92,6 +92,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
       if (isCorrect) return `Correct! It's ${question.card.name}!`;
       return `Not quite! The answer was ${question.card.name}.`;
     }
+    if (incorrectAnswers.length > 0) return "Not quite! Try again.";
     if (showHint) return `Hint: This Pokémon's type is ${question.card.type}.`;
     return "Who's that Pokémon?";
   }
@@ -358,56 +359,16 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                   </div>
             </div>
             </div>
-            <div className="absolute bottom-6 left-6 flex items-center gap-2">
-                 {/* Fake decorative buttons */}
-                 <div
-                    className={cn(
-                        'h-5 w-10 rounded transition-transform shadow-md cursor-pointer',
-                        'bg-green-500 border-b-4 border-green-700',
-                        'active:bg-green-600 active:border-b-0 active:translate-y-1'
-                    )}
-                ></div>
-                <div
-                    className={cn(
-                        'h-5 w-10 rounded transition-transform shadow-md cursor-pointer',
-                        'bg-blue-500 border-b-4 border-blue-700',
-                        'active:bg-blue-600 active:border-b-0 active:translate-y-1'
-                    )}
-                ></div>
-            </div>
-            <div className="absolute bottom-6 right-6 flex items-center">
-                <Button
-                    onClick={handleHintClick}
-                    disabled={isAnswered || showHint || score < 20}
-                    className={cn(
-                        'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
-                        // Default raised state
-                        'bg-yellow-400 border-b-4 border-yellow-600',
-                        'hover:bg-yellow-300',
-                        // Pushed-in active state
-                        'active:bg-yellow-500 active:border-b-0 active:translate-y-1',
-                        // Disabled state
-                        'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
-                    )}
-                >
-                    Hint
-                    <HelpCircle className="ml-1 h-4 w-4" />
-                </Button>
-            </div>
 
-
-             <div className="mt-auto flex justify-center items-center gap-6">
+             <div className="mt-auto flex justify-center items-center gap-4">
               <Button
                 onClick={showNextQuestion}
                 disabled={!isAnswered || isGameOver}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                  // Default raised state
                   'bg-red-700 border-b-4 border-red-900',
                   'hover:bg-red-600',
-                   // Pushed-in active state
                   'active:bg-red-800 active:border-b-0 active:translate-y-1',
-                  // Disabled state
                   'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                 )}
               >
@@ -419,18 +380,29 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                 disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver}
                 className={cn(
                   'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                  // Default raised state
                   'bg-red-700 border-b-4 border-red-900',
                   'hover:bg-red-600',
-                   // Pushed-in active state
                   'active:bg-red-800 active:border-b-0 active:translate-y-1',
-                  // Disabled state
                   'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                 )}
               >
                 <ArrowRightToLine className="mr-2 h-4 w-4" />
                 Skip
               </Button>
+               <Button
+                    onClick={handleHintClick}
+                    disabled={isAnswered || showHint || score < 20 || isGameOver}
+                    className={cn(
+                        'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                        'bg-yellow-400 border-b-4 border-yellow-600',
+                        'hover:bg-yellow-300',
+                        'active:bg-yellow-500 active:border-b-0 active:translate-y-1',
+                        'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
+                    )}
+                >
+                    Hint
+                    <HelpCircle className="ml-1 h-4 w-4" />
+                </Button>
             </div>
         </div>
       </div>
