@@ -27,8 +27,9 @@ import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect } from 'react';
 import type { PokemonTCGCard } from '../actions';
-import { getOrCreateUser, getUserProfile, type UserProfile } from '@/services/user';
+import { getOrCreateUser, getUserProfile, getHighScores, type UserProfile } from '@/services/user';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -55,20 +56,27 @@ function PlayPageHeader() {
   const [openDialog, setOpenDialog] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [highScores, setHighScores] = useState<UserProfile[]>([]);
+  const [highScoresLoading, setHighScoresLoading] = useState(false);
 
   useEffect(() => {
-    async function fetchUserProfile() {
-      if (user) {
+    async function fetchDialogData() {
+      if (openDialog === 'profile' && user) {
         setProfileLoading(true);
         await getOrCreateUser(user);
         const profile = await getUserProfile(user.uid);
         setUserProfile(profile);
         setProfileLoading(false);
+      } else if (openDialog === 'highscores') {
+        setHighScoresLoading(true);
+        const scores = await getHighScores();
+        setHighScores(scores);
+        setHighScoresLoading(false);
       } else {
         setUserProfile(null);
       }
     }
-    fetchUserProfile();
+    fetchDialogData();
   }, [user, openDialog]);
 
   const handleSignOut = async () => {
@@ -169,6 +177,74 @@ function PlayPageHeader() {
     );
   };
 
+  const renderHighScoresContent = () => {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Top Trainers</DialogTitle>
+          <DialogDescription>See who has the highest scores in PokéGuess!</DialogDescription>
+        </DialogHeader>
+        <div className="py-4">
+          {highScoresLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                 <div key={i} className="flex items-center gap-4 p-2">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="flex-1 space-y-1">
+                        <Skeleton className="h-4 w-2/3" />
+                    </div>
+                    <Skeleton className="h-4 w-12" />
+                 </div>
+              ))}
+            </div>
+          ) : highScores.length > 0 ? (
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead className="w-[50px]">Rank</TableHead>
+                    <TableHead>Trainer</TableHead>
+                    <TableHead className="text-right">Score</TableHead>
+                    <TableHead className="text-right">Rounds</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {highScores.map((scoreUser, index) => (
+                    <TableRow key={scoreUser.uid}>
+                        <TableCell className="font-medium">{index + 1}</TableCell>
+                        <TableCell>
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9">
+                                    <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                                    <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-medium">{scoreUser.displayName}</p>
+                                    <div className="flex flex-wrap gap-1 mt-1">
+                                        {scoreUser.badges?.map(badge => <Badge key={badge} variant="secondary">{badge}</Badge>)}
+                                    </div>
+                                </div>
+                            </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold">{scoreUser.highScore}</TableCell>
+                        <TableCell className="text-right">{scoreUser.roundsPlayed}</TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          ) : (
+            <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
+          )}
+        </div>
+         <DialogFooter>
+            <DialogClose asChild>
+                <Button>Close</Button>
+            </DialogClose>
+        </DialogFooter>
+      </>
+    );
+  };
+
+
   return (
      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-4 bg-gray-900/50 backdrop-blur-sm">
         <Link href="/" className="flex items-center gap-2">
@@ -212,14 +288,15 @@ function PlayPageHeader() {
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
-             <DialogContent className="sm:max-w-[425px]">
+             <DialogContent className="sm:max-w-md">
                 {openDialog === 'profile' && renderProfileContent()}
-                {(openDialog === 'highscores' || openDialog === 'about') && (
+                {openDialog === 'highscores' && renderHighScoresContent()}
+                {openDialog === 'about' && (
                     <>
                         <DialogHeader>
-                            <DialogTitle>Coming Soon!</DialogTitle>
+                            <DialogTitle>About PokéGuess</DialogTitle>
                             <DialogDescription>
-                                This feature is not yet implemented. Check back later!
+                                This game was built to test your Pokémon knowledge. Have fun!
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>

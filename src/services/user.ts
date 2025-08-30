@@ -1,5 +1,5 @@
 
-import { doc, setDoc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -10,9 +10,9 @@ export interface UserProfile {
   photoURL: string | null;
   createdAt: any;
   lastLogin: any;
-  highScore?: number;
-  roundsPlayed?: number;
-  badges?: string[];
+  highScore: number;
+  roundsPlayed: number;
+  badges: string[];
 }
 
 /**
@@ -69,29 +69,51 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 
 /**
  * Updates the user's score if the new score is higher.
+ * Also updates the total rounds played.
  * @param uid The user's ID.
  * @param newScore The new score to check.
- * @param rounds The number of rounds played to achieve the score.
+ * @param rounds The number of rounds played in the last game.
  */
 export const updateUserScore = async (uid: string, newScore: number, rounds: number): Promise<void> => {
     const userRef = doc(db, 'users', uid);
     try {
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
-            const currentHighScore = userSnap.data().highScore || 0;
-            const currentRoundsPlayed = userSnap.data().roundsPlayed || 0;
+            const currentProfile = userSnap.data() as UserProfile;
+            const currentHighScore = currentProfile.highScore || 0;
+            const totalRoundsPlayed = (currentProfile.roundsPlayed || 0) + rounds;
+
+            const updateData: { roundsPlayed: number, highScore?: number } = {
+                roundsPlayed: totalRoundsPlayed,
+            };
+
             if (newScore > currentHighScore) {
-                await updateDoc(userRef, {
-                    highScore: newScore,
-                    roundsPlayed: currentRoundsPlayed + rounds,
-                });
-            } else {
-                await updateDoc(userRef, {
-                    roundsPlayed: currentRoundsPlayed + rounds,
-                });
+                updateData.highScore = newScore;
             }
+
+            await updateDoc(userRef, updateData);
         }
     } catch (error) {
         console.error('Error updating user score:', error);
+    }
+};
+
+/**
+ * Fetches the top 10 users by high score.
+ * @returns An array of UserProfile objects.
+ */
+export const getHighScores = async (): Promise<UserProfile[]> => {
+    const usersRef = collection(db, 'users');
+    const q = query(usersRef, orderBy('highScore', 'desc'), limit(10));
+    try {
+        const querySnapshot = await getDocs(q);
+        const highScores: UserProfile[] = [];
+        querySnapshot.forEach((doc) => {
+            highScores.push(doc.data() as UserProfile);
+        });
+        return highScores;
+    } catch (error) {
+        console.error("Error getting high scores: ", error);
+        return [];
     }
 };
