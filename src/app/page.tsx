@@ -87,10 +87,12 @@ export default function LandingPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button size="lg" disabled className="w-full">
-              <LogIn />
-              Login / Sign Up
-            </Button>
+            <Link href="/login" className="w-full">
+              <Button size="lg" className="w-full">
+                <LogIn />
+                Login / Sign Up
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
