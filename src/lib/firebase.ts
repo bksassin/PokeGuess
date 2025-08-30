@@ -3,14 +3,13 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 
 // Your web app's Firebase configuration
-// IMPORTANT: Replace this with your actual Firebase config
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCzfH_o7YYMUvdDEXi5wI31LK7FiZ5NthQ",
+  authDomain: "pokeguess-601ax.firebaseapp.com",
+  projectId: "pokeguess-601ax",
+  storageBucket: "pokeguess-601ax.firebasestorage.app",
+  messagingSenderId: "540618351482",
+  appId: "1:540618351482:web:db041477ed6d12d2396cc3"
 };
 
 // Initialize Firebase
