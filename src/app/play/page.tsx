@@ -336,7 +336,7 @@ export default function PlayPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-gray-900">
+    <div className="relative min-h-screen bg-gray-900 pt-20">
       <PlayPageHeader />
       {loading || authLoading ? (
         <div className="flex min-h-screen items-center justify-center">

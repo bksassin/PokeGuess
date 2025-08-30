@@ -248,12 +248,12 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   }
 
   return (
-    <main className="flex h-screen w-screen flex-col items-center justify-center p-2 bg-gray-900 overflow-hidden">
-        <div className="w-full max-w-4xl aspect-[16/9]">
-            {/* Main container for landscape mobile */}
-            <div className="flex h-full w-full items-stretch gap-2">
+    <main className="flex h-full w-full flex-col items-center justify-center p-2 bg-gray-900 overflow-auto">
+        <div className="w-full max-w-4xl @container">
+            {/* Main container for both orientations */}
+            <div className="flex flex-col @[40rem]:flex-row h-full w-full items-stretch gap-2">
                 {/* Left side: Image and top bar */}
-                <div className="flex w-[45%] flex-col gap-2">
+                <div className="flex w-full @[40rem]:w-[45%] flex-col gap-2">
                     <div className="flex items-center justify-between rounded-lg bg-red-700 p-2 border-2 border-red-800">
                         <div className="flex items-center gap-2">
                             <span className="text-white font-bold text-sm">Score: {score}</span>
@@ -264,7 +264,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                             ))}
                         </div>
                     </div>
-                    <div className="relative flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
+                    <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
                         {(isPending && !question) || !question ? (
                             <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
                         ) : (
@@ -288,8 +288,8 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     </div>
                 </div>
                 {/* Right side: Controls */}
-                <div className="flex w-[55%] flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
-                    <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-xs flex items-center justify-center min-h-[4rem]">
+                <div className="flex w-full @[40rem]:w-[55%] flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+                    <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
                     <span>{displayedMessage}</span>
                     </div>
                     
@@ -335,18 +335,18 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     
                     <div className="flex justify-center items-center gap-2">
                     {isGameOver ? (
-                        <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 flex-grow">
+                        <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
                             <RefreshCw className="mr-2 h-4 w-4" /> Play Again
                         </Button>
                     ) : (
                         <>
-                        <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs p-2">
+                        <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
                             {isPending && !nextQuestion ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                         </Button>
-                        <Button onClick={handleSkipClick} disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs p-2">
+                        <Button onClick={handleSkipClick} disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
                             <ArrowRightToLine className="h-4 w-4" />
                         </Button>
-                        <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-xs p-2">
+                        <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-sm p-2 flex-1">
                                 <HelpCircle className="h-4 w-4" />
                             </Button>
                         </>
@@ -355,8 +355,35 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 </div>
             </div>
         </div>
+        {/* We add this style tag to use container queries for orientation, which is more robust than CSS media queries for components */}
+        <style jsx>{`
+            .@[40rem]\\:flex-row {
+                flex-direction: column;
+            }
+            .@[40rem]\\:w-\\[45\\%\\] {
+                width: 100%;
+            }
+            .@[40rem]\\:w-\\[55\\%\\] {
+                width: 100%;
+            }
+            .@[40rem]\\:flex-grow {
+                flex-grow: 0;
+            }
+             @media (min-width: 40rem) and (orientation: landscape) {
+                .@[40rem]\\:flex-row {
+                    flex-direction: row;
+                }
+                .@[40rem]\\:w-\\[45\\%\\] {
+                    width: 45%;
+                }
+                .@[40rem]\\:w-\\[55\\%\\] {
+                    width: 55%;
+                }
+                 .@[40rem]\\:flex-grow {
+                    flex-grow: 1;
+                }
+            }
+        `}</style>
     </main>
   );
 }
-
-    
