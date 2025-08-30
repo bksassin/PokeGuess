@@ -271,6 +271,11 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                         style={{ transform: 'rotate(-45deg)' }}
                       ></div>
                     </div>
+                     <div className="flex gap-1 mt-2">
+                        <div className="w-3 h-3 bg-red-500 rounded-full border border-black/50"></div>
+                        <div className="w-3 h-3 bg-yellow-400 rounded-full border border-black/50"></div>
+                        <div className="w-3 h-3 bg-green-500 rounded-full border border-black/50"></div>
+                    </div>
                 </div>
                  <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
                     Score: {score}
