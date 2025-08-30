@@ -268,7 +268,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))}
               </div>
             </div>
-            <div className="relative aspect-video @[40rem]:aspect-auto @[4Drem]:flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
+            <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
               {(isPending && !question) || !question ? (
                 <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
               ) : (
