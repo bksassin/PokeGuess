@@ -148,9 +148,8 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
     }
   };
 
-  useEffect(() => {
-    // Initial load and preload, all logic is now on the client
-    startTransition(async () => {
+  const loadInitialQuestions = () => {
+     startTransition(async () => {
         try {
             const initialShuffled = shuffle([...initialPokemonList]);
             const preloadedShuffled = shuffle([...initialPokemonList]);
@@ -171,6 +170,10 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
              });
         }
     });
+  }
+
+  useEffect(() => {
+    loadInitialQuestions();
   }, [initialPokemonList]);
 
 
@@ -189,10 +192,10 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
     } else {
       setIncorrectAnswers(prev => [...prev, answer]);
       setAttempts(a => a + 1);
-      setLives(l => l - 1);
-
+      
       if (attempts + 1 >= 2) {
-        // This was the second wrong guess, so end the turn
+        // This was the second wrong guess, so end the turn and lose a life
+        setLives(l => l - 1);
         setSelectedAnswer(answer); // Set this to lock the board
       }
     }
@@ -209,9 +212,22 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
     setScore(s => s - 100);
     showNextQuestion();
   };
+  
+  const resetGame = () => {
+    setScore(0);
+    setLives(3);
+    setSelectedAnswer(null);
+    setIncorrectAnswers([]);
+    setShowHint(false);
+    setAttempts(0);
+    setQuestion(null);
+    setNextQuestion(null);
+    loadInitialQuestions();
+  }
 
   if (isGameOver && !isAnswered) {
-    setSelectedAnswer('game-over');
+    // This ensures the board locks and shows the final message when lives hit 0.
+    setSelectedAnswer('game-over'); 
   }
 
   return (
@@ -254,11 +270,6 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                         className="absolute top-2 left-3 w-4 h-1 bg-white/40 rounded-full blur-sm"
                         style={{ transform: 'rotate(-45deg)' }}
                       ></div>
-                    </div>
-                    <div className="flex gap-2 pt-2">
-                        <div className="w-4 h-4 bg-red-500 rounded-full border-2 border-black"></div>
-                        <div className="w-4 h-4 bg-yellow-400 rounded-full border-2 border-black"></div>
-                        <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-black"></div>
                     </div>
                 </div>
                  <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
@@ -361,48 +372,65 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
             </div>
 
              <div className="mt-auto flex justify-center items-center gap-4">
-              <Button
-                onClick={showNextQuestion}
-                disabled={!isAnswered || isGameOver}
-                className={cn(
-                  'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                  'bg-red-700 border-b-4 border-red-900',
-                  'hover:bg-red-600',
-                  'active:bg-red-800 active:border-b-0 active:translate-y-1',
-                  'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
-                )}
-              >
-                {isPending && !nextQuestion ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                Next
-              </Button>
-              <Button
-                onClick={handleSkipClick}
-                disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver}
-                className={cn(
-                  'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                  'bg-red-700 border-b-4 border-red-900',
-                  'hover:bg-red-600',
-                  'active:bg-red-800 active:border-b-0 active:translate-y-1',
-                  'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
-                )}
-              >
-                <ArrowRightToLine className="mr-2 h-4 w-4" />
-                Skip
-              </Button>
-               <Button
-                    onClick={handleHintClick}
-                    disabled={isAnswered || showHint || score < 20 || isGameOver}
+              {isGameOver ? (
+                 <Button
+                    onClick={resetGame}
                     className={cn(
-                        'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
-                        'bg-yellow-400 border-b-4 border-yellow-600',
-                        'hover:bg-yellow-300',
-                        'active:bg-yellow-500 active:border-b-0 active:translate-y-1',
-                        'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
+                    'h-auto py-2 px-6 justify-center text-center text-lg font-bold transition-transform text-white rounded-lg shadow-md',
+                    'bg-blue-600 border-b-4 border-blue-800',
+                    'hover:bg-blue-500',
+                    'active:bg-blue-700 active:border-b-0 active:translate-y-1'
                     )}
                 >
-                    Hint
-                    <HelpCircle className="ml-1 h-4 w-4" />
+                    <RefreshCw className="mr-2 h-5 w-5" />
+                    Play Again
                 </Button>
+              ) : (
+                <>
+                  <Button
+                    onClick={showNextQuestion}
+                    disabled={!isAnswered || isGameOver}
+                    className={cn(
+                      'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
+                      'bg-red-700 border-b-4 border-red-900',
+                      'hover:bg-red-600',
+                      'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                      'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
+                    )}
+                  >
+                    {isPending && !nextQuestion ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                    Next
+                  </Button>
+                  <Button
+                    onClick={handleSkipClick}
+                    disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver}
+                    className={cn(
+                      'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
+                      'bg-red-700 border-b-4 border-red-900',
+                      'hover:bg-red-600',
+                      'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                      'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
+                    )}
+                  >
+                    <ArrowRightToLine className="mr-2 h-4 w-4" />
+                    Skip
+                  </Button>
+                   <Button
+                        onClick={handleHintClick}
+                        disabled={isAnswered || showHint || score < 20 || isGameOver}
+                        className={cn(
+                            'h-auto py-1 px-2 justify-center text-center text-sm font-bold transition-transform text-gray-800 rounded-lg shadow-md',
+                            'bg-yellow-400 border-b-4 border-yellow-600',
+                            'hover:bg-yellow-300',
+                            'active:bg-yellow-500 active:border-b-0 active:translate-y-1',
+                            'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0 disabled:text-white'
+                        )}
+                    >
+                        Hint
+                        <HelpCircle className="ml-1 h-4 w-4" />
+                    </Button>
+                </>
+              )}
             </div>
         </div>
       </div>
