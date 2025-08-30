@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
+  updateProfile,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -16,12 +18,16 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Chrome, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const MIN_PASSWORD_LENGTH = 6;
 
 export default function LoginPage() {
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -35,9 +41,19 @@ export default function LoginPage() {
       });
       return;
     }
+    if (password !== confirmPassword) {
+      toast({
+        title: 'Passwords Do Not Match',
+        description: 'Please ensure your passwords match.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setIsLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      // Update the user's profile with the username
+      await updateProfile(userCredential.user, { displayName: username });
       toast({ title: 'Success', description: 'Account created successfully!' });
       router.push('/play');
     } catch (error: any) {
@@ -88,96 +104,125 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
-      <div className="w-full max-w-md space-y-6 rounded-lg bg-gray-800 p-8 shadow-lg">
-        <div>
-          <h2 className="text-center text-3xl font-bold tracking-tight text-white">
-            Join the Challenge
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-400">
-            Sign in to save your score and compete!
-          </p>
-        </div>
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="email" className="text-gray-300">
-              Email address
-            </Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full"
-              placeholder="ash@ketch.um"
-              disabled={isLoading}
-            />
-          </div>
-          <div>
-            <Label htmlFor="password"className="text-gray-300">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full"
-              placeholder="Choose a strong password"
-              disabled={isLoading}
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <Button
-            onClick={handleSignIn}
-            className="w-full"
-            disabled={isLoading}
-          >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign In
-          </Button>
-          <Button
-            onClick={handleSignUp}
-            variant="outline"
-            className="w-full"
-            disabled={isLoading}
-          >
-             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign Up
-          </Button>
-        </div>
-        <div className="relative">
+      <Tabs defaultValue="signin" className="w-full max-w-md">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="signin">Sign In</TabsTrigger>
+          <TabsTrigger value="signup">Sign Up</TabsTrigger>
+        </TabsList>
+        <TabsContent value="signin">
+          <Card>
+            <CardHeader>
+              <CardTitle>Welcome Back!</CardTitle>
+              <CardDescription>Sign in to continue your journey.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email-signin">Email</Label>
+                <Input
+                  id="email-signin"
+                  type="email"
+                  placeholder="ash@ketch.um"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password-signin">Password</Label>
+                <Input
+                  id="password-signin"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button onClick={handleSignIn} className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sign In
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="signup">
+          <Card>
+            <CardHeader>
+              <CardTitle>Join the Challenge</CardTitle>
+              <CardDescription>Create an account to save your score and compete.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+               <div className="space-y-2">
+                <Label htmlFor="username-signup">Username</Label>
+                <Input
+                  id="username-signup"
+                  type="text"
+                  placeholder="PokeMaster123"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email-signup">Email</Label>
+                <Input
+                  id="email-signup"
+                  type="email"
+                  placeholder="ash@ketch.um"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password-signup">Password</Label>
+                <Input
+                  id="password-signup"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="confirm-password-signup">Confirm Password</Label>
+                <Input
+                  id="confirm-password-signup"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button onClick={handleSignUp} className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sign Up
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <div className="relative mt-6">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-gray-600" />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="bg-gray-800 px-2 text-gray-400">
-              Or continue with
-            </span>
+            <span className="bg-gray-900 px-2 text-gray-400">Or continue with</span>
           </div>
         </div>
-        <div>
-          <Button
-            onClick={handleGoogleSignIn}
-            variant="outline"
-            className="w-full"
-            disabled={isLoading}
-          >
+        <div className="mt-6">
+          <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <Chrome className="mr-2 h-5 w-5" />
             Sign in with Google
           </Button>
         </div>
-         <div className="text-center text-sm">
+        <div className="mt-6 text-center text-sm">
           <Link href="/" className="font-medium text-primary hover:text-primary/90">
             Back to Home
           </Link>
         </div>
-      </div>
+      </Tabs>
     </div>
   );
 }
+
+    
