@@ -3,6 +3,7 @@
 
 import { getFourPokemon } from '../actions';
 import PokemonGame from './game';
+import PokemonGameMobile from './game-mobile'; // Import the new mobile component
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
 import type { PokemonTCGCard } from '../actions';
 import { getOrCreateUser, getUserProfile, getHighScores, type UserProfile } from '@/services/user';
@@ -317,6 +319,7 @@ export default function PlayPage() {
   const [initialPokemonList, setInitialPokemonList] = useState<PokemonTCGCard[] | null>(null);
   const [loading, setLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const fetchPokemon = async () => {
@@ -340,7 +343,11 @@ export default function PlayPage() {
           <Loader2 className="h-16 w-16 animate-spin text-white" />
         </div>
       ) : initialPokemonList ? (
-        <PokemonGame initialPokemonList={initialPokemonList} user={user} />
+        isMobile ? (
+          <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
+        ) : (
+          <PokemonGame initialPokemonList={initialPokemonList} user={user} />
+        )
       ) : (
          <div className="flex min-h-screen items-center justify-center text-white">
             <p>Could not load game data. Please refresh the page.</p>
