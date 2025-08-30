@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Chrome, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
+const MIN_PASSWORD_LENGTH = 6;
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,6 +27,14 @@ export default function LoginPage() {
   const { toast } = useToast();
 
   const handleSignUp = async () => {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      toast({
+        title: 'Password Too Short',
+        description: `Your password must be at least ${MIN_PASSWORD_LENGTH} characters long.`,
+        variant: 'destructive',
+      });
+      return;
+    }
     setIsLoading(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
