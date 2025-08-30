@@ -279,7 +279,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     fill
                     priority
                     sizes="50vw"
-                    className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-md')}
+                    className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-sm')}
                     data-ai-hint="pokemon card"
                   />
                 )

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
@@ -330,7 +331,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                 className={cn(
                                     "object-contain rounded-lg transition-all duration-500",
-                                    !isAnswered && 'blur-lg'
+                                    !isAnswered && 'blur-md'
                                 )}
                                 data-ai-hint="pokemon card"
                             />
