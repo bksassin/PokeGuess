@@ -1,30 +1,79 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Chrome } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Chrome, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
 
   const handleSignUp = async () => {
-    // Logic will be added in a future step
-    console.log('Signing up with', email, password);
+    setIsLoading(true);
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      toast({ title: 'Success', description: 'Account created successfully!' });
+      router.push('/play');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignIn = async () => {
-    // Logic will be added in a future step
-    console.log('Signing in with', email, password);
+    setIsLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      toast({ title: 'Success', description: 'Signed in successfully!' });
+      router.push('/play');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleGoogleSignIn = async () => {
-    // Logic will be added in a future step
-    console.log('Signing in with Google');
+    setIsLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      toast({ title: 'Success', description: 'Signed in with Google successfully!' });
+      router.push('/play');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -53,6 +102,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 block w-full"
               placeholder="ash@ketch.um"
+              disabled={isLoading}
             />
           </div>
           <div>
@@ -67,6 +117,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 block w-full"
               placeholder="Choose a strong password"
+              disabled={isLoading}
             />
           </div>
         </div>
@@ -74,19 +125,22 @@ export default function LoginPage() {
           <Button
             onClick={handleSignIn}
             className="w-full"
+            disabled={isLoading}
           >
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Sign In
           </Button>
           <Button
             onClick={handleSignUp}
             variant="outline"
             className="w-full"
+            disabled={isLoading}
           >
+             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Sign Up
           </Button>
         </div>
         <div className="relative">
-          <Separator />
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-gray-600" />
           </div>
@@ -101,7 +155,9 @@ export default function LoginPage() {
             onClick={handleGoogleSignIn}
             variant="outline"
             className="w-full"
+            disabled={isLoading}
           >
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <Chrome className="mr-2 h-5 w-5" />
             Sign in with Google
           </Button>
