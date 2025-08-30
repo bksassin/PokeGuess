@@ -207,17 +207,15 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
 
   useEffect(() => {
     if (isGameOver) {
-        play('gameOver');
         if (user) {
             updateUserScore(user.uid, score, roundsPlayed);
         }
     }
-  }, [isGameOver, user, score, roundsPlayed, play]);
+  }, [isGameOver, user, score, roundsPlayed]);
 
 
   const handleAnswerClick = (answer: string) => {
     if (isAnswered || !question || isGameOver) return;
-    play('click');
 
     const isCorrectAnswer = answer === question.card.name;
 
@@ -451,7 +449,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
                 <>
                   <Button
                     onClick={showNextQuestion}
-                    disabled={!isAnswered || isGameOver}
+                    disabled={!isAnswered || isGameOver || (isPending && !nextQuestion)}
                     className={cn(
                       'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                       'bg-red-700 border-b-4 border-red-900',

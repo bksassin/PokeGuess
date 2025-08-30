@@ -14,7 +14,6 @@ import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Chrome, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -29,8 +28,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('signin');
   const router = useRouter();
   const { toast } = useToast();
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    // Reset fields when switching tabs
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setUsername('');
+  };
 
   const handleSignUp = async () => {
     if (password.length < MIN_PASSWORD_LENGTH) {
@@ -52,7 +61,6 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      // Update the user's profile with the username
       await updateProfile(userCredential.user, { displayName: username });
       toast({ title: 'Success', description: 'Account created successfully!' });
       router.push('/play');
@@ -104,7 +112,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
-      <Tabs defaultValue="signin" className="w-full max-w-md">
+      <Tabs defaultValue="signin" className="w-full max-w-md" onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
           <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -210,8 +218,7 @@ export default function LoginPage() {
         </div>
         <div className="mt-6">
           <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <Chrome className="mr-2 h-5 w-5" />
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Chrome className="mr-2 h-5 w-5" /> }
             Sign in with Google
           </Button>
         </div>

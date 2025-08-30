@@ -141,7 +141,6 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   }
 
   const showNextQuestion = () => {
-    play('click');
     setRoundsPlayed(r => r + 1);
     setSelectedAnswer(null);
     setShowHint(false);
@@ -199,17 +198,16 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   useEffect(() => {
     if (isGameOver) {
-        play('gameOver');
         if (user) {
             updateUserScore(user.uid, score, roundsPlayed);
         }
     }
-  }, [isGameOver, user, score, roundsPlayed, play]);
+  }, [isGameOver, user, score, roundsPlayed]);
 
 
   const handleAnswerClick = (answer: string) => {
     if (isAnswered || !question || isGameOver) return;
-    play('click');
+
     const isCorrectAnswer = answer === question.card.name;
     if (isCorrectAnswer) {
       play('correct');
@@ -229,14 +227,12 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   const handleHintClick = () => {
     if (isAnswered || showHint || score < 20 || isGameOver) return;
-    play('click');
     setScore(s => s - 20);
     setShowHint(true);
   }
 
   const handleSkipClick = () => {
     if (score < 100 || isGameOver) return;
-    play('click');
     setScore(s => s - 100);
     showNextQuestion();
   };
