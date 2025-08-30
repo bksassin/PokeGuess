@@ -5,12 +5,22 @@ import { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle, Volume2, VolumeX } from 'lucide-react';
 import { getNewQuestion, type Question, type PokemonTCGCard } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
+import useAudio from '@/hooks/use-audio';
+
+const SOUND_URLS = {
+    background: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fbackground-music.mp3?alt=media',
+    click: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fclick.wav?alt=media',
+    correct: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fcorrect.wav?alt=media',
+    incorrect: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fincorrect.wav?alt=media',
+    gameOver: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Fgame-over.wav?alt=media',
+    restart: 'https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/sounds%2Frestart.wav?alt=media',
+};
 
 /**
  * Shuffles an array in place using the Fisher-Yates algorithm.
@@ -105,10 +115,23 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const { play, pause, toggleMute, isMuted } = useAudio(SOUND_URLS);
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
+
+  useEffect(() => {
+    const bgMusic = document.querySelector('audio');
+    if (bgMusic) {
+        bgMusic.loop = true;
+    }
+    play('background');
+
+    return () => {
+        pause('background');
+    }
+  }, [play, pause]);
 
   const getMessage = () => {
     if (!question) return "";
@@ -145,6 +168,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
   }
 
   const showNextQuestion = () => {
+    play('click');
     setRoundsPlayed(r => r + 1);
     setSelectedAnswer(null);
     setShowHint(false);
@@ -204,18 +228,23 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
   }, [initialPokemonList]);
 
   useEffect(() => {
-    if (isGameOver && user) {
-        updateUserScore(user.uid, score, roundsPlayed);
+    if (isGameOver) {
+        play('gameOver');
+        if (user) {
+            updateUserScore(user.uid, score, roundsPlayed);
+        }
     }
-  }, [isGameOver, user, score, roundsPlayed]);
+  }, [isGameOver, user, score, roundsPlayed, play]);
 
 
   const handleAnswerClick = (answer: string) => {
     if (isAnswered || !question || isGameOver) return;
+    play('click');
 
     const isCorrectAnswer = answer === question.card.name;
 
     if (isCorrectAnswer) {
+      play('correct');
       setSelectedAnswer(answer);
       if (attempts === 0) {
         setScore(s => s + 50); // First try
@@ -223,6 +252,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
         setScore(s => s + 25); // Second try
       }
     } else {
+      play('incorrect');
       setIncorrectAnswers(prev => [...prev, answer]);
       setAttempts(a => a + 1);
       
@@ -236,17 +266,20 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
 
   const handleHintClick = () => {
     if (isAnswered || showHint || score < 20 || isGameOver) return;
+    play('click');
     setScore(s => s - 20);
     setShowHint(true);
   }
 
   const handleSkipClick = () => {
     if (score < 100 || isGameOver) return;
+    play('click');
     setScore(s => s - 100);
     showNextQuestion();
   };
   
   const resetGame = () => {
+    play('restart');
     setScore(0);
     setLives(3);
     setRoundsPlayed(0);
@@ -343,6 +376,11 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
                         </div>
                     )}
                 </div>
+            </div>
+             <div className="absolute bottom-4 right-4">
+                <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10">
+                    {isMuted ? <VolumeX /> : <Volume2 />}
+                </Button>
             </div>
         </div>
 
