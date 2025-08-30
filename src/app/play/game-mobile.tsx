@@ -13,15 +13,6 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
 import useAudio from '@/hooks/use-audio';
 
-const SOUND_URLS = {
-    background: '/sounds/background-music.mp3',
-    click: '/sounds/click.wav',
-    correct: '/sounds/correct.mp3',
-    incorrect: '/sounds/incorrect.wav',
-    gameOver: '/sounds/game-over.wav',
-    restart: '/sounds/restart.wav',
-};
-
 function shuffle<T>(array: T[]): T[] {
   let newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -110,23 +101,11 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { play, pause, toggleMute, isMuted } = useAudio();
+  const { play, toggleMute, isMuted } = useAudio();
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
-
-  useEffect(() => {
-    const bgMusic = document.querySelector('audio');
-    if (bgMusic) {
-        bgMusic.loop = true;
-    }
-    play('background');
-
-    return () => {
-        pause('background');
-    }
-  }, [play, pause]);
 
   const getMessage = () => {
     if (!question) return "";
