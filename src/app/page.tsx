@@ -14,9 +14,12 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Users, LogIn, HelpCircle } from 'lucide-react';
+import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function LandingPage() {
+  const { user, loading, signOut } = useAuth();
+
   return (
     <main className="relative min-h-screen w-full">
       <Image
@@ -28,7 +31,7 @@ export default function LandingPage() {
       />
       <div className="absolute inset-0 bg-blue-300/60" />
       <div className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center p-4 text-center">
-        <div className="w-full max-w-md rounded-xl bg-slate-100/80 p-8 shadow-2xl backdrop-blur-sm">
+        <div className="w-full max-w-md rounded-xl bg-slate-100/20 p-8 shadow-2xl backdrop-blur-sm">
           <div className="flex justify-center">
             <Image
               src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
@@ -47,53 +50,109 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-4">
-             <Link href="/login" className="w-full">
-              <Button size="lg" className="w-full">
-                <LogIn />
-                Login / Sign Up
-              </Button>
-            </Link>
-            <Dialog>
-              <DialogTrigger asChild className="w-full">
-                <Button size="lg" variant="outline" className="w-full">
-                  <HelpCircle />
-                  How to Play
+            {loading ? (
+              <div className="flex justify-center items-center h-36">
+                  <Loader2 className="h-8 w-8 animate-spin text-black" />
+              </div>
+            ) : user ? (
+              <>
+                 <Link href="/play" className="w-full">
+                  <Button size="lg" className="w-full">
+                    <Gamepad2 />
+                    Play Now
+                  </Button>
+                </Link>
+                 <Dialog>
+                  <DialogTrigger asChild className="w-full">
+                    <Button size="lg" variant="outline" className="w-full">
+                      <HelpCircle />
+                      How to Play
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>How to Play</DialogTitle>
+                      <DialogDescription>
+                        Here are the rules and instructions for the game.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-left">
+                      <ul className="list-disc list-inside space-y-2">
+                        <li>A Pokémon card image will be displayed.</li>
+                        <li>
+                          You will have four choices to guess the Pokémon's name.
+                        </li>
+                        <li>Select the name you think is correct.</li>
+                        <li>
+                          The result will be shown, and you can proceed to the next
+                          card.
+                        </li>
+                        <li>Have fun becoming a Pokémon Master!</li>
+                      </ul>
+                    </div>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button>Got it!</Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <Button size="lg" variant="secondary" className="w-full" onClick={signOut}>
+                  <LogOut />
+                  Sign Out
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>How to Play</DialogTitle>
-                  <DialogDescription>
-                    Here are the rules and instructions for the game.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-4 text-left">
-                  <ul className="list-disc list-inside space-y-2">
-                    <li>A Pokémon card image will be displayed.</li>
-                    <li>
-                      You will have four choices to guess the Pokémon's name.
-                    </li>
-                    <li>Select the name you think is correct.</li>
-                    <li>
-                      The result will be shown, and you can proceed to the next
-                      card.
-                    </li>
-                    <li>Have fun becoming a Pokémon Master!</li>
-                  </ul>
-                </div>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button>Got it!</Button>
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-            <Link href="/play" className="w-full">
-              <Button size="lg" className="w-full">
-                <Users />
-                Play as Guest
-              </Button>
-            </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="w-full">
+                  <Button size="lg" className="w-full">
+                    <LogIn />
+                    Login / Sign Up
+                  </Button>
+                </Link>
+                <Dialog>
+                  <DialogTrigger asChild className="w-full">
+                    <Button size="lg" variant="outline" className="w-full">
+                      <HelpCircle />
+                      How to Play
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>How to Play</DialogTitle>
+                      <DialogDescription>
+                        Here are the rules and instructions for the game.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-left">
+                      <ul className="list-disc list-inside space-y-2">
+                        <li>A Pokémon card image will be displayed.</li>
+                        <li>
+                          You will have four choices to guess the Pokémon's name.
+                        </li>
+                        <li>Select the name you think is correct.</li>
+                        <li>
+                          The result will be shown, and you can proceed to the next
+                          card.
+                        </li>
+                        <li>Have fun becoming a Pokémon Master!</li>
+                      </ul>
+                    </div>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button>Got it!</Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <Link href="/play" className="w-full">
+                  <Button size="lg" className="w-full">
+                    <Users />
+                    Play as Guest
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
