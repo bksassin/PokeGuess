@@ -44,11 +44,9 @@ function useTypewriter(text: string, speed: number = 50) {
   return displayedText;
 }
 
-const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
+const PokeballIcon = ({ active = true, ...props }) => (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -57,10 +55,12 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
       strokeLinejoin="round"
       {...props}
     >
-      <line x1="2" y1="12" x2="22" y2="12"></line>
-      <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z"></path>
-      <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z"></path>
-      <circle cx="12" cy="12" r="3" fill="white"></circle>
+      <g>
+        <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z" fill={active ? '#dc2626' : '#4b5563'} stroke={active ? '#1f2937' : '#374151'} />
+        <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z" fill={active ? 'white' : '#9ca3af'} stroke={active ? '#1f2937' : '#374151'} />
+        <line x1="2" y1="12" x2="22" y2="12" stroke={active ? '#1f2937' : '#374151'} />
+        <circle cx="12" cy="12" r="3" fill={active ? 'white' : '#9ca3af'} stroke={active ? '#1f2937' : '#374151'} />
+      </g>
     </svg>
   );
 
@@ -285,15 +285,10 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 </div>
               </div>
             
-              <div className="flex items-center gap-1 text-white">
-                <div className="flex flex-col items-center">
-                    <span className="font-bold text-sm">Lives</span>
-                    <div className="flex items-center gap-1">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                        <PokeballIcon key={i} className={cn("h-4 w-4", i < lives ? 'text-white' : 'text-gray-600')} />
-                        ))}
-                    </div>
-                </div>
+              <div className="flex items-center gap-2 text-white">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <PokeballIcon key={i} active={i < lives} className="h-5 w-5" />
+                ))}
               </div>
             </div>
             <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-red-700 p-1 shadow-inner">
@@ -473,3 +468,5 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     </main>
   );
 }
+
+    
