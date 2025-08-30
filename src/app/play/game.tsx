@@ -65,6 +65,26 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     </svg>
   );
 
+const CardIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+    >
+        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+        <line x1="3" y1="9" x2="21" y2="9" />
+        <line x1="9" y1="21" x2="9" y2="9" />
+    </svg>
+);
+
+
 interface PokemonGameProps {
   initialPokemonList: PokemonTCGCard[];
 }
@@ -78,6 +98,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [attempts, setAttempts] = useState(0);
+  const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -120,6 +141,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   }
 
   const showNextQuestion = () => {
+    setRoundsPlayed(r => r + 1);
     setSelectedAnswer(null);
     setShowHint(false);
     setAttempts(0);
@@ -161,6 +183,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
 
             setQuestion(initial);
             setNextQuestion(preloaded);
+            setRoundsPlayed(1);
         } catch (error) {
              console.error(error);
              toast({
@@ -216,6 +239,7 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   const resetGame = () => {
     setScore(0);
     setLives(3);
+    setRoundsPlayed(0);
     setSelectedAnswer(null);
     setIncorrectAnswers([]);
     setShowHint(false);
@@ -314,12 +338,18 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
 
         {/* Right side: Choices and controls */}
         <div className="relative bg-[#c00] text-gray-900 dark:text-gray-100 rounded-r-2xl p-6 flex flex-col justify-center shadow-lg border-4 border-t-red-400 border-r-red-900 border-b-red-900 border-l-[#c00]">
-           <div className="absolute top-4 right-6 bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
-                <span>Lives:</span>
-                <div className="flex gap-1">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                    <PokeballIcon key={i} className={cn("h-5 w-5", i < lives ? 'text-white' : 'text-gray-700')} />
-                    ))}
+           <div className="absolute top-4 right-6 flex items-center gap-4">
+                <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
+                    <CardIcon className="h-5 w-5" />
+                    <span>{roundsPlayed}</span>
+                </div>
+                <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
+                    <span>Lives:</span>
+                    <div className="flex gap-1">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                        <PokeballIcon key={i} className={cn("h-5 w-5", i < lives ? 'text-white' : 'text-gray-700')} />
+                        ))}
+                    </div>
                 </div>
             </div>
           <div className="flex-grow flex flex-col justify-center">
