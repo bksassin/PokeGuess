@@ -10,7 +10,7 @@ export interface Question {
   choices: string[];
 }
 
-interface PokemonTCGCard {
+export interface PokemonTCGCard {
   id: string;
   name:string;
   images: {
@@ -51,7 +51,6 @@ const HARDCODED_POKEMON: PokemonTCGCard[] = [
     },
   ];
 
-
 /**
  * Shuffles an array in place using the Fisher-Yates algorithm.
  * @param array The array to shuffle.
@@ -66,14 +65,21 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Uses a hardcoded list of 4 Pokémon cards, shuffles them, and creates a question.
- * One is chosen as the correct answer, and the names of all four are used as choices.
+ * Returns the hardcoded list of 4 Pokémon cards without shuffling.
+ * @returns A promise that resolves to the array of PokemonTCGCard objects.
+ */
+export async function getFourPokemon(): Promise<PokemonTCGCard[]> {
+    return HARDCODED_POKEMON;
+}
+
+
+/**
+ * Takes a list of four Pokémon, designates one as the correct answer,
+ * and uses the names of all four as shuffled choices.
+ * @param fourPokemon The array of four Pokémon cards.
  * @returns A promise that resolves to a Question object.
  */
-export async function getNewQuestion(): Promise<Question> {
-  // Get four unique random cards from the hardcoded list
-  const fourPokemon = shuffle([...HARDCODED_POKEMON]);
-  
+export async function getNewQuestion(fourPokemon: PokemonTCGCard[]): Promise<Question> {
   // Designate the first one as the correct answer
   const correctPokemon = fourPokemon[0];
 
