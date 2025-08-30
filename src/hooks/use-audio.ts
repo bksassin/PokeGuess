@@ -4,12 +4,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 
 const SOUND_URLS = {
-    background: '/sounds/background-music.mp3',
-    click: '/sounds/click.wav',
-    correct: '/sounds/correct.mp3',
-    incorrect: '/sounds/incorrect.wav',
-    gameOver: '/sounds/game-over.wav',
-    restart: '/sounds/restart.wav',
+    // background: '/sounds/background-music.mp3',
+    // click: '/sounds/click.wav',
+    correct: '/sounds/correct_answer.mp3',
+    incorrect: '/sounds/no_sound.mp3',
+    // gameOver: '/sounds/game-over.wav',
+    restart: '/sounds/playagain.mp3',
 };
 
 
