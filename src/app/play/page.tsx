@@ -291,7 +291,7 @@ function PlayPageHeader() {
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
-             <DialogContent className="sm:max-w-md">
+             <DialogContent>
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
                 {openDialog === 'about' && (
@@ -337,23 +337,25 @@ export default function PlayPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-gray-900 pt-14">
+    <div className="relative h-screen bg-gray-900">
       <PlayPageHeader />
-      {loading || authLoading ? (
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader2 className="h-16 w-16 animate-spin text-white" />
-        </div>
-      ) : initialPokemonList ? (
-        isMobile ? (
-          <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
+      <main className="h-full pt-14">
+        {loading || authLoading ? (
+            <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-16 w-16 animate-spin text-white" />
+            </div>
+        ) : initialPokemonList ? (
+            isMobile ? (
+            <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
+            ) : (
+            <PokemonGame initialPokemonList={initialPokemonList} user={user} />
+            )
         ) : (
-          <PokemonGame initialPokemonList={initialPokemonList} user={user} />
-        )
-      ) : (
-         <div className="flex min-h-screen items-center justify-center text-white">
-            <p>Could not load game data. Please refresh the page.</p>
-        </div>
-      )}
+            <div className="flex h-full items-center justify-center text-white">
+                <p>Could not load game data. Please refresh the page.</p>
+            </div>
+        )}
+      </main>
     </div>
   )
 }
