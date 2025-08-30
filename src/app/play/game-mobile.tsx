@@ -262,21 +262,41 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           {/* Left side: Image and top bar */}
           <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4 text-white font-bold text-sm">
-                <span>Score: {score}</span>
-                <div className="flex items-center gap-1">
-                   <CardIcon className="h-4 w-4" />
+              <div className="flex items-start gap-2">
+                <div className="relative w-10 h-10">
+                  <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
+                  <div className="absolute inset-0.5 bg-cyan-500 rounded-full"></div>
+                  <div className="absolute inset-1 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
+                  <div className="absolute top-1 left-1 w-2 h-2 bg-white/50 rounded-full blur-sm" style={{ transform: 'rotate(-45deg)' }}></div>
+                  <div className="absolute top-1.5 left-2 w-3 h-0.5 bg-white/40 rounded-full blur-sm" style={{ transform: 'rotate(-45deg)' }}></div>
+                </div>
+                <div className="flex gap-1 mt-1">
+                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full border border-black/50"></div>
+                    <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full border border-black/50"></div>
+                    <div className="w-2.5 h-2.5 bg-green-500 rounded-full border border-black/50"></div>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center text-white">
+                 <span className="font-bold text-sm">Score: {score}</span>
+                 <div className="flex items-center gap-1 text-xs">
+                   <CardIcon className="h-3 w-3" />
                    <span>{roundsPlayed}</span>
                 </div>
               </div>
+            
               <div className="flex items-center gap-1 text-white">
-                 <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6 mr-2">
+                <div className="flex flex-col items-center">
+                    <span className="font-bold text-sm">Lives</span>
+                    <div className="flex items-center gap-1">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                        <PokeballIcon key={i} className={cn("h-4 w-4", i < lives ? 'text-white' : 'text-gray-600')} />
+                        ))}
+                    </div>
+                </div>
+                 <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
                     {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 </Button>
-                <span className="font-bold text-sm">Lives:</span>
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <PokeballIcon key={i} className={cn("h-4 w-4", i < lives ? 'text-white' : 'text-gray-600')} />
-                ))}
               </div>
             </div>
             <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-red-700 p-1 shadow-inner">
