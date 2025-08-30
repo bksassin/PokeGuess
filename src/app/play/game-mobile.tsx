@@ -294,9 +294,6 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                         ))}
                     </div>
                 </div>
-                 <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
-                    {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                </Button>
               </div>
             </div>
             <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-red-700 p-1 shadow-inner">
@@ -398,8 +395,13 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           </div>
         </div>
          {!isGameOver && (
-          <div className="text-right text-[10px] font-mono mt-1 pr-1">
-            <span className="text-red-500">Skip: -100pts</span> | <span className="text-yellow-500">Hint: -20pts</span>
+          <div className="flex justify-between items-center mt-1 px-1">
+            <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
+                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </Button>
+            <div className="text-right text-[10px] font-mono">
+              <span className="text-red-500">Skip: -100pts</span> | <span className="text-yellow-500">Hint: -20pts</span>
+            </div>
           </div>
         )}
       </div>
