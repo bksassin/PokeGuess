@@ -1,5 +1,5 @@
 
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -11,6 +11,7 @@ export interface UserProfile {
   createdAt: any;
   lastLogin: any;
   highScore?: number;
+  roundsPlayed?: number;
   badges?: string[];
 }
 
@@ -33,6 +34,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
       highScore: 0,
+      roundsPlayed: 0,
       badges: ['Rookie'],
     };
     try {
@@ -44,8 +46,46 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
     // User exists, update last login time
     try {
       await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
-    } catch (error) {
-      console.error('Error updating user last login:', error);
+    } catch (error)      console.error('Error updating user last login:', error);
     }
   }
+};
+
+/**
+ * Fetches a user's profile from Firestore.
+ * @param uid The user's ID.
+ * @returns The user profile object or null if not found.
+ */
+export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
+    const userRef = doc(db, 'users', uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+        return userSnap.data() as UserProfile;
+    } else {
+        return null;
+    }
+}
+
+/**
+ * Updates the user's score if the new score is higher.
+ * @param uid The user's ID.
+ * @param newScore The new score to check.
+ * @param rounds The number of rounds played to achieve the score.
+ */
+export const updateUserScore = async (uid: string, newScore: number, rounds: number): Promise<void> => {
+    const userRef = doc(db, 'users', uid);
+    try {
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+            const currentHighScore = userSnap.data().highScore || 0;
+            if (newScore > currentHighScore) {
+                await updateDoc(userRef, {
+                    highScore: newScore,
+                    roundsPlayed: rounds,
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error updating user score:', error);
+    }
 };

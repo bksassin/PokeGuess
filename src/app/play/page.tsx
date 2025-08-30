@@ -27,7 +27,7 @@ import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect } from 'react';
 import type { PokemonTCGCard } from '../actions';
-import { getOrCreateUser } from '@/services/user';
+import { getOrCreateUser, getUserProfile, type UserProfile } from '@/services/user';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -53,12 +53,23 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
 function PlayPageHeader() {
   const { user, loading, signOut } = useAuth();
   const [openDialog, setOpenDialog] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      getOrCreateUser(user);
+    async function fetchUserProfile() {
+      if (user) {
+        setProfileLoading(true);
+        await getOrCreateUser(user);
+        const profile = await getUserProfile(user.uid);
+        setUserProfile(profile);
+        setProfileLoading(false);
+      } else {
+        setUserProfile(null);
+      }
     }
-  }, [user]);
+    fetchUserProfile();
+  }, [user, openDialog]);
 
   const handleSignOut = async () => {
     try {
@@ -70,7 +81,7 @@ function PlayPageHeader() {
   }
 
   const renderProfileContent = () => {
-    if (loading) {
+    if (loading || (openDialog === 'profile' && profileLoading)) {
       return (
         <div className="py-4 space-y-4">
           <div className="flex items-center gap-4">
@@ -88,7 +99,7 @@ function PlayPageHeader() {
       );
     }
 
-    if (!user) {
+    if (!user || !userProfile) {
       return (
         <>
           <DialogHeader>
@@ -119,32 +130,30 @@ function PlayPageHeader() {
         <div className="py-4 space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} data-ai-hint="avatar placeholder" />
-              <AvatarFallback>{user.displayName?.[0] || user.email?.[0] || 'U'}</AvatarFallback>
+              <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
+              <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
             </Avatar>
             <div className="space-y-1">
-              <h3 className="text-lg font-semibold">{user.displayName || 'User'}</h3>
+              <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
               <p className="text-sm text-muted-foreground">
-                {user.email}
+                {userProfile.email}
               </p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="rounded-lg border p-4">
               <p className="text-sm text-muted-foreground">High Score</p>
-              <p className="text-2xl font-bold">1250</p>
+              <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
             </div>
             <div className="rounded-lg border p-4">
               <p className="text-sm text-muted-foreground">Rounds Played</p>
-              <p className="text-2xl font-bold">42</p>
+              <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
             </div>
           </div>
           <div>
             <h4 className="text-md font-semibold mb-2">Badges</h4>
             <div className="flex flex-wrap gap-2">
-              <Badge>Rookie</Badge>
-              <Badge variant="secondary">Collector</Badge>
-              <Badge variant="outline">Sharp Eye</Badge>
+              {userProfile.badges?.map(badge => <Badge key={badge}>{badge}</Badge>)}
             </div>
           </div>
           <Button variant="outline" className="w-full">
@@ -230,6 +239,7 @@ function PlayPageHeader() {
 export default function PlayPage() {
   const [initialPokemonList, setInitialPokemonList] = useState<PokemonTCGCard[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
     const fetchPokemon = async () => {
@@ -248,12 +258,12 @@ export default function PlayPage() {
   return (
     <div className="relative min-h-screen bg-gray-900">
       <PlayPageHeader />
-      {loading ? (
+      {loading || authLoading ? (
         <div className="flex min-h-screen items-center justify-center">
           <Loader2 className="h-16 w-16 animate-spin text-white" />
         </div>
       ) : initialPokemonList ? (
-        <PokemonGame initialPokemonList={initialPokemonList} />
+        <PokemonGame initialPokemonList={initialPokemonList} user={user} />
       ) : (
          <div className="flex min-h-screen items-center justify-center text-white">
             <p>Could not load game data. Please refresh the page.</p>

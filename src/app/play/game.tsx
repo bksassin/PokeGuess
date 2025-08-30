@@ -8,6 +8,8 @@ import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle
 import { getNewQuestion, type Question, type PokemonTCGCard } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
+import type { User as FirebaseUser } from 'firebase/auth';
+import { updateUserScore } from '@/services/user';
 
 /**
  * Shuffles an array in place using the Fisher-Yates algorithm.
@@ -87,9 +89,10 @@ const CardIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 interface PokemonGameProps {
   initialPokemonList: PokemonTCGCard[];
+  user: FirebaseUser | null;
 }
 
-export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
+export default function PokemonGame({ initialPokemonList, user }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -198,6 +201,12 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
   useEffect(() => {
     loadInitialQuestions();
   }, [initialPokemonList]);
+
+  useEffect(() => {
+    if (isGameOver && user) {
+        updateUserScore(user.uid, score, roundsPlayed);
+    }
+  }, [isGameOver, user, score, roundsPlayed]);
 
 
   const handleAnswerClick = (answer: string) => {
