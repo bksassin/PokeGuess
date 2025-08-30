@@ -46,7 +46,8 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
     // User exists, update last login time
     try {
       await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
-    } catch (error)      console.error('Error updating user last login:', error);
+    } catch (error) {
+      console.error('Error updating user last login:', error);
     }
   }
 };
@@ -78,10 +79,15 @@ export const updateUserScore = async (uid: string, newScore: number, rounds: num
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
             const currentHighScore = userSnap.data().highScore || 0;
+            const currentRoundsPlayed = userSnap.data().roundsPlayed || 0;
             if (newScore > currentHighScore) {
                 await updateDoc(userRef, {
                     highScore: newScore,
-                    roundsPlayed: rounds,
+                    roundsPlayed: currentRoundsPlayed + rounds,
+                });
+            } else {
+                await updateDoc(userRef, {
+                    roundsPlayed: currentRoundsPlayed + rounds,
                 });
             }
         }
