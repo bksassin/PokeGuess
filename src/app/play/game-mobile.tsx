@@ -250,10 +250,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   return (
     <main className="flex h-full w-full flex-col items-center justify-center p-2 bg-gray-900 overflow-auto">
       <div className="w-full max-w-4xl @container">
-        {/* Main container for both orientations */}
-        <div className="flex flex-col @[40rem]:flex-row h-full w-full items-stretch gap-2">
+        <div className="flex flex-col @[40rem]:flex-row items-stretch gap-0">
           {/* Left side: Image and top bar */}
-          <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4 text-white font-bold text-sm">
                 <span>Score: {score}</span>
@@ -269,9 +268,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))}
               </div>
             </div>
-            <div className="relative aspect-video @[40rem]:aspect-auto @[40rem]:flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
+            <div className="relative aspect-video @[40rem]:aspect-auto @[4Drem]:flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
               {(isPending && !question) || !question ? (
-                <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
+                <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
               ) : (
                 question && (
                   <Image
@@ -292,8 +291,16 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
               )}
             </div>
           </div>
+          
+          {/* Hinge */}
+          <div className="h-2 w-full @[40rem]:h-auto @[40rem]:w-2 bg-gray-700 flex @[40rem]:flex-col items-center justify-center gap-1">
+            {Array.from({length: 12}).map((_, i) => (
+              <div key={i} className="w-4 h-0.5 @[40rem]:w-0.5 @[40rem]:h-4 bg-gray-500 rounded-full" />
+            ))}
+          </div>
+
           {/* Right side: Controls */}
-          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between gap-2 rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
             <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
               <span>{displayedMessage}</span>
             </div>
@@ -373,6 +380,24 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
         .@[40rem]\\:w-1\\/2 {
           width: 100%;
         }
+         .@[40rem]\\:rounded-l-lg {
+          border-radius: 0.5rem 0.5rem 0 0;
+        }
+        .@[40rem]\\:rounded-r-lg {
+          border-radius: 0 0 0.5rem 0.5rem;
+        }
+         .@[40rem]\\:border-r-0 {
+          border-right-width: 2px;
+        }
+         .@[40rem]\\:border-l-0 {
+           border-left-width: 2px;
+        }
+         .@[40rem]\\:border-b-2 {
+           border-bottom-width: 0;
+        }
+         .@[40rem]\\:border-t-2 {
+            border-top-width: 0;
+        }
         .@[40rem]\\:flex-grow {
           flex-grow: 0;
         }
@@ -382,6 +407,30 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           }
           .@[40rem]\\:w-1\\/2 {
             width: 50%;
+          }
+           .@[40rem]\\:rounded-l-lg {
+            border-radius: 0.5rem 0 0 0.5rem;
+          }
+          .@[40rem]\\:rounded-tr-none {
+            border-top-right-radius: 0;
+          }
+          .@[40rem]\\:rounded-r-lg {
+            border-radius: 0 0.5rem 0.5rem 0;
+          }
+           .@[40rem]\\:rounded-bl-none {
+            border-bottom-left-radius: 0;
+          }
+          .@[40rem]\\:border-r-0 {
+            border-right-width: 0;
+          }
+           .@[40rem]\\:border-l-0 {
+            border-left-width: 0;
+          }
+           .@[40rem]\\:border-b-2 {
+            border-bottom-width: 2px;
+          }
+           .@[40rem]\\:border-t-2 {
+            border-top-width: 2px;
           }
           .@[40rem]\\:flex-grow {
             flex-grow: 1;
