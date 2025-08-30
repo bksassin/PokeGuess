@@ -3,6 +3,16 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 
+const SOUND_URLS = {
+    background: '/sounds/background-music.mp3',
+    click: '/sounds/click.wav',
+    correct: '/sounds/correct.mp3',
+    incorrect: '/sounds/incorrect.wav',
+    gameOver: '/sounds/game-over.wav',
+    restart: '/sounds/restart.wav',
+};
+
+
 type AudioMap = {
   [key: string]: HTMLAudioElement;
 };
@@ -16,14 +26,14 @@ interface UseAudioReturn {
   volume: number;
 }
 
-const useAudio = (urls: { [key: string]: string }): UseAudioReturn => {
+const useAudio = (): UseAudioReturn => {
   const [audioElements] = useState<AudioMap>(() => {
     if (typeof window === 'undefined') {
       return {};
     }
     const elements: AudioMap = {};
-    Object.keys(urls).forEach(key => {
-      elements[key] = new Audio(urls[key]);
+    Object.keys(SOUND_URLS).forEach(key => {
+      elements[key] = new Audio(SOUND_URLS[key as keyof typeof SOUND_URLS]);
       elements[key].preload = 'auto';
     });
     return elements;
