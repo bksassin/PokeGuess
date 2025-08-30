@@ -263,7 +263,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
             <div className="flex items-center justify-between">
               <div className="flex items-start gap-2">
-                <div className="relative w-10 h-10">
+                 <div className="relative w-10 h-10">
                   <div className="absolute inset-0 bg-gray-300 rounded-full border-2 border-gray-400"></div>
                   <div className="absolute inset-0.5 bg-cyan-500 rounded-full"></div>
                   <div className="absolute inset-1 bg-gradient-to-br from-cyan-300 to-cyan-600 rounded-full"></div>
@@ -271,9 +271,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                   <div className="absolute top-1.5 left-2 w-3 h-0.5 bg-white/40 rounded-full blur-sm" style={{ transform: 'rotate(-45deg)' }}></div>
                 </div>
                 <div className="flex gap-1 mt-1">
-                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full border border-black/50"></div>
-                    <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full border border-black/50"></div>
-                    <div className="w-2.5 h-2.5 bg-green-500 rounded-full border border-black/50"></div>
+                    <div className="w-2 h-2 bg-red-500 rounded-full border border-black/50"></div>
+                    <div className="w-2 h-2 bg-yellow-400 rounded-full border border-black/50"></div>
+                    <div className="w-2 h-2 bg-green-500 rounded-full border border-black/50"></div>
                 </div>
               </div>
 
@@ -324,9 +324,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           </div>
           
           {/* Hinge */}
-          <div className="h-2 w-full @[40rem]:h-auto @[40rem]:w-2 bg-gray-700 flex @[40rem]:flex-col items-center justify-center gap-1">
+          <div className="h-2 w-full @[40rem]:h-auto @[40rem]:w-2 bg-[#7c0b0b] flex @[40rem]:flex-col items-center justify-center gap-1">
             {Array.from({length: 12}).map((_, i) => (
-              <div key={i} className="w-4 h-0.5 @[40rem]:w-0.5 @[40rem]:h-4 bg-gray-500 rounded-full" />
+              <div key={i} className="w-4 h-0.5 @[40rem]:w-0.5 @[40rem]:h-4 bg-[#b92424] rounded-full" />
             ))}
           </div>
 
