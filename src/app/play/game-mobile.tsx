@@ -253,7 +253,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
         {/* Main container for both orientations */}
         <div className="flex flex-col @[40rem]:flex-row h-full w-full items-stretch gap-2">
           {/* Left side: Image and top bar */}
-          <div className="flex w-full @[40rem]:w-[45%] flex-col gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4 text-white font-bold text-sm">
                 <span>Score: {score}</span>
@@ -293,7 +293,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
             </div>
           </div>
           {/* Right side: Controls */}
-          <div className="flex w-full @[40rem]:w-[55%] flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
             <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
               <span>{displayedMessage}</span>
             </div>
@@ -336,7 +336,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))
               )}
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1">
               <div className="flex justify-center items-center gap-2">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
@@ -356,24 +356,21 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                   </>
                 )}
               </div>
-              {!isGameOver && (
-                <div className="text-center text-white/70 text-[10px] font-mono">
-                  Skip: -100pts | Hint: -20pts
-                </div>
-              )}
             </div>
           </div>
         </div>
+         {!isGameOver && (
+          <div className="text-right text-[10px] font-mono mt-1 pr-1">
+            <span className="text-red-500">Skip: -100pts</span> | <span className="text-yellow-500">Hint: -20pts</span>
+          </div>
+        )}
       </div>
       {/* We add this style tag to use container queries for orientation, which is more robust than CSS media queries for components */}
       <style jsx>{`
         .@[40rem]\\:flex-row {
           flex-direction: column;
         }
-        .@[40rem]\\:w-\\[45\\%\\] {
-          width: 100%;
-        }
-        .@[40rem]\\:w-\\[55\\%\\] {
+        .@[40rem]\\:w-1\\/2 {
           width: 100%;
         }
         .@[40rem]\\:flex-grow {
@@ -383,11 +380,8 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           .@[40rem]\\:flex-row {
             flex-direction: row;
           }
-          .@[40rem]\\:w-\\[45\\%\\] {
-            width: 45%;
-          }
-          .@[40rem]\\:w-\\[55\\%\\] {
-            width: 55%;
+          .@[40rem]\\:w-1\\/2 {
+            width: 50%;
           }
           .@[40rem]\\:flex-grow {
             flex-grow: 1;

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { getFourPokemon } from '../actions';
@@ -248,7 +249,7 @@ function PlayPageHeader() {
 
 
   return (
-     <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-4 bg-gray-900/50 backdrop-blur-sm">
+     <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-2 bg-gray-900/50 backdrop-blur-sm h-14">
         <Link href="/" className="flex items-center gap-2">
             <PokeballIcon className="h-6 w-6 text-white"/>
             <h1 className="text-xl font-bold text-white">PokéGuess</h1>
@@ -336,7 +337,7 @@ export default function PlayPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-gray-900 pt-20">
+    <div className="relative min-h-screen bg-gray-900 pt-14">
       <PlayPageHeader />
       {loading || authLoading ? (
         <div className="flex min-h-screen items-center justify-center">
