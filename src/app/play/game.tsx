@@ -295,7 +295,10 @@ export default function PokemonGame({ initialPokemonList }: PokemonGameProps) {
                                 fill
                                 priority
                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                className="object-contain rounded-lg transition-opacity duration-500"
+                                className={cn(
+                                    "object-contain rounded-lg transition-all duration-500",
+                                    !isAnswered && 'blur-lg'
+                                )}
                                 data-ai-hint="pokemon card"
                             />
                         )
