@@ -249,110 +249,114 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   return (
     <main className="flex h-screen w-screen flex-col items-center justify-center p-2 bg-gray-900 overflow-hidden">
-      {/* Main container for landscape mobile */}
-      <div className="flex h-full w-full items-stretch gap-2">
-        {/* Left side: Image and top bar */}
-        <div className="flex w-[45%] flex-col gap-2">
-            <div className="flex items-center justify-between rounded-lg bg-red-700 p-2 border-2 border-red-800">
-                <div className="flex items-center gap-2">
-                    <span className="text-white font-bold text-sm">Score: {score}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <PokeballIcon key={i} className={cn("h-4 w-4", i < lives ? 'text-white' : 'text-gray-600')} />
-                    ))}
-                </div>
-            </div>
-            <div className="relative flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
-                {(isPending && !question) || !question ? (
-                    <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
-                ) : (
-                    question && (
-                        <Image
-                            src={question.card.imageUrl}
-                            alt="Pokemon Card"
-                            fill
-                            priority
-                            sizes="50vw"
-                            className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-md')}
-                            data-ai-hint="pokemon card"
-                        />
-                    )
-                )}
-                 {(isPending && !question) && (
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
-                        <Loader2 className="h-8 w-8 animate-spin text-white" />
-                    </div>
-                )}
-            </div>
-        </div>
-        {/* Right side: Controls */}
-        <div className="flex w-[55%] flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
-            <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-xs h-16 flex items-center justify-center">
-              <span>{displayedMessage}</span>
-            </div>
-            
-            <div className="flex-grow flex flex-col justify-center gap-2">
-                {question ? (
-                  question.choices.map((choice) => {
-                    const isTheCorrectAnswer = choice === question.card.name;
-                    const isSelected = selectedAnswer === choice;
-                    const isIncorrectAndSelected = incorrectAnswers.includes(choice);
-                    const isButtonDisabled = isAnswered || isIncorrectAndSelected || isGameOver;
-
-                    return (
-                      <Button
-                        key={choice}
-                        onClick={() => handleAnswerClick(choice)}
-                        disabled={isButtonDisabled}
-                        variant="secondary"
-                        size="sm"
-                        className={cn(
-                          'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-gray-800 rounded-md shadow-sm whitespace-normal',
-                          'bg-gray-300 border-b-2 border-gray-500', 'active:border-b-0 active:translate-y-0.5',
-                          'disabled:bg-gray-400/50 disabled:border-gray-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
-                          isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white opacity-50',
-                          isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white',
-                          isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white',
-                          isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
-                        )}
-                      >
-                        <div className="flex items-center justify-center gap-1">
-                          {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
-                          {(isSelected || isIncorrectAndSelected) && !isTheCorrectAnswer && <XCircle className="h-4 w-4 flex-shrink-0" />}
-                          <span className="flex-1 text-center">{choice}</span>
+        <div className="w-full max-w-4xl aspect-[16/9]">
+            {/* Main container for landscape mobile */}
+            <div className="flex h-full w-full items-stretch gap-2">
+                {/* Left side: Image and top bar */}
+                <div className="flex w-[45%] flex-col gap-2">
+                    <div className="flex items-center justify-between rounded-lg bg-red-700 p-2 border-2 border-red-800">
+                        <div className="flex items-center gap-2">
+                            <span className="text-white font-bold text-sm">Score: {score}</span>
                         </div>
-                      </Button>
-                    );
-                  })
-                ) : (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full bg-gray-500/50" />
-                  ))
-                )}
-            </div>
-            
-            <div className="flex justify-center items-center gap-2">
-              {isGameOver ? (
-                 <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-xs flex-grow">
-                    <RefreshCw className="mr-1 h-3 w-3" /> Play Again
-                </Button>
-              ) : (
-                <>
-                  <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs">
-                    {isPending && !nextQuestion ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                  </Button>
-                  <Button onClick={handleSkipClick} disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs">
-                     <ArrowRightToLine className="h-3 w-3" />
-                  </Button>
-                   <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-xs">
-                        <HelpCircle className="h-3 w-3" />
-                    </Button>
-                </>
-              )}
+                        <div className="flex items-center gap-1">
+                            {Array.from({ length: 3 }).map((_, i) => (
+                                <PokeballIcon key={i} className={cn("h-4 w-4", i < lives ? 'text-white' : 'text-gray-600')} />
+                            ))}
+                        </div>
+                    </div>
+                    <div className="relative flex-grow rounded-lg bg-black/30 p-1 shadow-inner">
+                        {(isPending && !question) || !question ? (
+                            <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
+                        ) : (
+                            question && (
+                                <Image
+                                    src={question.card.imageUrl}
+                                    alt="Pokemon Card"
+                                    fill
+                                    priority
+                                    sizes="50vw"
+                                    className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-md')}
+                                    data-ai-hint="pokemon card"
+                                />
+                            )
+                        )}
+                        {(isPending && !question) && (
+                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                                <Loader2 className="h-8 w-8 animate-spin text-white" />
+                            </div>
+                        )}
+                    </div>
+                </div>
+                {/* Right side: Controls */}
+                <div className="flex w-[55%] flex-col justify-between gap-2 rounded-lg bg-red-700 p-2 border-2 border-red-800">
+                    <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-xs flex items-center justify-center min-h-[4rem]">
+                    <span>{displayedMessage}</span>
+                    </div>
+                    
+                    <div className="flex-grow flex flex-col justify-center gap-2">
+                        {question ? (
+                        question.choices.map((choice) => {
+                            const isTheCorrectAnswer = choice === question.card.name;
+                            const isSelected = selectedAnswer === choice;
+                            const isIncorrectAndSelected = incorrectAnswers.includes(choice);
+                            const isButtonDisabled = isAnswered || isIncorrectAndSelected || isGameOver;
+
+                            return (
+                            <Button
+                                key={choice}
+                                onClick={() => handleAnswerClick(choice)}
+                                disabled={isButtonDisabled}
+                                variant="secondary"
+                                size="sm"
+                                className={cn(
+                                'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-gray-800 rounded-md shadow-sm whitespace-normal',
+                                'bg-gray-300 border-b-2 border-gray-500', 'active:border-b-0 active:translate-y-0.5',
+                                'disabled:bg-gray-400/50 disabled:border-gray-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
+                                isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white opacity-50',
+                                isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white',
+                                isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white',
+                                isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
+                                )}
+                            >
+                                <div className="flex items-center justify-center gap-1">
+                                {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
+                                {(isSelected || isIncorrectAndSelected) && !isTheCorrectAnswer && <XCircle className="h-4 w-4 flex-shrink-0" />}
+                                <span className="flex-1 text-center">{choice}</span>
+                                </div>
+                            </Button>
+                            );
+                        })
+                        ) : (
+                        Array.from({ length: 4 }).map((_, i) => (
+                            <Skeleton key={i} className="h-10 w-full bg-gray-500/50" />
+                        ))
+                        )}
+                    </div>
+                    
+                    <div className="flex justify-center items-center gap-2">
+                    {isGameOver ? (
+                        <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 flex-grow">
+                            <RefreshCw className="mr-2 h-4 w-4" /> Play Again
+                        </Button>
+                    ) : (
+                        <>
+                        <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs p-2">
+                            {isPending && !nextQuestion ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                        </Button>
+                        <Button onClick={handleSkipClick} disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-xs p-2">
+                            <ArrowRightToLine className="h-4 w-4" />
+                        </Button>
+                        <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-xs p-2">
+                                <HelpCircle className="h-4 w-4" />
+                            </Button>
+                        </>
+                    )}
+                    </div>
+                </div>
             </div>
         </div>
-      </div>
     </main>
   );
 }
+
+    
