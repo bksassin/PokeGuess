@@ -38,18 +38,18 @@ export default function LandingPage() {
               data-ai-hint="pokemon logo"
             />
           </div>
-          <p className="mt-4 text-lg text-slate-600">
+          <p className="mt-4 text-xl font-semibold text-black">
             A Pokémon Card Trivia Game
           </p>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-lg text-black">
             Test your Pokémon knowledge and become the ultimate trainer!
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-4">
-            <Link href="/play" className="w-full">
+             <Link href="/login" className="w-full">
               <Button size="lg" className="w-full">
-                <Users />
-                Play as Guest
+                <LogIn />
+                Login / Sign Up
               </Button>
             </Link>
             <Dialog>
@@ -87,10 +87,10 @@ export default function LandingPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Link href="/login" className="w-full">
+            <Link href="/play" className="w-full">
               <Button size="lg" className="w-full">
-                <LogIn />
-                Login / Sign Up
+                <Users />
+                Play as Guest
               </Button>
             </Link>
           </div>
