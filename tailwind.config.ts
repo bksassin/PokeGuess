@@ -8,6 +8,15 @@ export default {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  safelist: [
+    'bg-green-500',
+    'text-white',
+    'bg-blue-500',
+    'bg-purple-600',
+    'bg-yellow-500',
+    'text-black',
+    'bg-red-600',
+  ],
   theme: {
     extend: {
       fontFamily: {
@@ -98,3 +107,5 @@ export default {
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/container-queries'),],
 } satisfies Config;
+
+    

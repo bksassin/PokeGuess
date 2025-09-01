@@ -29,9 +29,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
 import type { PokemonTCGCard } from '../actions';
-import { getOrCreateUser, getUserProfile, getHighScores, type UserProfile } from '@/services/user';
+import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -56,9 +57,9 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
 function PlayPageHeader() {
   const { user, loading, signOut } = useAuth();
   const [openDialog, setOpenDialog] = useState<string | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [highScores, setHighScores] = useState<UserProfile[]>([]);
+  const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
 
   useEffect(() => {
@@ -131,14 +132,18 @@ function PlayPageHeader() {
                         <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
                         </div>
                         <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Rounds Played</p>
+                        <p className="text-sm text-muted-foreground">Cards Guessed</p>
                         <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
                         </div>
                     </div>
                     <div>
                         <h4 className="text-md font-semibold mb-2">Badges</h4>
                         <div className="flex flex-wrap gap-2">
-                        {userProfile.badges?.map(badge => <Badge key={badge}>{badge}</Badge>)}
+                        {userProfile.badges?.length > 0 ? userProfile.badges.map(badge => (
+                            <Badge key={badge.name} className={cn("border-transparent", badge.color)}>
+                                {badge.name}
+                            </Badge>
+                        )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
                         </div>
                     </div>
                     <Button variant="outline" className="w-full">
@@ -219,7 +224,7 @@ function PlayPageHeader() {
                                 <div>
                                     <p className="font-medium">{scoreUser.displayName}</p>
                                     <div className="flex flex-wrap gap-1 mt-1">
-                                        {scoreUser.badges?.map(badge => <Badge key={badge} variant="secondary">{badge}</Badge>)}
+                                        {scoreUser.badges?.map(badge => <Badge key={badge.name} className={cn("border-transparent", badge.color)}>{badge.name}</Badge>)}
                                     </div>
                                 </div>
                             </div>
@@ -340,9 +345,9 @@ export default function PlayPage() {
   }, []);
 
   return (
-    <div className="relative h-screen bg-gray-900">
+    <div className="relative h-screen overflow-auto bg-gray-900">
       <PlayPageHeader />
-      <main className="">
+      <main className="h-[calc(100vh-3rem)]">
         {loading || authLoading ? (
             <div className="flex h-full items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin text-white" />
@@ -362,3 +367,5 @@ export default function PlayPage() {
     </div>
   )
 }
+
+    
