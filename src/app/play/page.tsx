@@ -34,6 +34,8 @@ import { cn } from '@/lib/utils';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
 import {getRandomCardsFromFirestore} from "@/services/pokemon";
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -62,6 +64,8 @@ function PlayPageHeader() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     async function fetchDialogData() {
@@ -91,6 +95,23 @@ function PlayPageHeader() {
       console.error("Error signing out:", error);
     }
   }
+  
+  const handlePasswordReset = async () => {
+    if (!user || !user.email) {
+        toast({ title: "Error", description: "You must be signed in with an email to reset your password.", variant: "destructive" });
+        return;
+    }
+    setIsSendingReset(true);
+    try {
+        await sendPasswordResetEmail(auth, user.email);
+        toast({ title: "Email Sent", description: "A password reset link has been sent to your email." });
+    } catch (error: any) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+        setIsSendingReset(false);
+    }
+  };
+
 
   const renderProfileContent = () => {
     const mainContent = (
@@ -147,9 +168,12 @@ function PlayPageHeader() {
                         )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
                         </div>
                     </div>
-                    <Button variant="outline" className="w-full">
-                        Send Password Reset Email
-                    </Button>
+                     {user.providerData.some(p => p.providerId === 'password') && (
+                        <Button variant="outline" className="w-full" onClick={handlePasswordReset} disabled={isSendingReset}>
+                            {isSendingReset && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Send Password Reset Email
+                        </Button>
+                     )}
                 </div>
             )}
         </>

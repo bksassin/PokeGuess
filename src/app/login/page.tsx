@@ -9,6 +9,7 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   updateProfile,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,33 @@ export default function LoginPage() {
     setPassword('');
     setConfirmPassword('');
     setUsername('');
+  };
+
+  const handlePasswordReset = async () => {
+    if (!email) {
+      toast({
+        title: 'Email Required',
+        description: 'Please enter your email address to reset your password.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: 'Password Reset Email Sent',
+        description: 'Check your inbox for instructions to reset your password.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignUp = async () => {
@@ -136,7 +164,12 @@ export default function LoginPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password-signin">Password</Label>
+                 <div className="flex items-center justify-between">
+                    <Label htmlFor="password-signin">Password</Label>
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={handlePasswordReset} disabled={isLoading}>
+                      Forgot Password?
+                    </Button>
+                </div>
                 <Input
                   id="password-signin"
                   type="password"
@@ -182,7 +215,12 @@ export default function LoginPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password-signup">Password</Label>
+                <div className="flex items-center justify-between">
+                    <Label htmlFor="password-signup">Password</Label>
+                    <span className="text-xs text-muted-foreground">
+                      (min. {MIN_PASSWORD_LENGTH} characters)
+                    </span>
+                </div>
                 <Input
                   id="password-signup"
                   type="password"
