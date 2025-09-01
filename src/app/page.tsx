@@ -14,16 +14,21 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2 } from 'lucide-react';
+import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import useAudio from '@/hooks/use-audio';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { syncCards } from '@/ai/flows/syncCards';
+import { useToast } from '@/hooks/use-toast';
+
 
 const LANDING_TRACKS = ['landing'];
 
 export default function LandingPage() {
   const { user, loading, signOut } = useAuth();
   const { playBackgroundMusic, stopBackgroundMusic } = useAudio();
+  const [isSyncing, setIsSyncing] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const handleFirstInteraction = () => {
@@ -44,6 +49,34 @@ export default function LandingPage() {
       window.removeEventListener('keydown', handleFirstInteraction);
     };
   }, [playBackgroundMusic, stopBackgroundMusic]);
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    toast({
+      title: 'Starting Database Sync',
+      description: 'Fetching cards from the Pokémon TCG API. This might take a minute...',
+    });
+
+    try {
+      const result = await syncCards();
+      if (result.success) {
+        toast({
+          title: 'Sync Successful!',
+          description: `${result.cardsSynced} cards were added to your database.`,
+        });
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Sync Failed',
+        description: error.message || 'An unknown error occurred.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
 
   return (
@@ -208,6 +241,16 @@ export default function LandingPage() {
               </div>
             )}
           </div>
+          <div className="mt-6 border-t border-slate-400/50 pt-4">
+              <Button onClick={handleSync} disabled={isSyncing} variant="outline" size="sm">
+                {isSyncing ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <DownloadCloud className="mr-2 h-4 w-4" />
+                )}
+                {isSyncing ? 'Syncing...' : 'Sync Card Database'}
+              </Button>
+            </div>
         </div>
       </div>
     </main>
