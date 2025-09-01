@@ -1,5 +1,5 @@
 import { db } from '@/lib/firebase';
-import { PokemonTCGCard } from '@/app/actions';
+import type { PokemonTCGCard } from '@/app/actions';
 import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, writeBatch, doc } from 'firebase/firestore';
 import fetch from 'node-fetch';
 
@@ -65,66 +65,52 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
 
 /**
  * Fetches card data from the Pokémon TCG API and syncs it to Firestore.
- * This function fetches up to 1000 cards and writes them to the 'cards' collection.
+ * This function fetches up to 250 cards and writes them to the 'cards' collection.
  * It uses batched writes for efficiency.
  *
  * @returns A promise that resolves to the number of cards synced.
  */
 export async function syncCardsToFirestore(): Promise<number> {
-    const BATCH_SIZE = 500; // Firestore write batch limit
-    const TOTAL_CARDS_TO_FETCH = 1000;
-    const PAGE_SIZE = 250;
-    let cardsSynced = 0;
-
+    const BATCH_SIZE = 250; // Firestore write batch limit, matches API page size
     const headers = { 'X-Api-Key': POKEMON_TCG_API_KEY };
     const q = 'supertype:pokemon'; // We only want actual Pokémon cards
 
-    let page = 1;
-    let cardsToSync: any[] = [];
+    console.log("Starting fetch from Pokémon TCG API for 250 cards...");
+
+    const response = await fetch(`${POKEMON_TCG_API_URL}?q=${q}&pageSize=${BATCH_SIZE}&page=1`, { headers });
     
-    console.log("Starting fetch from Pokémon TCG API...");
-
-    while (cardsToSync.length < TOTAL_CARDS_TO_FETCH) {
-        const response = await fetch(`${POKEMON_TCG_API_URL}?q=${q}&pageSize=${PAGE_SIZE}&page=${page}`, { headers });
-        if (!response.ok) {
-            throw new Error(`API request failed with status ${response.status}: ${await response.text()}`);
-        }
-        const data = await response.json() as any;
-        const fetchedCards = data.data;
-
-        if (!fetchedCards || fetchedCards.length === 0) {
-            break; // No more cards to fetch
-        }
-
-        cardsToSync = [...cardsToSync, ...fetchedCards];
-        page++;
+    if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`API request failed with status ${response.status}: ${errorText}`);
+        throw new Error(`API request failed with status ${response.status}`);
     }
 
-    cardsToSync = cardsToSync.slice(0, TOTAL_CARDS_TO_FETCH);
+    const data = await response.json() as any;
+    const cardsToSync = data.data;
+
+    if (!cardsToSync || cardsToSync.length === 0) {
+        console.log("No cards returned from API.");
+        return 0;
+    }
+    
     console.log(`Fetched ${cardsToSync.length} cards from API. Starting Firestore sync.`);
 
-    for (let i = 0; i < cardsToSync.length; i += BATCH_SIZE) {
-        const batch = writeBatch(db);
-        const chunk = cardsToSync.slice(i, i + BATCH_SIZE);
+    const batch = writeBatch(db);
+    cardsToSync.forEach((card: any) => {
+        const cardRef = doc(db, POKEMON_COLLECTION, card.id);
+        const cardData = {
+            name: card.name,
+            types: card.types || [],
+            supertype: card.supertype,
+            images: {
+                small: card.images.small,
+            },
+        };
+        batch.set(cardRef, cardData);
+    });
 
-        chunk.forEach(card => {
-            const cardRef = doc(db, POKEMON_COLLECTION, card.id);
-            // We only store the data we absolutely need to save space and cost
-            const cardData = {
-                name: card.name,
-                types: card.types || [],
-                supertype: card.supertype,
-                images: {
-                    small: card.images.small,
-                },
-            };
-            batch.set(cardRef, cardData);
-        });
-
-        await batch.commit();
-        cardsSynced += chunk.length;
-        console.log(`Committed batch of ${chunk.length} cards. Total synced: ${cardsSynced}`);
-    }
-
-    return cardsSynced;
+    await batch.commit();
+    console.log(`Committed batch of ${cardsToSync.length} cards.`);
+    
+    return cardsToSync.length;
 }
