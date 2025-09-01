@@ -82,7 +82,7 @@ export default function LandingPage() {
   return (
     <main className="relative min-h-screen w-full">
       <Image
-        src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/homepage-background.jpg?alt=media&token=2b05b56e-7629-4b4b-86cb-6dfc1926c49f"
+        src="/images/landing-background.jpg"
         alt="Pokemon background"
         fill
         className="object-cover"
@@ -93,7 +93,7 @@ export default function LandingPage() {
         <div className="w-full max-w-md rounded-xl bg-slate-100/20 p-4 shadow-2xl backdrop-blur-sm md:p-8">
           <div className="flex justify-center">
             <Image
-              src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
+              src="/images/logo2.svg"
               alt="Who's That Pokémon? title"
               width={400}
               height={150}
@@ -241,7 +241,7 @@ export default function LandingPage() {
               </div>
             )}
           </div>
-          <div className="mt-6 border-t border-slate-400/50 pt-4">
+          <div className="mt-6 border-t border-slate-400/50 pt-4 hidden">
               <Button onClick={handleSync} disabled={isSyncing} variant="outline" size="sm">
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

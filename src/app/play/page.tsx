@@ -36,6 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import {getRandomCardsFromFirestore} from "@/services/pokemon";
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import Image from 'next/image';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -277,8 +278,7 @@ function PlayPageHeader() {
   return (
      <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
         <Link href="/" className="flex items-center gap-2">
-            <PokeballIcon className="h-6 w-6 text-white"/>
-            <h1 className="text-xl font-bold text-white">PokéGuess</h1>
+            <Image src="/images/logo2.svg" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
         </Link>
         <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
             <DropdownMenu>
