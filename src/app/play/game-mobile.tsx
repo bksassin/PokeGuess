@@ -316,7 +316,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           </div>
 
           {/* Right side: Controls */}
-          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between gap-2 rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-center gap-2 rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
             <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
               <span>{displayedMessage}</span>
             </div>
@@ -359,7 +359,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))
               )}
             </div>
-            <div className="flex flex-col gap-1 mt-auto">
+            <div className="flex flex-col gap-1">
               <div className="flex justify-center items-center gap-2">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
