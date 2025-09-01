@@ -93,7 +93,7 @@ export default function LandingPage() {
         <div className="w-full max-w-md rounded-xl bg-slate-100/20 p-4 shadow-2xl backdrop-blur-sm md:p-8">
           <div className="flex justify-center">
             <Image
-              src="/images/logo2.svg"
+              src="/images/logo2.png"
               alt="Who's That Pokémon? title"
               width={400}
               height={150}
