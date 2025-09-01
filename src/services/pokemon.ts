@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -21,11 +22,13 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
  */
 export async function getRandomCardsFromFirestore(count: number): Promise<PokemonTCGCard[]> {
     try {
+        // Firestore document IDs are well-distributed. Generating a random one
+        // gives us a random place to start our query.
         const randomId = doc(collection(db, POKEMON_COLLECTION)).id;
         
         let q = query(
             cardsRef,
-            orderBy('__name__'),
+            orderBy('__name__'), // Order by document ID
             startAt(randomId),
             limit(count)
         );
@@ -34,24 +37,26 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
         
         let results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
 
+        // If we didn't get enough cards (because we started near the end of the collection),
+        // we "wrap around" and fetch more from the beginning of the collection.
         if (results.length < count) {
-            // If we didn't get enough cards, fetch from the beginning of the collection
-            q = query(cardsRef, orderBy('__name__'), limit(count - results.length));
-            const additionalSnapshot = await getDocs(q);
+            const remainingCount = count - results.length;
+            const wrapAroundQuery = query(cardsRef, orderBy('__name__'), limit(remainingCount));
+            const additionalSnapshot = await getDocs(wrapAroundQuery);
             const additionalResults = additionalSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
             results = [...results, ...additionalResults];
         }
 
-        // Ensure unique results if duplicates were fetched across boundaries
+        // Ensure we don't have duplicates if the collection is smaller than the count
         const uniqueResults = Array.from(new Map(results.map(card => [card.id, card])).values());
 
         return uniqueResults.slice(0, count);
 
     } catch (error) {
-        console.error("Error getting random documents: ", error);
-        // Fallback to fetching first 4 if random fails
+        console.error("Error getting random documents, falling back to a simple limit query:", error);
+        // Fallback in case of unexpected errors with the random logic.
         try {
-            const fallbackQuery = query(cardsRef, limit(4));
+            const fallbackQuery = query(cardsRef, limit(count));
             const snapshot = await getDocs(fallbackQuery);
              if (snapshot.empty) {
                 console.warn("Cards collection is empty.");
@@ -59,7 +64,7 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
             }
             return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
         } catch (fallbackError) {
-             console.error("Fallback fetch also failed: ", fallbackError);
+             console.error("Fallback fetch also failed:", fallbackError);
              return [];
         }
     }
@@ -99,16 +104,19 @@ export async function syncCardsToFirestore(): Promise<number> {
 
     const batch = writeBatch(db);
     cardsToSync.forEach((card: any) => {
-        const cardRef = doc(db, POKEMON_COLLECTION, card.id);
-        const cardData = {
-            name: card.name,
-            types: card.types || [],
-            supertype: card.supertype,
-            images: {
-                small: card.images.small,
-            },
-        };
-        batch.set(cardRef, cardData);
+        // Ensure the card has an ID and basic data before adding
+        if (card.id && card.name && card.images?.small && card.types) {
+            const cardRef = doc(db, POKEMON_COLLECTION, card.id);
+            const cardData = {
+                name: card.name,
+                types: card.types,
+                supertype: card.supertype,
+                images: {
+                    small: card.images.small,
+                },
+            };
+            batch.set(cardRef, cardData);
+        }
     });
 
     await batch.commit();
