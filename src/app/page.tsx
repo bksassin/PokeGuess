@@ -60,7 +60,7 @@ export default function LandingPage() {
         <div className="w-full max-w-md rounded-xl bg-slate-100/20 p-4 shadow-2xl backdrop-blur-sm md:p-8">
           <div className="flex justify-center">
             <Image
-              src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
+              src="https://firebasestorage.googleapis.com/v_0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
               alt="Who's That Pokémon? title"
               width={400}
               height={150}
@@ -107,19 +107,27 @@ export default function LandingPage() {
                         <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
                         <li><strong>Scoring:</strong>
                           <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                              <li>Correct on 1st try: <strong>+50 points</strong></li>
-                              <li>Correct on 2nd try: <strong>+25 points</strong></li>
+                              <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                              <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
                               <li>Guess incorrectly twice and you lose one of your three lives!</li>
                           </ul>
                         </li>
                          <li><strong>Stuck? Use power-ups!</strong>
                           <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <strong>-20 points</strong>.</li>
-                            <li><strong>Skip:</strong> Get a new card for <strong>-100 points</strong>.</li>
+                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                            <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and see how you rank on the highscore list!</li>
-                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn, from a Pokémon Fan to a true Pokémon Master!</li>
+                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn.
+                             <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                                <li><strong>Pokémon Fan:</strong> 10 Cards</li>
+                                <li><strong>Trainer:</strong> 50 Cards</li>
+                                <li><strong>Gym Leader:</strong> 100 Cards</li>
+                                <li><strong>Elite Four Member:</strong> 250 Cards</li>
+                                <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                            </ul>
+                        </li>
+                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
                       </ul>
                     </div>
                     <DialogFooter>
@@ -157,23 +165,31 @@ export default function LandingPage() {
                       </DialogDescription>
                     </DialogHeader>
                     <div className="py-4 text-left text-sm">
-                      <ul className="list-inside list-disc space-y-2">
+                       <ul className="list-inside list-disc space-y-2">
                         <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
                         <li><strong>Scoring:</strong>
                           <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                              <li>Correct on 1st try: <strong>+50 points</strong></li>
-                              <li>Correct on 2nd try: <strong>+25 points</strong></li>
+                              <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                              <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
                               <li>Guess incorrectly twice and you lose one of your three lives!</li>
                           </ul>
                         </li>
                          <li><strong>Stuck? Use power-ups!</strong>
                           <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <strong>-20 points</strong>.</li>
-                            <li><strong>Skip:</strong> Get a new card for <strong>-100 points</strong>.</li>
+                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                            <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and see how you rank on the highscore list!</li>
-                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn, from a Pokémon Fan to a true Pokémon Master!</li>
+                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn.
+                             <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                                <li><strong>Pokémon Fan:</strong> 10 Cards</li>
+                                <li><strong>Trainer:</strong> 50 Cards</li>
+                                <li><strong>Gym Leader:</strong> 100 Cards</li>
+                                <li><strong>Elite Four Member:</strong> 250 Cards</li>
+                                <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                            </ul>
+                        </li>
+                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
                       </ul>
                     </div>
                     <DialogFooter>
