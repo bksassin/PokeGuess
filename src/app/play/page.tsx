@@ -1,4 +1,3 @@
-
 'use client';
 
 import { getFourPokemon } from '../actions';
@@ -24,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2 } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
@@ -33,6 +32,8 @@ import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBad
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { syncCards } from '@/ai/flows/syncCards';
+import { useToast } from '@/hooks/use-toast';
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -323,49 +324,103 @@ function PlayPageHeader() {
   );
 }
 
-
 export default function PlayPage() {
   const [initialPokemonList, setInitialPokemonList] = useState<PokemonTCGCard[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const isMobile = useIsMobile();
+  const { toast } = useToast();
+
+  const fetchPokemon = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const pokemon = await getFourPokemon();
+      if (pokemon.length === 0) {
+          throw new Error('No cards found in the database.');
+      }
+      setInitialPokemonList(pokemon);
+    } catch (e: any) {
+      console.error("Failed to fetch initial Pokémon list:", e);
+      setError(e.message || "Could not load game data.");
+      setInitialPokemonList(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchPokemon = async () => {
-      try {
-        const pokemon = await getFourPokemon();
-        setInitialPokemonList(pokemon);
-      } catch (error) {
-        console.error("Failed to fetch initial Pokémon list:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchPokemon();
   }, []);
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    setError(null);
+    toast({ title: 'Syncing Cards...', description: 'Please wait, this may take a moment.' });
+    
+    try {
+      const result = await syncCards();
+      if (result.success) {
+        toast({ title: 'Sync Complete!', description: `${result.cardsSynced} cards have been added to the database.` });
+        // After successful sync, try fetching the cards again to start the game
+        await fetchPokemon();
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (e: any) {
+      console.error("Sync failed:", e);
+      toast({ title: 'Sync Failed', description: e.message || 'Could not sync cards.', variant: 'destructive' });
+      setError(e.message || 'Could not sync cards.');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const renderContent = () => {
+    if (loading || authLoading) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-white" />
+        </div>
+      );
+    }
+
+    if (error && !initialPokemonList) {
+      return (
+        <div className="flex h-full flex-col items-center justify-center text-center text-white">
+          <p className="mb-4">{error}</p>
+          <p className="mb-4 text-sm text-gray-400">Your card database seems to be empty. Please sync the cards to begin.</p>
+          <Button onClick={handleSync} disabled={isSyncing}>
+            {isSyncing ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <DownloadCloud className="mr-2 h-4 w-4" />
+            )}
+            {isSyncing ? 'Syncing...' : 'Sync Cards'}
+          </Button>
+        </div>
+      );
+    }
+    
+    if (initialPokemonList) {
+        return isMobile ? (
+            <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
+        ) : (
+            <PokemonGame initialPokemonList={initialPokemonList} user={user} />
+        );
+    }
+
+    return null;
+  };
 
   return (
     <div className="relative h-screen overflow-auto bg-gray-900">
       <PlayPageHeader />
       <main className="h-[calc(100vh-3rem)]">
-        {loading || authLoading ? (
-            <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-16 w-16 animate-spin text-white" />
-            </div>
-        ) : initialPokemonList ? (
-            isMobile ? (
-            <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
-            ) : (
-            <PokemonGame initialPokemonList={initialPokemonList} user={user} />
-            )
-        ) : (
-            <div className="flex h-full items-center justify-center text-white">
-                <p>Could not load game data. Please refresh the page.</p>
-            </div>
-        )}
+        {renderContent()}
       </main>
     </div>
-  )
+  );
 }
-
-    

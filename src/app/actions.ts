@@ -1,6 +1,7 @@
 'use server';
 
-// Type definition for the question object returned to the client
+import { getRandomCardsFromFirestore } from '@/services/pokemon';
+
 export interface Question {
   card: {
     name: string;
@@ -20,37 +21,6 @@ export interface PokemonTCGCard {
   supertype: string;
 }
 
-const HARDCODED_POKEMON: PokemonTCGCard[] = [
-    {
-      id: 'g1-22',
-      name: 'Misty\'s Amazing Magikarp',
-      images: { small: 'https://images.pokemontcg.io/g1/22_hires.png' },
-      types: ['Water'],
-      supertype: 'Pokémon',
-    },
-    {
-      id: 'g1-32',
-      name: 'Slowpoke',
-      images: { small: 'https://images.pokemontcg.io/g1/32_hires.png' },
-      types: ['Psychic'],
-      supertype: 'Pokémon',
-    },
-    {
-      id: 'g1-17',
-      name: 'Blastoise EX',
-      images: { small: 'https://images.pokemontcg.io/g1/17_hires.png' },
-      types: ['Water'],
-      supertype: 'Pokémon',
-    },
-    {
-      id: 'swsh1-205',
-      name: 'Stonjourner VMAX',
-      images: { small: 'https://images.pokemontcg.io/swsh1/205_hires.png' },
-      types: ['Fighting'],
-      supertype: 'Pokémon',
-    },
-  ];
-
 /**
  * Shuffles an array in place using the Fisher-Yates algorithm.
  * @param array The array to shuffle.
@@ -65,11 +35,11 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Returns the hardcoded list of 4 Pokémon cards without shuffling.
+ * Returns a list of 4 random Pokémon cards from Firestore.
  * @returns A promise that resolves to the array of PokemonTCGCard objects.
  */
 export async function getFourPokemon(): Promise<PokemonTCGCard[]> {
-    return HARDCODED_POKEMON;
+    return await getRandomCardsFromFirestore(4);
 }
 
 
