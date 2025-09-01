@@ -281,7 +281,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
                 <div className="relative flex-1 self-stretch flex items-center justify-center flex-grow min-h-0">
-                  <div className="relative w-full max-w-xs aspect-[63/88]">
+                  <div className="relative w-full max-w-[18rem] aspect-[63/88]">
                     {(isPending && !question) || !question ? (
                       <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
                     ) : (
@@ -292,7 +292,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                           fill
                           priority
                           sizes="50vw"
-                          className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-sm')}
+                          className={cn("object-contain rounded-md transition-all duration-500", !isAnswered && 'blur-md')}
                           data-ai-hint="pokemon card"
                         />
                       )

@@ -331,7 +331,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-xs rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow">
+             <div className="aspect-[63/88] w-full max-w-[18rem] rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow">
                 <div className="w-full h-full bg-gray-700/50 rounded-md relative shadow-lg">
                     {(isPending && !question) || !question ? (
                         <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
@@ -345,7 +345,7 @@ export default function PokemonGame({ initialPokemonList, user }: PokemonGamePro
                                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                 className={cn(
                                     "object-contain rounded-lg transition-all duration-500",
-                                    !isAnswered && 'blur-md'
+                                    !isAnswered && 'blur-lg'
                                 )}
                                 data-ai-hint="pokemon card"
                             />
