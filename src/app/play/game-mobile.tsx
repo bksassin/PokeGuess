@@ -317,6 +317,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
           {/* Right side: Controls */}
           <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
+            <div></div>
             <div className="flex flex-col gap-2">
               <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
                 <span>{displayedMessage}</span>
