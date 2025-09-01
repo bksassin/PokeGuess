@@ -281,7 +281,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
                 <div className="relative flex-1 self-stretch flex items-center justify-center flex-grow min-h-0">
-                  <div className="relative w-full h-full max-w-xs aspect-[63/88]">
+                  <div className="relative w-full max-w-xs aspect-[63/88]">
                     {(isPending && !question) || !question ? (
                       <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
                     ) : (
@@ -316,7 +316,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           </div>
 
           {/* Right side: Controls */}
-          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-center gap-4 rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
+          <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
             <div className="flex flex-col gap-2">
               <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
                 <span>{displayedMessage}</span>
@@ -363,7 +363,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
               </div>
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="mt-auto">
               <div className="flex justify-center items-center gap-2">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
