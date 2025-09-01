@@ -1,5 +1,5 @@
 
-import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, increment } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -13,6 +13,24 @@ export interface UserProfile {
   highScore: number;
   roundsPlayed: number;
   badges: string[];
+}
+
+const BADGE_TIERS = [
+    { name: 'Boulder Badge', rounds: 10 },
+    { name: 'Cascade Badge', rounds: 25 },
+    { name: 'Thunder Badge', rounds: 50 },
+    { name: 'Rainbow Badge', rounds: 100 },
+];
+
+/**
+ * Calculates which badges a user has earned based on rounds played.
+ * @param roundsPlayed The total number of rounds the user has played.
+ * @returns An array of badge names.
+ */
+const getBadgesForRounds = (roundsPlayed: number): string[] => {
+    return BADGE_TIERS
+        .filter(tier => roundsPlayed >= tier.rounds)
+        .map(tier => tier.name);
 }
 
 /**
@@ -35,7 +53,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
       lastLogin: serverTimestamp(),
       highScore: 0,
       roundsPlayed: 0,
-      badges: ['Rookie'],
+      badges: [], // Start with no badges
     };
     try {
       await setDoc(userRef, newUser);
@@ -47,7 +65,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
     try {
       await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
     } catch (error) {
-      console.error('Error updating user last login:', error);
+        console.error('Error updating user last login:', error);
     }
   }
 };
@@ -69,7 +87,7 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 
 /**
  * Updates the user's score if the new score is higher.
- * Also updates the total rounds played.
+ * Also updates the total rounds played and recalculates badges.
  * @param uid The user's ID.
  * @param newScore The new score to check.
  * @param rounds The number of rounds played in the last game.
@@ -82,9 +100,16 @@ export const updateUserScore = async (uid: string, newScore: number, rounds: num
             const currentProfile = userSnap.data() as UserProfile;
             const currentHighScore = currentProfile.highScore || 0;
             const totalRoundsPlayed = (currentProfile.roundsPlayed || 0) + rounds;
+            
+            const newBadges = getBadgesForRounds(totalRoundsPlayed);
 
-            const updateData: { roundsPlayed: number, highScore?: number } = {
+            const updateData: { 
+                roundsPlayed: number;
+                highScore?: number;
+                badges: string[];
+            } = {
                 roundsPlayed: totalRoundsPlayed,
+                badges: newBadges,
             };
 
             if (newScore > currentHighScore) {
