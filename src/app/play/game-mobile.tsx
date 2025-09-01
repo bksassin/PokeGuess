@@ -320,7 +320,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
             <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
               <span>{displayedMessage}</span>
             </div>
-            <div className="flex-grow flex flex-col justify-center gap-2">
+            <div className="flex flex-col justify-center gap-2">
               {question ? (
                 question.choices.map((choice) => {
                   const isTheCorrectAnswer = choice === question.card.name;
@@ -359,7 +359,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))
               )}
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 mt-auto">
               <div className="flex justify-center items-center gap-2">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
