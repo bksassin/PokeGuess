@@ -93,7 +93,7 @@ export default function LandingPage() {
         <div className="w-full max-w-md rounded-xl bg-slate-100/20 p-4 shadow-2xl backdrop-blur-sm md:p-8">
           <div className="flex justify-center">
             <Image
-              src="https://firebasestorage.googleapis.com/v_0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
+              src="https://firebasestorage.googleapis.com/v0/b/pokeguess-601ax.firebasestorage.app/o/pkemon-title.png?alt=media&token=fa26c4a3-2603-478d-9f07-b438bac949a3"
               alt="Who's That Pokémon? title"
               width={400}
               height={150}
