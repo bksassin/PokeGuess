@@ -244,9 +244,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   }
 
   return (
-    <main className="flex h-full w-full flex-col items-center justify-center p-2 bg-gray-900 overflow-auto">
-      <div className="w-full max-w-4xl @container">
-        <div className="flex flex-col @[40rem]:flex-row items-stretch gap-0">
+    <main className="flex h-full w-full flex-col items-center justify-center p-2 bg-gray-900 overflow-hidden">
+      <div className="w-full max-w-4xl @container h-full">
+        <div className="flex flex-col @[40rem]:flex-row items-stretch gap-0 h-full">
           {/* Left side: Image and top bar */}
           <div className="flex flex-grow w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800 min-h-0">
             <div className="flex items-center justify-between">
@@ -281,7 +281,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
                 <div className="relative flex-1 self-stretch flex items-center justify-center flex-grow min-h-0">
-                  <div className="relative w-full max-w-[18rem] aspect-[63/88]">
+                  <div className="relative w-full max-w-[18rem] aspect-[63/88] max-h-full">
                     {(isPending && !question) || !question ? (
                       <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
                     ) : (
@@ -369,7 +369,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 </div>
             </div>
 
-            <div className="mt-2 @[40rem]:mt-0">
+            <div className="mt-2 @[40rem]:mt-auto">
               <div className="flex justify-center items-center gap-2">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
