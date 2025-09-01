@@ -81,7 +81,6 @@ interface PokemonGameProps {
 
 export default function PokemonGame({ user }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
-  const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
@@ -111,25 +110,17 @@ export default function PokemonGame({ user }: PokemonGameProps) {
 
   const displayedMessage = useTypewriter(getMessage());
 
-  const generateAndSetQuestion = async (): Promise<Question | null> => {
+  const generateAndSetQuestion = async () => {
+    startTransition(async () => {
       try {
         const newQuestion = await getNewQuestion();
-        return newQuestion;
+        setQuestion(newQuestion);
       } catch (error) {
-         console.error("Failed to generate question:", error);
-         toast({ title: "Error", description: "Could not load a new question.", variant: "destructive" });
-         return null;
+        console.error("Failed to generate question:", error);
+        toast({ title: "Error", description: "Could not load a new question.", variant: "destructive" });
       }
-  }
-
-  const preloadNextQuestion = () => {
-    if (nextQuestion || isPending) return;
-
-    startTransition(async () => {
-       const preloaded = await generateAndSetQuestion();
-       setNextQuestion(preloaded);
     });
-  }
+  };
 
   const showNextQuestion = () => {
     setRoundsPlayed(r => r + 1);
@@ -137,59 +128,19 @@ export default function PokemonGame({ user }: PokemonGameProps) {
     setShowHint(false);
     setAttempts(0);
     setIncorrectAnswers([]);
-
-    if (nextQuestion) {
-      setQuestion(nextQuestion);
-      setNextQuestion(null);
-      preloadNextQuestion();
-    } else {
-      setQuestion(null);
-      startTransition(async () => {
-        try {
-          const newQuestion = await generateAndSetQuestion();
-          setQuestion(newQuestion);
-        } catch (error) {
-          console.error(error);
-          toast({
-            title: "Error",
-            description: "Could not load a new question. Please try again.",
-            variant: "destructive",
-          });
-        }
-      });
-    }
+    setQuestion(null); // Clear current question to show loading state
+    generateAndSetQuestion();
   };
 
-  const loadInitialQuestions = () => {
-     startTransition(async () => {
-        try {
-            const [initial, preloaded] = await Promise.all([
-                generateAndSetQuestion(),
-                generateAndSetQuestion()
-            ]);
-
-            setQuestion(initial);
-            setNextQuestion(preloaded);
-            setRoundsPlayed(1);
-        } catch (error) {
-             console.error(error);
-             toast({
-                title: "Error",
-                description: "Could not load the first question. Please try again.",
-                variant: "destructive",
-             });
-        }
-    });
-  }
-
   useEffect(() => {
-    loadInitialQuestions();
+    generateAndSetQuestion();
     playBackgroundMusic();
 
     return () => {
         stopBackgroundMusic();
     }
-  }, [playBackgroundMusic, stopBackgroundMusic]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (isGameOver) {
@@ -249,8 +200,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
     setShowHint(false);
     setAttempts(0);
     setQuestion(null);
-    setNextQuestion(null);
-    loadInitialQuestions();
+    generateAndSetQuestion();
     playBackgroundMusic();
   }
 
@@ -314,7 +264,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
             {/* Card display */}
              <div className="aspect-[63/88] w-full max-w-[18rem] rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow">
                 <div className="w-full h-full bg-gray-700/50 rounded-md relative shadow-lg">
-                    {(isPending && !question) || !question ? (
+                    {isPending || !question ? (
                         <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />
                     ) : (
                         question && (
@@ -332,7 +282,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                             />
                         )
                     )}
-                    {(isPending && !question) && (
+                    {(isPending || !question) && (
                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
                             <Loader2 className="h-12 w-12 animate-spin text-white" />
                         </div>
@@ -437,7 +387,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                 <>
                   <Button
                     onClick={showNextQuestion}
-                    disabled={!isAnswered || isGameOver || (isPending && !nextQuestion)}
+                    disabled={!isAnswered || isGameOver || isPending}
                     className={cn(
                       'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                       'bg-red-700 border-b-4 border-red-900',
@@ -446,12 +396,12 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                       'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                     )}
                   >
-                    {isPending && !nextQuestion ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
                     Next
                   </Button>
                   <Button
                     onClick={handleSkipClick}
-                    disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver}
+                    disabled={isPending || score < 100 || isAnswered || isGameOver}
                     className={cn(
                       'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
                       'bg-red-700 border-b-4 border-red-900',

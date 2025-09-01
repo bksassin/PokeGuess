@@ -62,7 +62,6 @@ interface PokemonGameProps {
 
 export default function PokemonGameMobile({ user }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
-  const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
@@ -92,22 +91,15 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
 
   const displayedMessage = useTypewriter(getMessage(), 40);
 
-  const generateAndSetQuestion = async (): Promise<Question | null> => {
+  const generateAndSetQuestion = async () => {
+    startTransition(async () => {
       try {
         const newQuestion = await getNewQuestion();
-        return newQuestion;
+        setQuestion(newQuestion);
       } catch (error) {
          console.error("Failed to generate question:", error);
          toast({ title: "Error", description: "Could not load a new question.", variant: "destructive" });
-         return null;
       }
-  }
-
-  const preloadNextQuestion = () => {
-    if (nextQuestion || isPending) return;
-    startTransition(async () => {
-       const preloaded = await generateAndSetQuestion();
-       setNextQuestion(preloaded);
     });
   }
 
@@ -117,57 +109,19 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
     setShowHint(false);
     setAttempts(0);
     setIncorrectAnswers([]);
-    if (nextQuestion) {
-      setQuestion(nextQuestion);
-      setNextQuestion(null);
-      preloadNextQuestion();
-    } else {
-      setQuestion(null);
-      startTransition(async () => {
-        try {
-          const newQuestion = await generateAndSetQuestion();
-          setQuestion(newQuestion);
-        } catch (error) {
-          console.error(error);
-          toast({
-            title: "Error",
-            description: "Could not load a new question.",
-            variant: "destructive",
-          });
-        }
-      });
-    }
+    setQuestion(null); // Clear current question
+    generateAndSetQuestion();
   };
 
-  const loadInitialQuestions = () => {
-     startTransition(async () => {
-        try {
-            const [initial, preloaded] = await Promise.all([
-                generateAndSetQuestion(),
-                generateAndSetQuestion()
-            ]);
-            setQuestion(initial);
-            setNextQuestion(preloaded);
-            setRoundsPlayed(1);
-        } catch (error) {
-             console.error(error);
-             toast({
-                title: "Error",
-                description: "Could not load the first question.",
-                variant: "destructive",
-             });
-        }
-    });
-  }
-
   useEffect(() => {
-    loadInitialQuestions();
+    generateAndSetQuestion();
     playBackgroundMusic();
     
     return () => {
         stopBackgroundMusic();
     }
-  }, [playBackgroundMusic, stopBackgroundMusic]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (isGameOver) {
@@ -221,8 +175,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
     setShowHint(false);
     setAttempts(0);
     setQuestion(null);
-    setNextQuestion(null);
-    loadInitialQuestions();
+    generateAndSetQuestion();
     playBackgroundMusic();
   }
 
@@ -269,7 +222,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                 </div>
                 <div className="relative flex-1 self-stretch flex items-center justify-center flex-grow min-h-0">
                   <div className="relative w-full max-w-[18rem] aspect-[63/88] max-h-full">
-                    {(isPending && !question) || !question ? (
+                    {isPending || !question ? (
                       <Skeleton className="w-full h-full rounded-lg bg-red-800/50" />
                     ) : (
                       question && (
@@ -284,7 +237,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                         />
                       )
                     )}
-                    {(isPending && !question) && (
+                    {(isPending || !question) && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
                         <Loader2 className="h-8 w-8 animate-spin text-white" />
                       </div>
@@ -364,10 +317,10 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                   </Button>
                 ) : (
                   <>
-                    <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver || (isPending && !nextQuestion)} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
-                      {isPending && !nextQuestion ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Next'}
+                    <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver || isPending} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
+                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Next'}
                     </Button>
-                    <Button onClick={handleSkipClick} disabled={(isPending && !nextQuestion) || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
+                    <Button onClick={handleSkipClick} disabled={isPending || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
                       Skip
                     </Button>
                     <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-sm p-2 flex-1">
