@@ -118,7 +118,7 @@ export default function LandingPage() {
                             <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn.
+                        <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
                              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
                                 <li><strong>Pokémon Fan:</strong> 10 Cards</li>
                                 <li><strong>Trainer:</strong> 50 Cards</li>
@@ -180,7 +180,7 @@ export default function LandingPage() {
                             <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn.
+                        <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
                              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
                                 <li><strong>Pokémon Fan:</strong> 10 Cards</li>
                                 <li><strong>Trainer:</strong> 50 Cards</li>
