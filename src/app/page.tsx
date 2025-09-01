@@ -22,7 +22,7 @@ import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
 
 
-const LANDING_TRACKS = ['landing'];
+const LANDING_TRACKS = ['landing1'];
 
 export default function LandingPage() {
   const { user, loading, signOut } = useAuth();
