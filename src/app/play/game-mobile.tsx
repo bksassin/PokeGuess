@@ -250,7 +250,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
       <div className="w-full max-w-4xl @container">
         <div className="flex flex-col @[40rem]:flex-row items-stretch gap-0">
           {/* Left side: Image and top bar */}
-          <div className="flex w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
+          <div className="flex flex-grow min-h-0 w-full @[40rem]:w-1/2 flex-col gap-2 rounded-t-lg @[40rem]:rounded-l-lg @[40rem]:rounded-tr-none bg-red-700 p-2 border-2 border-b-0 @[40rem]:border-r-0 @[40rem]:border-b-2 border-red-800">
             <div className="flex items-center justify-between">
               <div className="flex items-start gap-2">
                  <div className="relative w-6 h-6">
@@ -277,7 +277,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                 ))}
               </div>
             </div>
-            <div className="relative flex flex-grow self-stretch items-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner">
+            <div className="relative flex flex-grow self-stretch items-center justify-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner">
                 <div className="flex items-center justify-center w-8 text-white">
                     <X className="h-4 w-4" />
                     <span className="text-sm font-bold">{roundsPlayed}</span>
@@ -461,3 +461,5 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     </main>
   );
 }
+
+    
