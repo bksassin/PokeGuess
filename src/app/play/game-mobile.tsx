@@ -91,7 +91,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
 
   const displayedMessage = useTypewriter(getMessage(), 40);
 
-  const generateAndSetQuestion = async () => {
+  const generateAndSetQuestion = () => {
     startTransition(async () => {
       try {
         const newQuestion = await getNewQuestion();
@@ -283,9 +283,9 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                             variant="secondary"
                             size="sm"
                             className={cn(
-                                'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-gray-800 rounded-md shadow-sm whitespace-normal',
-                                'bg-gray-300 border-b-2 border-gray-500', 'active:border-b-0 active:translate-y-0.5',
-                                'disabled:bg-gray-400/50 disabled:border-gray-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
+                                'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-white rounded-md shadow-sm whitespace-normal',
+                                'bg-red-600 border-b-2 border-red-800', 'active:border-b-0 active:translate-y-0.5',
+                                'disabled:bg-red-600/50 disabled:border-red-800/50 disabled:active:translate-y-0 disabled:text-gray-200',
                                 isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white opacity-50',
                                 isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white',
                                 isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white',

@@ -110,7 +110,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
 
   const displayedMessage = useTypewriter(getMessage());
 
-  const generateAndSetQuestion = async () => {
+  const generateAndSetQuestion = () => {
     startTransition(async () => {
       try {
         const newQuestion = await getNewQuestion();
@@ -334,14 +334,14 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                             disabled={isButtonDisabled}
                             variant="secondary"
                             className={cn(
-                              'flex h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-gray-800 rounded-lg shadow-md whitespace-normal',
+                              'flex h-auto py-3 px-4 justify-center text-center text-base font-bold transition-transform text-white rounded-lg shadow-md whitespace-normal',
                               // Default raised state
-                              'bg-gray-300 border-b-4 border-gray-500',
-                              'hover:bg-gray-200',
+                              'bg-red-600 border-b-4 border-red-800',
+                              'hover:bg-red-500',
                               // Pushed-in active state
-                              'active:bg-gray-400 active:border-b-0 active:translate-y-1',
+                              'active:bg-red-700 active:border-b-0 active:translate-y-1',
                               // Disabled state
-                              'disabled:bg-gray-400/50 disabled:border-b-4 disabled:border-gray-600/50 disabled:cursor-not-allowed disabled:hover:bg-gray-400/50 disabled:active:translate-y-0 disabled:text-gray-200',
+                              'disabled:bg-red-600/50 disabled:border-b-4 disabled:border-red-800/50 disabled:cursor-not-allowed disabled:hover:bg-red-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
                               
                               // Wrong answer selected
                               isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white ring-red-400 hover:bg-red-500/90 active:bg-red-600 opacity-50',
