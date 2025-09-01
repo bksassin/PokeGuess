@@ -5,7 +5,7 @@ import { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, Volume2, VolumeX, X } from 'lucide-react';
 import { getNewQuestion, type Question, type PokemonTCGCard } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
@@ -63,25 +63,6 @@ const PokeballIcon = ({ active = true, ...props }) => (
       </g>
     </svg>
   );
-
-const CardIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        {...props}
-    >
-        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-        <line x1="3" y1="9" x2="21" y2="9" />
-        <line x1="9" y1="21" x2="9" y2="9" />
-    </svg>
-);
 
 
 interface PokemonGameProps {
@@ -194,12 +175,13 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   useEffect(() => {
     loadInitialQuestions();
-    playBackgroundMusic();
+    const backgroundTracks = ['background1', 'background2', 'background3', 'background4', 'background5'];
+    playBackgroundMusic(backgroundTracks);
     
     return () => {
         stopBackgroundMusic();
     }
-  }, [initialPokemonList, playBackgroundMusic, stopBackgroundMusic]);
+  }, []);
 
   useEffect(() => {
     if (isGameOver) {
@@ -255,7 +237,8 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     setQuestion(null);
     setNextQuestion(null);
     loadInitialQuestions();
-    playBackgroundMusic();
+    const backgroundTracks = ['background1', 'background2', 'background3', 'background4', 'background5'];
+    playBackgroundMusic(backgroundTracks);
   }
 
   if (isGameOver && !isAnswered) {
@@ -295,8 +278,8 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
               </div>
             </div>
             <div className="relative flex flex-grow self-stretch items-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner">
-                <div className="flex flex-col items-center justify-center w-8 text-white">
-                    <CardIcon className="h-6 w-6" />
+                <div className="flex items-center justify-center w-8 text-white">
+                    <X className="h-4 w-4" />
                     <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
                 <div className="relative flex-1 self-stretch">
