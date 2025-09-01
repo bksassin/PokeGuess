@@ -99,19 +99,27 @@ export default function LandingPage() {
                     <DialogHeader>
                       <DialogTitle>How to Play</DialogTitle>
                       <DialogDescription>
-                        The ultimate test of a Pokémon Master is to identify a Pokémon from its card alone!
+                        Become the ultimate Pokémon Master by testing your knowledge!
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-left">
+                    <div className="py-4 text-left text-sm">
                       <ul className="list-inside list-disc space-y-2">
-                        <li>A Pokémon card image will be shown, but it will be blurred.</li>
-                        <li>You will have four choices to guess the Pokémon's name. You get two tries per card!</li>
-                        <li>Guess correctly on your first try to earn <strong>50 points</strong>.</li>
-                        <li>A correct guess on your second try earns you <strong>25 points</strong>.</li>
-                        <li>If you guess incorrectly twice, you lose one of your three lives. The game ends when you run out of lives!</li>
-                        <li>Stuck? Use a <strong>Hint</strong> to reveal the Pokémon's type for <strong>-20 points</strong>.</li>
-                        <li>Don't know the card at all? Use <strong>Skip</strong> to get a new card for <strong>-100 points</strong>.</li>
-                        <li>Sign in to save your high score and see how you rank against other trainers!</li>
+                        <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
+                        <li><strong>Scoring:</strong>
+                          <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                              <li>Correct on 1st try: <strong>+50 points</strong></li>
+                              <li>Correct on 2nd try: <strong>+25 points</strong></li>
+                              <li>Guess incorrectly twice and you lose one of your three lives!</li>
+                          </ul>
+                        </li>
+                         <li><strong>Stuck? Use power-ups!</strong>
+                          <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <strong>-20 points</strong>.</li>
+                            <li><strong>Skip:</strong> Get a new card for <strong>-100 points</strong>.</li>
+                          </ul>
+                        </li>
+                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and see how you rank on the highscore list!</li>
+                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn, from a Pokémon Fan to a true Pokémon Master!</li>
                       </ul>
                     </div>
                     <DialogFooter>
@@ -145,19 +153,27 @@ export default function LandingPage() {
                      <DialogHeader>
                       <DialogTitle>How to Play</DialogTitle>
                       <DialogDescription>
-                        The ultimate test of a Pokémon Master is to identify a Pokémon from its card alone!
+                        Become the ultimate Pokémon Master by testing your knowledge!
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-left">
+                    <div className="py-4 text-left text-sm">
                       <ul className="list-inside list-disc space-y-2">
-                        <li>A Pokémon card image will be shown, but it will be blurred.</li>
-                        <li>You will have four choices to guess the Pokémon's name. You get two tries per card!</li>
-                        <li>Guess correctly on your first try to earn <strong>50 points</strong>.</li>
-                        <li>A correct guess on your second try earns you <strong>25 points</strong>.</li>
-                        <li>If you guess incorrectly twice, you lose one of your three lives. The game ends when you run out of lives!</li>
-                        <li>Stuck? Use a <strong>Hint</strong> to reveal the Pokémon's type for <strong>-20 points</strong>.</li>
-                        <li>Don't know the card at all? Use <strong>Skip</strong> to get a new card for <strong>-100 points</strong>.</li>
-                        <li>Sign in to save your high score and see how you rank against other trainers!</li>
+                        <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
+                        <li><strong>Scoring:</strong>
+                          <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                              <li>Correct on 1st try: <strong>+50 points</strong></li>
+                              <li>Correct on 2nd try: <strong>+25 points</strong></li>
+                              <li>Guess incorrectly twice and you lose one of your three lives!</li>
+                          </ul>
+                        </li>
+                         <li><strong>Stuck? Use power-ups!</strong>
+                          <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <strong>-20 points</strong>.</li>
+                            <li><strong>Skip:</strong> Get a new card for <strong>-100 points</strong>.</li>
+                          </ul>
+                        </li>
+                        <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and see how you rank on the highscore list!</li>
+                        <li><strong>Earn Badges:</strong> The more cards you correctly guess, the more badges you'll earn, from a Pokémon Fan to a true Pokémon Master!</li>
                       </ul>
                     </div>
                     <DialogFooter>
