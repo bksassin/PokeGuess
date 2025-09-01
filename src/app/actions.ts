@@ -1,3 +1,4 @@
+
 'use server';
 
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
@@ -35,36 +36,31 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Returns a list of 4 random Pokémon cards from Firestore.
- * @returns A promise that resolves to the array of PokemonTCGCard objects.
- */
-export async function getFourPokemon(): Promise<PokemonTCGCard[]> {
-    return await getRandomCardsFromFirestore(4);
-}
-
-
-/**
- * Takes a list of four Pokémon, designates one as the correct answer,
- * and uses the names of all four as shuffled choices.
- * @param fourPokemon The array of four Pokémon cards.
+ * Generates a new question by fetching one correct card and three distractor cards from Firestore.
  * @returns A promise that resolves to a Question object.
  */
-export async function getNewQuestion(fourPokemon: PokemonTCGCard[]): Promise<Question> {
-  // Designate the first one as the correct answer
-  const correctPokemon = fourPokemon[0];
+export async function getNewQuestion(): Promise<Question> {
+    // Fetch 4 unique cards: 1 for the answer, 3 for distractors
+    const fourPokemon = await getRandomCardsFromFirestore(4);
+    if (fourPokemon.length < 4) {
+        throw new Error("Not enough cards in the database to generate a question.");
+    }
+    
+    // Designate the first one as the correct answer
+    const correctPokemon = fourPokemon[0];
 
-  // The choices are the names of all four Pokémon
-  const choices = fourPokemon.map(p => p.name);
+    // The choices are the names of all four Pokémon
+    const choices = fourPokemon.map(p => p.name);
 
-  // Shuffle the choices so the correct answer isn't always first
-  const allChoices = shuffle(choices);
+    // Shuffle the choices so the correct answer isn't always first
+    const allChoices = shuffle(choices);
 
-  return {
-    card: {
-      name: correctPokemon.name,
-      imageUrl: correctPokemon.images.small,
-      type: correctPokemon.types[0], // Use the first type for the hint
-    },
-    choices: allChoices,
-  };
+    return {
+        card: {
+        name: correctPokemon.name,
+        imageUrl: correctPokemon.images.small,
+        type: correctPokemon.types[0], // Use the first type for the hint
+        },
+        choices: allChoices,
+    };
 }

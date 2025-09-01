@@ -1,6 +1,6 @@
+
 'use client';
 
-import { getFourPokemon } from '../actions';
 import PokemonGame from './game';
 import PokemonGameMobile from './game-mobile'; // Import the new mobile component
 import Link from 'next/link';
@@ -27,13 +27,13 @@ import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud } from 
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
-import type { PokemonTCGCard } from '../actions';
 import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
+import {getRandomCardsFromFirestore} from "@/services/pokemon";
 
 const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -325,7 +325,6 @@ function PlayPageHeader() {
 }
 
 export default function PlayPage() {
-  const [initialPokemonList, setInitialPokemonList] = useState<PokemonTCGCard[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -333,26 +332,25 @@ export default function PlayPage() {
   const isMobile = useIsMobile();
   const { toast } = useToast();
 
-  const fetchPokemon = async () => {
+  const checkDb = async () => {
     setLoading(true);
     setError(null);
     try {
-      const pokemon = await getFourPokemon();
+      // Check if there are any cards in the database. We only need 1 to confirm.
+      const pokemon = await getRandomCardsFromFirestore(1);
       if (pokemon.length === 0) {
           throw new Error('No cards found in the database.');
       }
-      setInitialPokemonList(pokemon);
     } catch (e: any) {
       console.error("Failed to fetch initial Pokémon list:", e);
       setError(e.message || "Could not load game data.");
-      setInitialPokemonList(null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPokemon();
+    checkDb();
   }, []);
 
   const handleSync = async () => {
@@ -364,8 +362,8 @@ export default function PlayPage() {
       const result = await syncCards();
       if (result.success) {
         toast({ title: 'Sync Complete!', description: `${result.cardsSynced} cards have been added to the database.` });
-        // After successful sync, try fetching the cards again to start the game
-        await fetchPokemon();
+        // After successful sync, re-check the DB. This will clear the error state.
+        await checkDb();
       } else {
         throw new Error(result.message);
       }
@@ -387,7 +385,7 @@ export default function PlayPage() {
       );
     }
 
-    if (error && !initialPokemonList) {
+    if (error) {
       return (
         <div className="flex h-full flex-col items-center justify-center text-center text-white">
           <p className="mb-4">{error}</p>
@@ -404,15 +402,11 @@ export default function PlayPage() {
       );
     }
     
-    if (initialPokemonList) {
-        return isMobile ? (
-            <PokemonGameMobile initialPokemonList={initialPokemonList} user={user} />
-        ) : (
-            <PokemonGame initialPokemonList={initialPokemonList} user={user} />
-        );
-    }
-
-    return null;
+    return isMobile ? (
+        <PokemonGameMobile user={user} />
+    ) : (
+        <PokemonGame user={user} />
+    );
   };
 
   return (

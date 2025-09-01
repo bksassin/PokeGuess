@@ -6,21 +6,12 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, XCircle, Loader2, Volume2, VolumeX, X } from 'lucide-react';
-import { getNewQuestion, type Question, type PokemonTCGCard } from '../actions';
+import { getNewQuestion, type Question } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
 import useAudio from '@/hooks/use-audio';
-
-function shuffle<T>(array: T[]): T[] {
-  let newArray = [...array];
-  for (let i = newArray.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-  }
-  return newArray;
-}
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -66,11 +57,10 @@ const PokeballIcon = ({ active = true, ...props }) => (
 
 
 interface PokemonGameProps {
-  initialPokemonList: PokemonTCGCard[];
   user: FirebaseUser | null;
 }
 
-export default function PokemonGameMobile({ initialPokemonList, user }: PokemonGameProps) {
+export default function PokemonGameMobile({ user }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -102,12 +92,13 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
   const displayedMessage = useTypewriter(getMessage(), 40);
 
-  const generateAndSetQuestion = async (pokemonList: PokemonTCGCard[]) => {
+  const generateAndSetQuestion = async (): Promise<Question | null> => {
       try {
-        const newQuestion = await getNewQuestion(pokemonList);
+        const newQuestion = await getNewQuestion();
         return newQuestion;
       } catch (error) {
          console.error("Failed to generate question:", error);
+         toast({ title: "Error", description: "Could not load a new question.", variant: "destructive" });
          return null;
       }
   }
@@ -115,8 +106,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   const preloadNextQuestion = () => {
     if (nextQuestion || isPending) return;
     startTransition(async () => {
-       const shuffledList = shuffle([...initialPokemonList]);
-       const preloaded = await generateAndSetQuestion(shuffledList);
+       const preloaded = await generateAndSetQuestion();
        setNextQuestion(preloaded);
     });
   }
@@ -135,8 +125,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
       setQuestion(null);
       startTransition(async () => {
         try {
-          const shuffledList = shuffle([...initialPokemonList]);
-          const newQuestion = await generateAndSetQuestion(shuffledList);
+          const newQuestion = await generateAndSetQuestion();
           setQuestion(newQuestion);
         } catch (error) {
           console.error(error);
@@ -153,11 +142,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
   const loadInitialQuestions = () => {
      startTransition(async () => {
         try {
-            const initialShuffled = shuffle([...initialPokemonList]);
-            const preloadedShuffled = shuffle([...initialPokemonList]);
             const [initial, preloaded] = await Promise.all([
-                generateAndSetQuestion(initialShuffled),
-                generateAndSetQuestion(preloadedShuffled)
+                generateAndSetQuestion(),
+                generateAndSetQuestion()
             ]);
             setQuestion(initial);
             setNextQuestion(preloaded);
@@ -180,7 +167,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
     return () => {
         stopBackgroundMusic();
     }
-  }, []);
+  }, [playBackgroundMusic, stopBackgroundMusic]);
 
   useEffect(() => {
     if (isGameOver) {
