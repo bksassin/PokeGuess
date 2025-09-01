@@ -276,7 +276,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
               </div>
             </div>
             <div className="relative flex flex-grow self-stretch items-center justify-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner min-h-0">
-                <div className="flex items-center justify-center w-8 text-white">
+                <div className="flex items-center justify-center w-8 text-white @[40rem]:hidden">
                     <X className="h-4 w-4" />
                     <span className="text-sm font-bold">{roundsPlayed}</span>
                 </div>
@@ -304,7 +304,7 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
                     )}
                   </div>
                 </div>
-                <div className="w-8"></div>
+                <div className="w-8 @[40rem]:hidden"></div>
             </div>
           </div>
           
@@ -317,55 +317,59 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
 
           {/* Right side: Controls */}
           <div className="flex w-full @[40rem]:w-1/2 flex-col justify-between rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800">
-            <div className="@[40rem]:flex @[40rem]:flex-col @[40rem]:justify-center @[40rem]:flex-grow">
-              <div className="flex flex-col gap-2">
-                <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
-                  <span>{displayedMessage}</span>
-                </div>
-                
-                <div className="flex flex-col justify-center gap-2">
-                  {question ? (
-                    question.choices.map((choice) => {
-                      const isTheCorrectAnswer = choice === question.card.name;
-                      const isSelected = selectedAnswer === choice;
-                      const isIncorrectAndSelected = incorrectAnswers.includes(choice);
-                      const isButtonDisabled = isAnswered || isIncorrectAndSelected || isGameOver;
+            <div className="hidden @[40rem]:flex items-center justify-end text-white text-sm font-bold">
+                <X className="h-4 w-4" />
+                <span>{roundsPlayed}</span>
+            </div>
+            <div className="flex flex-col justify-center flex-grow @[40rem]:mt-auto">
+                <div className="flex flex-col gap-2">
+                    <div className="bg-gray-900 text-green-400 font-mono p-2 rounded-lg shadow-inner text-center text-sm flex items-center justify-center min-h-[4rem]">
+                    <span>{displayedMessage}</span>
+                    </div>
+                    
+                    <div className="flex flex-col justify-center gap-2">
+                    {question ? (
+                        question.choices.map((choice) => {
+                        const isTheCorrectAnswer = choice === question.card.name;
+                        const isSelected = selectedAnswer === choice;
+                        const isIncorrectAndSelected = incorrectAnswers.includes(choice);
+                        const isButtonDisabled = isAnswered || isIncorrectAndSelected || isGameOver;
 
-                      return (
-                        <Button
-                          key={choice}
-                          onClick={() => handleAnswerClick(choice)}
-                          disabled={isButtonDisabled}
-                          variant="secondary"
-                          size="sm"
-                          className={cn(
-                            'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-gray-800 rounded-md shadow-sm whitespace-normal',
-                            'bg-gray-300 border-b-2 border-gray-500', 'active:border-b-0 active:translate-y-0.5',
-                            'disabled:bg-gray-400/50 disabled:border-gray-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
-                            isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white opacity-50',
-                            isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white',
-                            isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white',
-                            isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
-                          )}
-                        >
-                          <div className="flex items-center justify-center gap-1">
-                            {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
-                            {(isSelected || isIncorrectAndSelected) && !isTheCorrectAnswer && <XCircle className="h-4 w-4 flex-shrink-0" />}
-                            <span className="flex-1 text-center">{choice}</span>
-                          </div>
-                        </Button>
-                      );
-                    })
-                  ) : (
-                    Array.from({ length: 4 }).map((_, i) => (
-                      <Skeleton key={i} className="h-10 w-full bg-gray-500/50" />
-                    ))
-                  )}
+                        return (
+                            <Button
+                            key={choice}
+                            onClick={() => handleAnswerClick(choice)}
+                            disabled={isButtonDisabled}
+                            variant="secondary"
+                            size="sm"
+                            className={cn(
+                                'h-auto py-1.5 px-2 text-xs font-bold transition-transform text-gray-800 rounded-md shadow-sm whitespace-normal',
+                                'bg-gray-300 border-b-2 border-gray-500', 'active:border-b-0 active:translate-y-0.5',
+                                'disabled:bg-gray-400/50 disabled:border-gray-600/50 disabled:active:translate-y-0 disabled:text-gray-200',
+                                isIncorrectAndSelected && 'bg-red-500 border-red-700 text-white opacity-50',
+                                isAnswered && isTheCorrectAnswer && 'bg-green-500 border-green-700 text-white',
+                                isAnswered && !isTheCorrectAnswer && isSelected && 'bg-red-500 border-red-700 text-white',
+                                isAnswered && !isSelected && isTheCorrectAnswer && 'bg-green-500/50 border-green-700/50'
+                            )}
+                            >
+                            <div className="flex items-center justify-center gap-1">
+                                {isAnswered && isTheCorrectAnswer && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
+                                {(isSelected || isIncorrectAndSelected) && !isTheCorrectAnswer && <XCircle className="h-4 w-4 flex-shrink-0" />}
+                                <span className="flex-1 text-center">{choice}</span>
+                            </div>
+                            </Button>
+                        );
+                        })
+                    ) : (
+                        Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-10 w-full bg-gray-500/50" />
+                        ))
+                    )}
+                    </div>
                 </div>
-              </div>
             </div>
 
-            <div>
+            <div className="mt-auto">
               <div className="flex justify-center items-center gap-2 mt-2 @[40rem]:mt-0">
                 {isGameOver ? (
                   <Button onClick={resetGame} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-base py-2 flex-grow">
@@ -428,6 +432,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
         .@[40rem]\\:flex-grow {
           flex-grow: 0;
         }
+        .@[40rem]\\:mt-auto {
+            margin-top: 0;
+        }
         @media (min-width: 40rem) and (orientation: landscape) {
           .@[40rem]\\:flex-row {
             flex-direction: row;
@@ -471,6 +478,9 @@ export default function PokemonGameMobile({ initialPokemonList, user }: PokemonG
           .@[40rem]\\:mt-0 {
             margin-top: 0;
           }
+          .@[40rem]\\:mt-auto {
+            margin-top: auto;
+           }
         }
       `}</style>
     </main>
