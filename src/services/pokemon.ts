@@ -1,3 +1,5 @@
+'use server';
+
 import { db } from '@/lib/firebase';
 import type { PokemonTCGCard } from '@/app/actions';
 import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, writeBatch, doc } from 'firebase/firestore';
