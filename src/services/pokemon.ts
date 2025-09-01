@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { PokemonTCGCard } from '@/app/actions';
-import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, where, getCountFromServer, writeBatch, Timestamp } from 'firebase/firestore';
+import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, writeBatch, doc } from 'firebase/firestore';
 import fetch from 'node-fetch';
 
 const POKEMON_COLLECTION = 'cards';
@@ -40,7 +40,10 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
             results = [...results, ...additionalResults];
         }
 
-        return results.slice(0, count);
+        // Ensure unique results if duplicates were fetched across boundaries
+        const uniqueResults = Array.from(new Map(results.map(card => [card.id, card])).values());
+
+        return uniqueResults.slice(0, count);
 
     } catch (error) {
         console.error("Error getting random documents: ", error);
@@ -124,14 +127,4 @@ export async function syncCardsToFirestore(): Promise<number> {
     }
 
     return cardsSynced;
-}
-
-
-// Helper function to get a document reference by its ID.
-// This is not used by the core logic but can be useful for debugging.
-function doc(collectionRef: CollectionReference, id: string) {
-    return new (collectionRef as any)._firestore.constructor.DocumentReference(
-        (collectionRef as any)._path.append(id),
-        (collectionRef as any)._firestore,
-    );
 }
