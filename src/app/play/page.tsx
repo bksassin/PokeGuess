@@ -299,12 +299,12 @@ function PlayPageHeader() {
               </ul>
             </li>
             <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
-                  <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                    <li><strong>Bronze Medal:</strong> 10 Cards</li>
-                    <li><strong>Silver Medal:</strong> 50 Cards</li>
-                    <li><strong>Gold Medal:</strong> 100 Cards</li>
-                    <li><strong>Platinum Medal:</strong> 250 Cards</li>
-                    <li><strong>Master Medal:</strong> 500 Cards</li>
+                <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                    {BADGE_TIERS.map(badge => (
+                    <li key={badge.name}>
+                        <strong className="animate-shimmer">{badge.name}:</strong> {badge.rounds} Cards
+                    </li>
+                    ))}
                 </ul>
             </li>
             <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
@@ -518,11 +518,11 @@ export default function PlayPage() {
                     </li>
                     <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
                         <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                           <li><strong>Bronze Medal:</strong> 10 Cards</li>
-                           <li><strong>Silver Medal:</strong> 50 Cards</li>
-                           <li><strong>Gold Medal:</strong> 100 Cards</li>
-                           <li><strong>Platinum Medal:</strong> 250 Cards</li>
-                           <li><strong>Master Medal:</strong> 500 Cards</li>
+                            {BADGE_TIERS.map(badge => (
+                            <li key={badge.name}>
+                                <strong className="animate-shimmer">{badge.name}:</strong> {badge.rounds} Cards
+                            </li>
+                            ))}
                         </ul>
                     </li>
                     <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
