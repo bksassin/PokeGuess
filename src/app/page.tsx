@@ -246,7 +246,7 @@ export default function LandingPage() {
               </div>
             )}
           </div>
-          <div className="mt-6 border-t border-slate-400/50 pt-4">
+          <div className="mt-6 border-t border-slate-400/50 pt-4 hidden">
               <Button onClick={handleSync} disabled={isSyncing} variant="outline" size="sm">
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

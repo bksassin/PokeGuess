@@ -18,82 +18,64 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
  * @returns A promise that resolves to an array of PokemonTCGCard objects.
  */
 export async function getRandomCardsFromFirestore(count: number): Promise<PokemonTCGCard[]> {
-    try {
-        const snapshot = await getCountFromServer(cardsRef);
-        const totalCount = snapshot.data().count;
+    const snapshot = await getCountFromServer(cardsRef);
+    const totalCount = snapshot.data().count;
 
-        if (totalCount < count) {
-            console.warn("Not enough cards in the database to fetch the requested count.");
-            const allDocsSnapshot = await getDocs(cardsRef);
-            return allDocsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
-        }
+    if (totalCount < count) {
+        console.warn("Not enough cards in the database to fetch the requested count.");
+        const allDocsSnapshot = await getDocs(cardsRef);
+        return allDocsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
+    }
 
-        const uniqueCards = new Map<string, PokemonTCGCard>();
-        const maxAttempts = 20; // Prevent an infinite loop if we can't find enough unique cards
-        let attempts = 0;
+    const uniqueCards = new Map<string, PokemonTCGCard>();
+    const maxAttempts = 20; // Prevent an infinite loop if we can't find enough unique cards
+    let attempts = 0;
 
-        while (uniqueCards.size < count && attempts < maxAttempts) {
-            attempts++;
-            // Fetch from a random starting point. We subtract `count` to ensure we don't go past the end.
-            const randomOffset = Math.floor(Math.random() * Math.max(0, totalCount - count));
-            
-            // Query to find the document to start *after* for the random offset.
-            const offsetQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
-            const offsetSnapshot = await getDocs(offsetQuery);
-            
-            let finalQuery;
-            if (offsetSnapshot.docs.length > 0) {
-                 const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
-                 // The main query starts after the random offset and fetches a batch of cards.
-                 finalQuery = query(
-                    cardsRef,
-                    orderBy('__name__'),
-                    startAt(lastVisible),
-                    limit(count * 2) // Fetch more cards to increase chances of finding unique ones
-                );
-            } else {
-                 // This handles the case where the random offset is 0.
-                 finalQuery = query(
-                    cardsRef,
-                    orderBy('__name__'),
-                    limit(count * 2)
-                );
-            }
-            
-
-            const querySnapshot = await getDocs(finalQuery);
-            const fetchedCards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
-
-            // Add unique cards to our map until we have enough
-            for (const card of fetchedCards) {
-                if (card.name && !uniqueCards.has(card.name) && uniqueCards.size < count) {
-                    uniqueCards.set(card.name, card);
-                }
-            }
+    while (uniqueCards.size < count && attempts < maxAttempts) {
+        attempts++;
+        // Fetch from a random starting point. We subtract `count` to ensure we don't go past the end.
+        const randomOffset = Math.floor(Math.random() * Math.max(0, totalCount - count));
+        
+        // Query to find the document to start *after* for the random offset.
+        const offsetQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
+        const offsetSnapshot = await getDocs(offsetQuery);
+        
+        let finalQuery;
+        if (offsetSnapshot.docs.length > 0) {
+              const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
+              // The main query starts after the random offset and fetches a batch of cards.
+              finalQuery = query(
+                cardsRef,
+                orderBy('__name__'),
+                startAt(lastVisible),
+                limit(count * 2) // Fetch more cards to increase chances of finding unique ones
+            );
+        } else {
+              // This handles the case where the random offset is 0.
+              finalQuery = query(
+                cardsRef,
+                orderBy('__name__'),
+                limit(count * 2)
+            );
         }
         
-        if (uniqueCards.size < count) {
-            console.warn(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
-        }
 
-        return Array.from(uniqueCards.values());
+        const querySnapshot = await getDocs(finalQuery);
+        const fetchedCards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
 
-    } catch (error) {
-        console.error("Error getting random documents, falling back to a simple limit query:", error);
-        // Fallback in case of any errors with the complex query
-        try {
-            const fallbackQuery = query(cardsRef, limit(count));
-            const snapshot = await getDocs(fallbackQuery);
-             if (snapshot.empty) {
-                console.warn("Cards collection is empty.");
-                return [];
+        // Add unique cards to our map until we have enough
+        for (const card of fetchedCards) {
+            if (card.name && !uniqueCards.has(card.name) && uniqueCards.size < count) {
+                uniqueCards.set(card.name, card);
             }
-            return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
-        } catch (fallbackError) {
-             console.error("Fallback fetch also failed:", fallbackError);
-             return [];
         }
     }
+    
+    if (uniqueCards.size < count) {
+        console.warn(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
+    }
+
+    return Array.from(uniqueCards.values());
 }
 
 interface GitHubFile {
