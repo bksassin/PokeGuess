@@ -12,55 +12,30 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
 
 /**
  * Fetches a specified number of random cards with unique Pokémon names from the Firestore collection.
- * This implementation is optimized for large collections by selecting random start points.
+ * This implementation is optimized for large collections by selecting random start points within the first 1000 documents.
  *
  * @param count The number of unique cards to fetch.
  * @returns A promise that resolves to an array of PokemonTCGCard objects.
  */
 export async function getRandomCardsFromFirestore(count: number): Promise<PokemonTCGCard[]> {
-    const snapshot = await getCountFromServer(cardsRef);
-    const totalCount = snapshot.data().count;
-
-    if (totalCount < count) {
-        throw new Error("Not enough cards in the database to fetch the requested count.");
-    }
+    // We limit the random selection to a smaller, more manageable pool to ensure performance and avoid query errors.
+    const queryConstraint = 1000;
 
     const uniqueCards = new Map<string, PokemonTCGCard>();
-    const maxAttempts = 20; // Prevent an infinite loop if we can't find enough unique cards
+    const maxAttempts = 20; // Prevent an infinite loop
     let attempts = 0;
-
-    // Keep track of offsets we've already tried to avoid re-querying the same spot
-    const usedOffsets = new Set<number>();
 
     while (uniqueCards.size < count && attempts < maxAttempts) {
         attempts++;
-        const randomOffset = Math.floor(Math.random() * totalCount);
+        const randomOffset = Math.floor(Math.random() * (queryConstraint - count));
         
-        if (usedOffsets.has(randomOffset)) {
-            continue; // Skip if we've already tried this offset
-        }
-        usedOffsets.add(randomOffset);
-
-        let randomCardQuery;
-        if (randomOffset === 0) {
-            // If the offset is 0, just get the first document
-            randomCardQuery = query(cardsRef, orderBy('__name__'), limit(1));
-        } else {
-             // To get the document at a random offset, we first need to get the document *before* it to use as a cursor.
-            const cursorQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
-            const cursorSnapshot = await getDocs(cursorQuery);
-            const lastVisible = cursorSnapshot.docs[cursorSnapshot.docs.length - 1];
-
-            // Now, query for the single document that comes after our cursor.
-            randomCardQuery = query(cardsRef, orderBy('__name__'), startAfter(lastVisible), limit(1));
-        }
-
-        const querySnapshot = await getDocs(randomCardQuery);
+        const q = query(cardsRef, orderBy('__name__'), limit(randomOffset + count));
+        const snapshot = await getDocs(q);
+        const docs = snapshot.docs.slice(randomOffset); // Get the docs from the random offset
         
-        if (!querySnapshot.empty) {
-            const cardDoc = querySnapshot.docs[0];
+        for (const cardDoc of docs) {
+            if (uniqueCards.size >= count) break;
             const card = { id: cardDoc.id, ...cardDoc.data() } as PokemonTCGCard;
-
             if (card.name && !uniqueCards.has(card.name)) {
                 uniqueCards.set(card.name, card);
             }
@@ -68,29 +43,12 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
     }
     
     if (uniqueCards.size < count) {
-        // Fallback or error if we can't find enough unique cards
-        console.warn(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
-        // To prevent the game from breaking, we can try to fill the rest with any random cards.
-        if (uniqueCards.size > 0) {
-             const fallbackQuery = query(cardsRef, limit(count * 2)); // fetch a few extra
-             const fallbackSnapshot = await getDocs(fallbackQuery);
-             fallbackSnapshot.forEach(doc => {
-                 if (uniqueCards.size < count) {
-                     const card = { id: doc.id, ...doc.data() } as PokemonTCGCard;
-                     if (card.name && !uniqueCards.has(card.name)) {
-                         uniqueCards.set(card.name, card);
-                     }
-                 }
-             });
-        }
-    }
-
-    if (uniqueCards.size < count) {
-         throw new Error(`Failed to fetch enough unique cards. Found only ${uniqueCards.size}.`);
+         throw new Error(`Failed to fetch enough unique cards. Found only ${uniqueCards.size}. Please try again.`);
     }
 
     return Array.from(uniqueCards.values());
 }
+
 
 interface GitHubFile {
     name: string;
