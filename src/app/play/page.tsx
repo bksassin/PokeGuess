@@ -383,7 +383,7 @@ function PlayPageHeader() {
                             <DialogDescription>
                                 This game was built for Pokémon enthusiasts to test their knowledge in a fun, interactive way.
                             </DialogDescription>
-                        </Header>
+                        </DialogHeader>
                         <div className="py-4 text-sm space-y-2">
                             <p>Created by: <strong>Brandon Sassin</strong></p>
                             <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio</strong></p>
