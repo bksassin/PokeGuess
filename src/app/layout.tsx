@@ -4,8 +4,23 @@ import { Toaster } from "@/components/ui/toaster";
 import { AudioProvider } from '@/hooks/use-audio';
 
 export const metadata: Metadata = {
-  title: 'PokeGuess',
-  description: 'Guess the Pokémon from its card!',
+  title: 'PokéGuess - Pokémon Card Trivia Game',
+  description: 'Test your Pokémon TCG knowledge! Guess the Pokémon from the card art and climb the ranks to become the ultimate PokéGuess Master.',
+   openGraph: {
+    title: 'PokéGuess - Pokémon Card Trivia Game',
+    description: 'Can you guess the Pokémon from its card art? Test your knowledge!',
+    images: [
+      {
+        url: '/images/logo2.png',
+        width: 400,
+        height: 150,
+        alt: 'PokéGuess Logo',
+      },
+    ],
+  },
+  icons: {
+    icon: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({
