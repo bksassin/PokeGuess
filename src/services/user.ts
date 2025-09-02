@@ -10,13 +10,14 @@ export interface Badge {
 }
 
 export const BADGE_TIERS: Badge[] = [
-    { name: 'Fan', rounds: 10, color: 'bg-yellow-600/20 text-yellow-600 border-yellow-600/50' },
-    { name: 'Collector', rounds: 25, color: 'bg-slate-400/20 text-slate-400 border-slate-400/50' },
-    { name: 'Trainer', rounds: 50, color: 'bg-amber-400/20 text-amber-400 border-amber-400/50' },
-    { name: 'Gym Leader', rounds: 100, color: 'bg-sky-400/20 text-sky-400 border-sky-400/50' },
-    { name: 'Elite 8 Member', rounds: 250, color: 'bg-purple-500/20 text-purple-500 border-purple-500/50' },
-    { name: 'Pokémon Master', rounds: 500, color: 'bg-purple-500/20 text-purple-500 border-purple-500/50' },
+    { name: 'Fan', rounds: 10, color: 'bg-orange-900/20 text-orange-400 border-orange-500/50' }, // Bronze
+    { name: 'Collector', rounds: 25, color: 'bg-slate-400/20 text-slate-300 border-slate-400/50' }, // Silver
+    { name: 'Trainer', rounds: 50, color: 'bg-amber-400/20 text-amber-300 border-amber-400/50' }, // Gold
+    { name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }, // Platinum
+    { name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50' }, // Diamond
+    { name: 'Pokémon Master', rounds: 500, color: 'bg-rose-500/20 text-rose-400 border-rose-500/50' }, // Ruby
 ];
+
 
 export interface UserProfile {
   uid: string;

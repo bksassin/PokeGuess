@@ -10,21 +10,12 @@ export default {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   safelist: [
-    'bg-yellow-600/20',
-    'text-yellow-600',
-    'border-yellow-600/50',
-    'bg-slate-400/20',
-    'text-slate-400',
-    'border-slate-400/50',
-    'bg-amber-400/20',
-    'text-amber-400',
-    'border-amber-400/50',
-    'bg-sky-400/20',
-    'text-sky-400',
-    'border-sky-400/50',
-    'bg-purple-500/20',
-    'text-purple-500',
-    'border-purple-500/50',
+    'bg-orange-900/20', 'text-orange-400', 'border-orange-500/50', // Bronze
+    'bg-slate-400/20', 'text-slate-300', 'border-slate-400/50', // Silver
+    'bg-amber-400/20', 'text-amber-300', 'border-amber-400/50', // Gold
+    'bg-slate-300/20', 'text-slate-200', 'border-slate-300/50', // Platinum
+    'bg-sky-400/20', 'text-sky-300', 'border-sky-400/50', // Diamond
+    'bg-rose-500/20', 'text-rose-400', 'border-rose-500/50', // Ruby
   ],
   theme: {
     extend: {
