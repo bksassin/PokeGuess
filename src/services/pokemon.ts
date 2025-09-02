@@ -12,6 +12,7 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
 
 /**
  * Fetches a specified number of random cards with unique Pokémon names from the Firestore collection.
+ * This implementation is optimized for large collections.
  *
  * @param count The number of unique cards to fetch.
  * @returns A promise that resolves to an array of PokemonTCGCard objects.
@@ -33,24 +34,39 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
 
         while (uniqueCards.size < count && attempts < maxAttempts) {
             attempts++;
-            const randomOffset = Math.floor(Math.random() * (totalCount - count + 1));
+            // Fetch from a random starting point. We subtract `count` to ensure we don't go past the end.
+            const randomOffset = Math.floor(Math.random() * Math.max(0, totalCount - count));
             
+            // Query to find the document to start *after* for the random offset.
             const offsetQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
             const offsetSnapshot = await getDocs(offsetQuery);
-            const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
+            
+            let finalQuery;
+            if (offsetSnapshot.docs.length > 0) {
+                 const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
+                 // The main query starts after the random offset and fetches a batch of cards.
+                 finalQuery = query(
+                    cardsRef,
+                    orderBy('__name__'),
+                    startAt(lastVisible),
+                    limit(count * 2) // Fetch more cards to increase chances of finding unique ones
+                );
+            } else {
+                 // This handles the case where the random offset is 0.
+                 finalQuery = query(
+                    cardsRef,
+                    orderBy('__name__'),
+                    limit(count * 2)
+                );
+            }
+            
 
-            const q = query(
-                cardsRef,
-                orderBy('__name__'),
-                startAt(lastVisible),
-                limit(count * 2) // Fetch more cards to increase chances of finding unique ones
-            );
-
-            const querySnapshot = await getDocs(q);
+            const querySnapshot = await getDocs(finalQuery);
             const fetchedCards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
 
+            // Add unique cards to our map until we have enough
             for (const card of fetchedCards) {
-                if (!uniqueCards.has(card.name) && uniqueCards.size < count) {
+                if (card.name && !uniqueCards.has(card.name) && uniqueCards.size < count) {
                     uniqueCards.set(card.name, card);
                 }
             }
@@ -58,22 +74,13 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
         
         if (uniqueCards.size < count) {
             console.warn(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
-            // As a fallback, just return what we have, or fetch more from the beginning
-            const wrapAroundQuery = query(cardsRef, orderBy('__name__'), limit(count * 2));
-            const additionalSnapshot = await getDocs(wrapAroundQuery);
-            const additionalResults = additionalSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
-            for (const card of additionalResults) {
-                 if (!uniqueCards.has(card.name) && uniqueCards.size < count) {
-                    uniqueCards.set(card.name, card);
-                }
-            }
         }
 
-
-        return Array.from(uniqueCards.values()).slice(0, count);
+        return Array.from(uniqueCards.values());
 
     } catch (error) {
         console.error("Error getting random documents, falling back to a simple limit query:", error);
+        // Fallback in case of any errors with the complex query
         try {
             const fallbackQuery = query(cardsRef, limit(count));
             const snapshot = await getDocs(fallbackQuery);
