@@ -160,10 +160,10 @@ function PlayPageHeader() {
                         </div>
                     </div>
                     <div>
-                        <h4 className="text-md font-semibold mb-2">Badges</h4>
+                        <h4 className="text-md font-semibold mb-2">Highest Badge</h4>
                         <div className="flex flex-wrap gap-2">
                         {userProfile.badges?.length > 0 ? userProfile.badges.map(badge => (
-                            <Badge key={badge.name} className={cn("border-transparent", badge.color)}>
+                            <Badge key={badge.name} variant="outline" className={cn("text-sm", badge.color)}>
                                 {badge.name}
                             </Badge>
                         )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
@@ -250,7 +250,7 @@ function PlayPageHeader() {
                                 <div>
                                     <p className="font-medium">{scoreUser.displayName}</p>
                                     <div className="flex flex-wrap gap-1 mt-1">
-                                        {scoreUser.badges?.map(badge => <Badge key={badge.name} className={cn("border-transparent", badge.color)}>{badge.name}</Badge>)}
+                                        {scoreUser.badges?.map(badge => <Badge key={badge.name} variant="outline" className={cn(badge.color)}>{badge.name}</Badge>)}
                                     </div>
                                 </div>
                             </div>

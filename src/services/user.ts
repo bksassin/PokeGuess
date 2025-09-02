@@ -10,11 +10,11 @@ export interface Badge {
 }
 
 export const BADGE_TIERS: Badge[] = [
-    { name: 'Pokémon Fan', rounds: 10, color: 'bg-green-500 text-white' },
-    { name: 'Trainer', rounds: 50, color: 'bg-blue-500 text-white' },
-    { name: 'Gym Leader', rounds: 100, color: 'bg-purple-600 text-white' },
-    { name: 'Elite Four Member', rounds: 250, color: 'bg-yellow-500 text-black' },
-    { name: 'Pokémon Master', rounds: 500, color: 'bg-red-600 text-white' },
+    { name: 'Bronze Trainer', rounds: 10, color: 'bg-yellow-600/20 text-yellow-600 border border-yellow-600/50' },
+    { name: 'Silver Trainer', rounds: 50, color: 'bg-slate-400/20 text-slate-400 border border-slate-400/50' },
+    { name: 'Gold Trainer', rounds: 100, color: 'bg-amber-400/20 text-amber-400 border border-amber-400/50' },
+    { name: 'Platinum Trainer', rounds: 250, color: 'bg-sky-400/20 text-sky-400 border border-sky-400/50' },
+    { name: 'Master Trainer', rounds: 500, color: 'bg-purple-500/20 text-purple-500 border border-purple-500/50' },
 ];
 
 export interface UserProfile {
@@ -35,15 +35,18 @@ export interface UserProfileWithBadges extends Omit<UserProfile, 'badges'> {
 }
 
 /**
- * Calculates which badges a user has earned based on rounds played.
+ * Calculates the highest badge a user has earned based on rounds played.
  * @param roundsPlayed The total number of rounds the user has played.
- * @returns An array of badge objects.
+ * @returns An array containing only the user's highest badge, or an empty array if none are earned.
  */
 const getBadgesForRounds = (roundsPlayed: number): Badge[] => {
-    return BADGE_TIERS
-        .filter(tier => roundsPlayed >= tier.rounds)
-        .map(tier => ({ name: tier.name, rounds: tier.rounds, color: tier.color }));
-}
+    const earnedTiers = BADGE_TIERS.filter(tier => roundsPlayed >= tier.rounds);
+    if (earnedTiers.length === 0) {
+        return [];
+    }
+    // Return an array with only the last (highest) earned badge
+    return [earnedTiers[earnedTiers.length - 1]];
+};
 
 /**
  * Creates a user document in Firestore if one doesn't already exist.
