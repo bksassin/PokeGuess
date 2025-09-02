@@ -10,11 +10,11 @@ export default {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   safelist: [
-    'text-[#cd7f32]', 'border-[#cd7f32]/50', 'bg-[#cd7f32]/10',
-    'text-[#c0c0c0]', 'border-[#c0c0c0]/50', 'bg-[#c0c0c0]/10',
-    'text-[#ffd700]', 'border-[#ffd700]/50', 'bg-[#ffd700]/10',
-    'text-[#e5e4e2]', 'border-[#e5e4e2]/50', 'bg-[#e5e4e2]/10',
-    'text-[#c3b1e1]', 'border-[#c3b1e1]/50', 'bg-[#c3b1e1]/10',
+    'bg-yellow-600/20', 'text-yellow-600', 'border-yellow-600/50',
+    'bg-slate-400/20', 'text-slate-400', 'border-slate-400/50',
+    'bg-amber-400/20', 'text-amber-400', 'border-amber-400/50',
+    'bg-sky-400/20', 'text-sky-400', 'border-sky-400/50',
+    'bg-purple-500/20', 'text-purple-500', 'border-purple-500/50',
   ],
   theme: {
     extend: {
