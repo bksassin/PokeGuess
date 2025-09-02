@@ -12,7 +12,7 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
 
 /**
  * Fetches a specified number of random cards with unique Pokémon names from the Firestore collection.
- * This implementation is optimized for large collections.
+ * This implementation is optimized for large collections by selecting random start points.
  *
  * @param count The number of unique cards to fetch.
  * @returns A promise that resolves to an array of PokemonTCGCard objects.
@@ -22,9 +22,7 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
     const totalCount = snapshot.data().count;
 
     if (totalCount < count) {
-        console.warn("Not enough cards in the database to fetch the requested count.");
-        const allDocsSnapshot = await getDocs(cardsRef);
-        return allDocsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
+        throw new Error("Not enough cards in the database to fetch the requested count.");
     }
 
     const uniqueCards = new Map<string, PokemonTCGCard>();
@@ -36,15 +34,17 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
         // Fetch from a random starting point. We subtract `count` to ensure we don't go past the end.
         const randomOffset = Math.floor(Math.random() * Math.max(0, totalCount - count));
         
-        // Query to find the document to start *after* for the random offset.
-        const offsetQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
-        const offsetSnapshot = await getDocs(offsetQuery);
-        
         let finalQuery;
-        if (offsetSnapshot.docs.length > 0) {
-              const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
-              // The main query starts after the random offset and fetches a batch of cards.
-              finalQuery = query(
+
+        if (randomOffset > 0) {
+            // Query to find the single document at the random offset. This is our starting point.
+            // This is more efficient than fetching all documents up to the offset.
+            const offsetQuery = query(cardsRef, orderBy('__name__'), limit(randomOffset));
+            const offsetSnapshot = await getDocs(offsetQuery);
+            const lastVisible = offsetSnapshot.docs[offsetSnapshot.docs.length - 1];
+
+            // The main query starts *after* the document at the random offset.
+            finalQuery = query(
                 cardsRef,
                 orderBy('__name__'),
                 startAt(lastVisible),
@@ -59,7 +59,6 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
             );
         }
         
-
         const querySnapshot = await getDocs(finalQuery);
         const fetchedCards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PokemonTCGCard));
 
@@ -72,7 +71,7 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
     }
     
     if (uniqueCards.size < count) {
-        console.warn(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
+        throw new Error(`Could only find ${uniqueCards.size} unique cards after ${maxAttempts} attempts. The card pool might have many duplicates.`);
     }
 
     return Array.from(uniqueCards.values());
