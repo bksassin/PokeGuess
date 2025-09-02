@@ -29,110 +29,134 @@ interface UseAudioReturn {
   isMuted: boolean;
 }
 
+// Store a single instance of the audio hook's state globally to prevent multiple audio contexts.
+let globalAudioState: {
+  audioElements: AudioMap;
+  isMuted: boolean;
+  playlist: string[];
+  currentTrackIndex: number;
+  isPlayingBg: boolean;
+} | null = null;
+
+
 const useAudio = (): UseAudioReturn => {
-  const audioElements = useRef<AudioMap>({});
-  const [isMuted, setIsMuted] = useState(false);
-  const [volume] = useState(0.5); // Start with a lower volume for background music
-  
-  const playlist = useRef<string[]>([]);
-  const currentTrackIndex = useRef(0);
-  const isPlayingBg = useRef(false);
-
-  // Function to play the next track in the current playlist
-  const playNextTrack = useCallback(() => {
-      if (!isPlayingBg.current || playlist.current.length === 0) return;
-      
-      currentTrackIndex.current = (currentTrackIndex.current + 1) % playlist.current.length;
-      const nextTrackKey = playlist.current[currentTrackIndex.current];
-      const nextAudio = audioElements.current[nextTrackKey];
-
-      if (nextAudio) {
-          nextAudio.volume = volume;
-          nextAudio.muted = isMuted;
-          nextAudio.play().catch(error => console.error(`Error playing sound ${nextTrackKey}:`, error));
-      }
-  }, [isMuted, volume]);
-
-  // Setup audio elements and event listeners
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
+  // Initialize global state only once
+  if (!globalAudioState && typeof window !== 'undefined') {
     const elements: AudioMap = {};
     Object.keys(SOUND_URLS).forEach(key => {
-      elements[key] = new Audio(SOUND_URLS[key as keyof typeof SOUND_URLS]);
-      elements[key].preload = 'auto';
-      elements[key].addEventListener('ended', playNextTrack);
+        elements[key] = new Audio(SOUND_URLS[key as keyof typeof SOUND_URLS]);
+        elements[key].preload = 'auto';
     });
 
-    audioElements.current = elements;
+    globalAudioState = {
+      audioElements: elements,
+      isMuted: false,
+      playlist: [],
+      currentTrackIndex: 0,
+      isPlayingBg: false,
+    };
+  }
+
+  const audioState = useRef(globalAudioState);
+  const [, forceRender] = useState({});
+
+  const playNextTrack = useCallback(() => {
+    if (!audioState.current || !audioState.current.isPlayingBg || audioState.current.playlist.length === 0) return;
+
+    audioState.current.currentTrackIndex = (audioState.current.currentTrackIndex + 1) % audioState.current.playlist.length;
+    const nextTrackKey = audioState.current.playlist[audioState.current.currentTrackIndex];
+    const nextAudio = audioState.current.audioElements[nextTrackKey];
+
+    if (nextAudio) {
+      nextAudio.volume = 0.5; // BG music volume
+      nextAudio.muted = audioState.current.isMuted;
+      nextAudio.play().catch(error => console.error(`Error playing sound ${nextTrackKey}:`, error));
+    }
+  }, []);
+  
+  // Setup event listeners only once
+  useEffect(() => {
+    if (!audioState.current) return;
+    const elements = Object.values(audioState.current.audioElements);
+    
+    elements.forEach(audio => {
+      audio.addEventListener('ended', playNextTrack);
+    });
 
     return () => {
-      Object.values(elements).forEach(audio => {
-        audio.pause();
+      elements.forEach(audio => {
         audio.removeEventListener('ended', playNextTrack);
-        audio.src = '';
       });
     };
   }, [playNextTrack]);
 
-  // Effect to handle muting/unmuting of all tracks
-  useEffect(() => {
-    Object.values(audioElements.current).forEach(audio => {
-      audio.muted = isMuted;
-    });
-  }, [isMuted]);
-
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prevMuted => !prevMuted);
+    if (!audioState.current) return;
+    const newMutedState = !audioState.current.isMuted;
+    audioState.current.isMuted = newMutedState;
+    Object.values(audioState.current.audioElements).forEach(audio => {
+      audio.muted = newMutedState;
+    });
+    forceRender({}); // Re-render component to reflect mute state change
   }, []);
-  
+
   const play = useCallback((key: string) => {
-    const audio = audioElements.current[key];
+    if (!audioState.current) return;
+    const audio = audioState.current.audioElements[key];
     if (audio) {
       audio.volume = 1; // SFX at full volume
-      audio.muted = isMuted;
+      audio.muted = audioState.current.isMuted;
       audio.currentTime = 0;
       audio.play().catch(error => console.error(`Error playing sound ${key}:`, error));
     }
-  }, [isMuted]);
-
-  const playBackgroundMusic = useCallback((tracks: string[] = DEFAULT_GAME_TRACKS) => {
-    if (isPlayingBg.current || !Object.keys(audioElements.current).length || tracks.length === 0) return;
-    
-    // Stop any currently playing music
-    Object.values(audioElements.current).forEach(audio => audio.pause());
-
-    isPlayingBg.current = true;
-    playlist.current = tracks;
-    currentTrackIndex.current = 0;
-
-    const initialTrackKey = playlist.current[0];
-    const audio = audioElements.current[initialTrackKey];
-
-    if (audio) {
-      audio.volume = volume;
-      audio.muted = isMuted;
-      audio.currentTime = 0;
-      audio.play().catch(error => console.error(`Error playing sound ${initialTrackKey}:`, error));
-    }
-  }, [isMuted, volume]);
-
+  }, []);
+  
   const stopBackgroundMusic = useCallback(() => {
-    isPlayingBg.current = false;
-    playlist.current = [];
-    Object.values(audioElements.current).forEach(audio => {
-        if (!audio.src.includes('correct') && !audio.src.includes('incorrect') && !audio.src.includes('restart')) {
-             audio.pause();
-             audio.currentTime = 0;
-        }
-    });
+    if (!audioState.current || !audioState.current.isPlayingBg) return;
+
+    audioState.current.isPlayingBg = false;
+    const currentTrackKey = audioState.current.playlist[audioState.current.currentTrackIndex];
+    const audio = audioState.current.audioElements[currentTrackKey];
+    
+    if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+    }
+    audioState.current.playlist = [];
   }, []);
 
+  const playBackgroundMusic = useCallback((tracks: string[] = DEFAULT_GAME_TRACKS) => {
+    if (!audioState.current || tracks.length === 0) return;
 
-  return { play, playBackgroundMusic, stopBackgroundMusic, toggleMute, isMuted };
+    // If music is already playing, stop it before starting a new playlist
+    if (audioState.current.isPlayingBg) {
+        stopBackgroundMusic();
+    }
+
+    audioState.current.isPlayingBg = true;
+    audioState.current.playlist = tracks;
+    audioState.current.currentTrackIndex = 0;
+    
+    const initialTrackKey = tracks[0];
+    const audio = audioState.current.audioElements[initialTrackKey];
+
+    if (audio) {
+        audio.volume = 0.5; // BG music volume
+        audio.muted = audioState.current.isMuted;
+        audio.currentTime = 0;
+        audio.play().catch(error => console.error(`Error playing sound ${initialTrackKey}:`, error));
+    }
+  }, [stopBackgroundMusic]);
+
+
+  return { 
+    play, 
+    playBackgroundMusic, 
+    stopBackgroundMusic, 
+    toggleMute, 
+    isMuted: audioState.current?.isMuted ?? false 
+  };
 };
 
 export default useAudio;

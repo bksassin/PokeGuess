@@ -17,7 +17,7 @@ import {
 import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import useAudio from '@/hooks/use-audio';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
 
@@ -29,10 +29,14 @@ export default function LandingPage() {
   const { playBackgroundMusic, stopBackgroundMusic } = useAudio();
   const [isSyncing, setIsSyncing] = useState(false);
   const { toast } = useToast();
+  const musicStarted = useRef(false);
 
   useEffect(() => {
     const handleFirstInteraction = () => {
-      playBackgroundMusic(LANDING_TRACKS);
+      if (!musicStarted.current) {
+        playBackgroundMusic(LANDING_TRACKS);
+        musicStarted.current = true;
+      }
       // Remove the event listener after the first interaction
       window.removeEventListener('click', handleFirstInteraction);
       window.removeEventListener('keydown', handleFirstInteraction);
@@ -97,7 +101,7 @@ export default function LandingPage() {
               alt="Who's That Pokémon? title"
               width={400}
               height={150}
-              className="object-contain landscape:w-64"
+              className="object-contain landscape:w-64 rounded"
               data-ai-hint="pokemon logo"
             />
           </div>
