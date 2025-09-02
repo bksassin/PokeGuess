@@ -65,7 +65,7 @@ function PlayPageHeader() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
-  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isSendingReset, setIsSendingReset = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -163,9 +163,12 @@ function PlayPageHeader() {
                         <h4 className="text-md font-semibold mb-2">Highest Badge</h4>
                         <div className="flex flex-wrap gap-2">
                         {userProfile.badges?.length > 0 ? userProfile.badges.map(badge => (
-                            <Badge key={badge.name} variant="outline" className={cn("text-sm", badge.color)}>
-                                {badge.name}
-                            </Badge>
+                            <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                    {badge.name}
+                                </Badge>
+                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                            </div>
                         )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
                         </div>
                     </div>
@@ -250,7 +253,12 @@ function PlayPageHeader() {
                                 <div>
                                     <p className="font-medium">{scoreUser.displayName}</p>
                                     <div className="flex flex-wrap gap-1 mt-1">
-                                        {scoreUser.badges?.map(badge => <Badge key={badge.name} variant="outline" className={cn(badge.color)}>{badge.name}</Badge>)}
+                                        {scoreUser.badges?.map(badge => (
+                                            <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                                <Badge variant="outline" className={cn(badge.color)}>{badge.name}</Badge>
+                                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
                             </div>
@@ -408,7 +416,7 @@ export default function PlayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [showHowToPlay, setShowHowToPlay = useState(false);
   const { user, loading: authLoading } = useAuth();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -555,3 +563,5 @@ export default function PlayPage() {
     </div>
   );
 }
+
+    
