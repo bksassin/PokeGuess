@@ -52,7 +52,7 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
       {...props}
     >
       <line x1="2" y1="12" x2="22" y2="12"></line>
-      <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z"></path>
+      <path d="M12 2a10 10 0 0 0-10-10h20a10 10 0 0 0-10-10z"></path>
       <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z"></path>
       <circle cx="12" cy="12" r="3" fill="white"></circle>
     </svg>
@@ -155,7 +155,7 @@ function PlayPageHeader() {
                         <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
                         </div>
                         <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Cards Guessed</p>
+                        <p className="text-sm text-muted-foreground">Highest Card Count</p>
                         <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
                         </div>
                     </div>
@@ -234,7 +234,7 @@ function PlayPageHeader() {
                     <TableHead className="w-[50px]">Rank</TableHead>
                     <TableHead>Trainer</TableHead>
                     <TableHead className="text-right">Score</TableHead>
-                    <TableHead className="text-right hidden sm:table-cell">Rounds</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Cards Guessed</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

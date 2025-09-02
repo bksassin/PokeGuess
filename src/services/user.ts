@@ -10,11 +10,11 @@ export interface Badge {
 }
 
 export const BADGE_TIERS: Badge[] = [
-    { name: 'Bronze Trainer', rounds: 10, color: 'bg-yellow-600/20 text-yellow-600 border border-yellow-600/50' },
-    { name: 'Silver Trainer', rounds: 50, color: 'bg-slate-400/20 text-slate-400 border border-slate-400/50' },
-    { name: 'Gold Trainer', rounds: 100, color: 'bg-amber-400/20 text-amber-400 border border-amber-400/50' },
-    { name: 'Platinum Trainer', rounds: 250, color: 'bg-sky-400/20 text-sky-400 border border-sky-400/50' },
-    { name: 'Master Trainer', rounds: 500, color: 'bg-purple-500/20 text-purple-500 border border-purple-500/50' },
+    { name: 'Pokémon Fan', rounds: 10, color: 'bg-yellow-600/20 text-yellow-600 border border-yellow-600/50' },
+    { name: 'Trainer', rounds: 50, color: 'bg-slate-400/20 text-slate-400 border border-slate-400/50' },
+    { name: 'Gym Leader', rounds: 100, color: 'bg-amber-400/20 text-amber-400 border border-amber-400/50' },
+    { name: 'Elite Four Member', rounds: 250, color: 'bg-sky-400/20 text-sky-400 border border-sky-400/50' },
+    { name: 'Pokémon Master', rounds: 500, color: 'bg-purple-500/20 text-purple-500 border border-purple-500/50' },
 ];
 
 export interface UserProfile {
@@ -118,17 +118,16 @@ export const updateUserScore = async (uid: string, newScore: number, rounds: num
         if (userSnap.exists()) {
             const currentProfile = userSnap.data() as UserProfile;
             const currentHighScore = currentProfile.highScore || 0;
-            // Note: rounds in the game context is 'cards played in a session', so we just add 1 for the game session.
-            const totalRoundsPlayed = (currentProfile.roundsPlayed || 0) + rounds;
+            const currentBestRounds = currentProfile.roundsPlayed || 0;
             
-            const newBadges = getBadgesForRounds(totalRoundsPlayed);
+            const newBestRounds = Math.max(currentBestRounds, rounds);
+            const newBadges = getBadgesForRounds(newBestRounds);
 
             const updateData: { 
-                roundsPlayed: number;
+                roundsPlayed?: number;
                 highScore?: number;
-                badges: Badge[]; // Store the full badge object
+                badges: Badge[];
             } = {
-                roundsPlayed: totalRoundsPlayed,
                 badges: newBadges,
             };
 
@@ -136,7 +135,15 @@ export const updateUserScore = async (uid: string, newScore: number, rounds: num
                 updateData.highScore = newScore;
             }
 
-            await updateDoc(userRef, updateData as any);
+            if (newBestRounds > currentBestRounds) {
+                updateData.roundsPlayed = newBestRounds;
+            }
+
+
+            // Only update if there's something to change
+            if (updateData.highScore || updateData.roundsPlayed) {
+                 await updateDoc(userRef, updateData);
+            }
         }
     } catch (error) {
         console.error('Error updating user score:', error);
@@ -166,5 +173,3 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
-
-    
