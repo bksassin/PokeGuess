@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud, HelpCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
@@ -273,6 +273,50 @@ function PlayPageHeader() {
       </>
     );
   };
+  
+    const renderHowToPlayContent = () => (
+      <>
+        <DialogHeader>
+          <DialogTitle>How to Play</DialogTitle>
+          <DialogDescription>
+            Become the ultimate Pokémon Master by testing your knowledge!
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-4 text-left text-sm">
+          <ul className="list-inside list-disc space-y-2">
+            <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
+            <li><strong>Scoring:</strong>
+              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                  <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                  <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
+                  <li>Guess incorrectly twice and you lose one of your three lives!</li>
+              </ul>
+            </li>
+              <li><strong>Stuck? Use power-ups!</strong>
+              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+              </ul>
+            </li>
+            <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
+                  <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                    <li><strong>Pokémon Fan:</strong> 10 Cards</li>
+                    <li><strong>Trainer:</strong> 50 Cards</li>
+                    <li><strong>Gym Leader:</strong> 100 Cards</li>
+                    <li><strong>Elite Four Member:</strong> 250 Cards</li>
+                    <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                </ul>
+            </li>
+            <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
+          </ul>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Got it!</Button>
+          </DialogClose>
+        </DialogFooter>
+      </>
+  );
 
 
   return (
@@ -297,6 +341,10 @@ function PlayPageHeader() {
                         <Trophy className="mr-2 h-4 w-4" />
                         <span>Highscores</span>
                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
+                        <HelpCircle className="mr-2 h-4 w-4" />
+                        <span>How to Play</span>
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
                         <Info className="mr-2 h-4 w-4" />
                         <span>About</span>
@@ -320,6 +368,7 @@ function PlayPageHeader() {
              <DialogContent>
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
+                {openDialog === 'how-to-play' && renderHowToPlayContent()}
                 {openDialog === 'about' && (
                     <>
                         <DialogHeader>
@@ -352,6 +401,7 @@ export default function PlayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -375,6 +425,12 @@ export default function PlayPage() {
 
   useEffect(() => {
     checkDb();
+    // Show the "How to Play" modal only on the first visit.
+    const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
+    if (!hasSeenIntro) {
+      setShowHowToPlay(true);
+      sessionStorage.setItem('hasSeenIntro', 'true');
+    }
   }, []);
 
   const handleSync = async () => {
@@ -436,6 +492,49 @@ export default function PlayPage() {
   return (
     <div className="relative h-screen overflow-auto bg-gray-900">
       <PlayPageHeader />
+      <Dialog open={showHowToPlay} onOpenChange={setShowHowToPlay}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>How to Play</DialogTitle>
+                <DialogDescription>
+                    Become the ultimate Pokémon Master by testing your knowledge!
+                </DialogDescription>
+            </DialogHeader>
+            <div className="py-4 text-left text-sm">
+                <ul className="list-inside list-disc space-y-2">
+                    <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
+                    <li><strong>Scoring:</strong>
+                        <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                            <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                            <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
+                            <li>Guess incorrectly twice and you lose one of your three lives!</li>
+                        </ul>
+                    </li>
+                    <li><strong>Stuck? Use power-ups!</strong>
+                        <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                            <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+                        </ul>
+                    </li>
+                    <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
+                        <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                            <li><strong>Pokémon Fan:</strong> 10 Cards</li>
+                            <li><strong>Trainer:</strong> 50 Cards</li>
+                            <li><strong>Gym Leader:</strong> 100 Cards</li>
+                            <li><strong>Elite Four Member:</strong> 250 Cards</li>
+                            <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                        </ul>
+                    </li>
+                    <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
+                </ul>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button onClick={() => setShowHowToPlay(false)}>Got it!</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <main className="h-[calc(100vh-3rem)]">
         {renderContent()}
       </main>

@@ -9,15 +9,15 @@ const SOUND_URLS = {
     incorrect: '/sounds/no_sound.mp3',
     restart: '/sounds/playagain.mp3',
     background1: '/sounds/background1.mp3',
-    background2: '/sounds/background2.mp3',
+   /* background2: '/sounds/background2.mp3',
     background3: '/sounds/background3.mp3',
     background4: '/sounds/background4.mp3',
-    background5: '/sounds/background5.mp3',
+    background5: '/sounds/background5.mp3', */
     landing1: '/sounds/landing1.mp3',
 };
 
 // Default playlist for the main game screen.
-const DEFAULT_GAME_TRACKS = ['background1', 'background2', 'background3', 'background4', 'background5'];
+const DEFAULT_GAME_TRACKS = ['background1'];
 
 // Type definitions for clarity and type safety.
 type AudioKeys = keyof typeof SOUND_URLS;
