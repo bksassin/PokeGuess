@@ -10,11 +10,11 @@ export interface Badge {
 }
 
 export const BADGE_TIERS: Badge[] = [
-    { name: 'Pokémon Fan', rounds: 10, color: 'bg-yellow-600/20 text-yellow-600 border border-yellow-600/50' },
-    { name: 'Trainer', rounds: 50, color: 'bg-slate-400/20 text-slate-400 border border-slate-400/50' },
-    { name: 'Gym Leader', rounds: 100, color: 'bg-amber-400/20 text-amber-400 border border-amber-400/50' },
-    { name: 'Elite Four Member', rounds: 250, color: 'bg-sky-400/20 text-sky-400 border border-sky-400/50' },
-    { name: 'Pokémon Master', rounds: 500, color: 'bg-purple-500/20 text-purple-500 border border-purple-500/50' },
+    { name: 'Bronze Medal', rounds: 10, color: 'text-[#cd7f32] border-[#cd7f32]/50 bg-[#cd7f32]/10' },
+    { name: 'Silver Medal', rounds: 50, color: 'text-[#c0c0c0] border-[#c0c0c0]/50 bg-[#c0c0c0]/10' },
+    { name: 'Gold Medal', rounds: 100, color: 'text-[#ffd700] border-[#ffd700]/50 bg-[#ffd700]/10' },
+    { name: 'Platinum Medal', rounds: 250, color: 'text-[#e5e4e2] border-[#e5e4e2]/50 bg-[#e5e4e2]/10' },
+    { name: 'Master Medal', rounds: 500, color: 'text-[#c3b1e1] border-[#c3b1e1]/50 bg-[#c3b1e1]/10' },
 ];
 
 export interface UserProfile {

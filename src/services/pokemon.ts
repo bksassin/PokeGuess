@@ -3,12 +3,10 @@
 
 import { db } from '@/lib/firebase';
 import type { PokemonTCGCard } from '@/app/actions';
-import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, writeBatch, doc,getCountFromServer } from 'firebase/firestore';
+import { CollectionReference, collection, getDocs, limit, orderBy, startAt, query, writeBatch, doc, getCountFromServer } from 'firebase/firestore';
 import fetch from 'node-fetch';
 
 const POKEMON_COLLECTION = 'cards';
-const POKEMON_TCG_API_KEY = '1a448a51-2888-4346-80eb-34cdc740a044';
-const POKEMON_TCG_API_URL = 'https://api.pokemontcg.io/v2/cards';
 
 const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<PokemonTCGCard>;
 
@@ -91,58 +89,89 @@ export async function getRandomCardsFromFirestore(count: number): Promise<Pokemo
     }
 }
 
+interface GitHubFile {
+    name: string;
+    path: string;
+    sha: string;
+    size: number;
+    url: string;
+    html_url: string;
+    git_url: string;
+    download_url: string | null;
+    type: 'file' | 'dir';
+}
 
 /**
- * Fetches card data from the Pokémon TCG API and syncs it to Firestore.
- * This function fetches up to 250 cards and writes them to the 'cards' collection.
+ * Fetches card data from the pokemon-tcg-data GitHub repository and syncs it to Firestore.
+ * This function fetches all JSON files from the repository's /cards/en directory.
  * It uses batched writes for efficiency.
  *
  * @returns A promise that resolves to the number of cards synced.
  */
 export async function syncCardsToFirestore(): Promise<number> {
-    const BATCH_SIZE = 250; // Firestore write batch limit, matches API page size
-    const headers = { 'X-Api-Key': POKEMON_TCG_API_KEY };
-    const q = 'supertype:pokemon'; // We only want actual Pokémon cards
+    const GITHUB_API_URL = 'https://api.github.com/repos/PokemonTCG/pokemon-tcg-data/contents/cards/en';
+    const BATCH_SIZE = 400; // Firestore write batch limit is 500
 
-    console.log(`Starting fetch from Pokémon TCG API for ${BATCH_SIZE} cards...`);
-
-    const response = await fetch(`${POKEMON_TCG_API_URL}?q=${q}&pageSize=${BATCH_SIZE}&page=1`, { headers });
-    
-    if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`API request failed with status ${response.status}: ${errorText}`);
-        throw new Error(`API request failed with status ${response.status}`);
+    console.log('Fetching card set list from GitHub...');
+    const repoResponse = await fetch(GITHUB_API_URL);
+    if (!repoResponse.ok) {
+        throw new Error(`Failed to fetch repository contents: ${repoResponse.statusText}`);
     }
+    const files = (await repoResponse.json()) as GitHubFile[];
 
-    const data = await response.json() as any;
-    const cardsToSync = data.data;
+    const jsonFiles = files.filter(file => file.name.endsWith('.json') && file.download_url);
+    console.log(`Found ${jsonFiles.length} card set files. Starting download and processing...`);
 
-    if (!cardsToSync || cardsToSync.length === 0) {
-        console.log("No cards returned from API.");
-        return 0;
-    }
-    
-    console.log(`Fetched ${cardsToSync.length} cards from API. Starting Firestore sync.`);
+    let totalCardsSynced = 0;
+    let batch = writeBatch(db);
+    let currentBatchSize = 0;
 
-    const batch = writeBatch(db);
-    cardsToSync.forEach((card: any) => {
-        // Ensure the card has an ID and basic data before adding
-        if (card.id && card.name && card.images?.small && card.types) {
-            const cardRef = doc(db, POKEMON_COLLECTION, card.id);
-            const cardData = {
-                name: card.name,
-                types: card.types,
-                supertype: card.supertype,
-                images: {
-                    small: card.images.small,
-                },
-            };
-            batch.set(cardRef, cardData);
+    for (const file of jsonFiles) {
+        try {
+            console.log(`- Processing ${file.name}...`);
+            const setDataResponse = await fetch(file.download_url!);
+            if (!setDataResponse.ok) {
+                console.warn(`  Could not fetch ${file.name}. Skipping.`);
+                continue;
+            }
+            const setCards = (await setDataResponse.json()) as any[];
+
+            const pokemonCards = setCards.filter(card => card.supertype === 'Pokémon');
+
+            for (const card of pokemonCards) {
+                if (card.id && card.name && card.images?.small && card.types) {
+                    const cardRef = doc(db, POKEMON_COLLECTION, card.id);
+                    const cardData = {
+                        name: card.name,
+                        types: card.types,
+                        supertype: card.supertype,
+                        images: {
+                            small: card.images.small,
+                        },
+                    };
+                    batch.set(cardRef, cardData);
+                    currentBatchSize++;
+                    totalCardsSynced++;
+
+                    if (currentBatchSize === BATCH_SIZE) {
+                        console.log(`  Committing batch of ${currentBatchSize} cards...`);
+                        await batch.commit();
+                        batch = writeBatch(db); // Start a new batch
+                        currentBatchSize = 0;
+                    }
+                }
+            }
+        } catch (error) {
+            console.error(`  Error processing file ${file.name}:`, error);
         }
-    });
+    }
 
-    await batch.commit();
-    console.log(`Committed batch of ${cardsToSync.length} cards.`);
+    // Commit any remaining cards in the last batch
+    if (currentBatchSize > 0) {
+        console.log(`Committing final batch of ${currentBatchSize} cards...`);
+        await batch.commit();
+    }
     
-    return cardsToSync.length;
+    console.log(`Finished sync. Total cards synced: ${totalCardsSynced}`);
+    return totalCardsSynced;
 }

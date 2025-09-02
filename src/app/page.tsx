@@ -59,7 +59,7 @@ export default function LandingPage() {
     setIsSyncing(true);
     toast({
       title: 'Starting Database Sync',
-      description: 'Fetching cards from the Pokémon TCG API. This might take a minute...',
+      description: 'Fetching all card sets from the Pokémon TCG database. This might take a minute...',
     });
 
     try {
@@ -158,11 +158,11 @@ export default function LandingPage() {
                         </li>
                         <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
                              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                                <li><strong>Pokémon Fan:</strong> 10 Cards</li>
-                                <li><strong>Trainer:</strong> 50 Cards</li>
-                                <li><strong>Gym Leader:</strong> 100 Cards</li>
-                                <li><strong>Elite Four Member:</strong> 250 Cards</li>
-                                <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                                <li><strong>Bronze Medal:</strong> 10 Cards</li>
+                                <li><strong>Silver Medal:</strong> 50 Cards</li>
+                                <li><strong>Gold Medal:</strong> 100 Cards</li>
+                                <li><strong>Platinum Medal:</strong> 250 Cards</li>
+                                <li><strong>Master Medal:</strong> 500 Cards</li>
                             </ul>
                         </li>
                         <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
@@ -220,11 +220,11 @@ export default function LandingPage() {
                         </li>
                         <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
                              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                                <li><strong>Pokémon Fan:</strong> 10 Cards</li>
-                                <li><strong>Trainer:</strong> 50 Cards</li>
-                                <li><strong>Gym Leader:</strong> 100 Cards</li>
-                                <li><strong>Elite Four Member:</strong> 250 Cards</li>
-                                <li><strong>Pokémon Master:</strong> 500 Cards</li>
+                                <li><strong>Bronze Medal:</strong> 10 Cards</li>
+                                <li><strong>Silver Medal:</strong> 50 Cards</li>
+                                <li><strong>Gold Medal:</strong> 100 Cards</li>
+                                <li><strong>Platinum Medal:</strong> 250 Cards</li>
+                                <li><strong>Master Medal:</strong> 500 Cards</li>
                             </ul>
                         </li>
                         <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
@@ -246,7 +246,7 @@ export default function LandingPage() {
               </div>
             )}
           </div>
-          <div className="mt-6 border-t border-slate-400/50 pt-4 hidden">
+          <div className="mt-6 border-t border-slate-400/50 pt-4">
               <Button onClick={handleSync} disabled={isSyncing} variant="outline" size="sm">
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
