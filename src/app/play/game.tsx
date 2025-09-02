@@ -85,6 +85,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
+  const [scoreChange, setScoreChange] = useState<{ value: number; key: number } | null>(null);
   const [lives, setLives] = useState(3);
   const [attempts, setAttempts] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
@@ -95,6 +96,18 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
+
+  const updateScore = (points: number) => {
+    setScore(s => s + points);
+    setScoreChange({ value: points, key: Date.now() });
+  };
+
+  useEffect(() => {
+    if (scoreChange) {
+      const timer = setTimeout(() => setScoreChange(null), 1500); // Animation duration
+      return () => clearTimeout(timer);
+    }
+  }, [scoreChange]);
 
   const getMessage = () => {
     if (!question) return "";
@@ -161,9 +174,9 @@ export default function PokemonGame({ user }: PokemonGameProps) {
       play('correct');
       setSelectedAnswer(answer);
       if (attempts === 0) {
-        setScore(s => s + 50); // First try
+        updateScore(50); // First try
       } else if (attempts === 1) {
-        setScore(s => s + 25); // Second try
+        updateScore(25); // Second try
       }
     } else {
       play('incorrect');
@@ -180,13 +193,13 @@ export default function PokemonGame({ user }: PokemonGameProps) {
 
   const handleHintClick = () => {
     if (isAnswered || showHint || score < 20 || isGameOver) return;
-    setScore(s => s - 20);
+    updateScore(-20);
     setShowHint(true);
   }
 
   const handleSkipClick = () => {
     if (score < 100 || isGameOver) return;
-    setScore(s => s - 100);
+    updateScore(-100);
     showNextQuestion();
   };
   
@@ -256,8 +269,19 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                         <div className="w-3 h-3 bg-green-500 rounded-full border border-black/50"></div>
                     </div>
                 </div>
-                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
+                 <div className="relative bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
                     Score: {score}
+                    {scoreChange && (
+                        <span
+                        key={scoreChange.key}
+                        className={cn(
+                            'absolute right-0 -top-6 text-lg font-bold animate-score-float',
+                            scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
+                        )}
+                        >
+                        {scoreChange.value > 0 ? `+${scoreChange.value}` : scoreChange.value}
+                        </span>
+                    )}
                 </div>
             </div>
 
