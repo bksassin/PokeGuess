@@ -65,7 +65,7 @@ function PlayPageHeader() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
-  const [isSendingReset, setIsSendingReset = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -416,7 +416,7 @@ export default function PlayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [showHowToPlay, setShowHowToPlay = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -563,5 +563,3 @@ export default function PlayPage() {
     </div>
   );
 }
-
-    
