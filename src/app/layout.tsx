@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { AudioProvider } from '@/hooks/use-audio';
 
 export const metadata: Metadata = {
   title: 'PokeGuess',
@@ -20,8 +21,10 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-sans antialiased">
-        {children}
-        <Toaster />
+        <AudioProvider>
+          {children}
+          <Toaster />
+        </AudioProvider>
       </body>
     </html>
   );

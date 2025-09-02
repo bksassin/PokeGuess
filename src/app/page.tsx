@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import useAudio from '@/hooks/use-audio';
+import { useAudio } from '@/hooks/use-audio';
 import { useEffect, useState, useRef } from 'react';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
@@ -32,21 +32,22 @@ export default function LandingPage() {
   const musicStarted = useRef(false);
 
   useEffect(() => {
+    // This effect now correctly handles starting and stopping music for the landing page.
     const handleFirstInteraction = () => {
       if (!musicStarted.current) {
         playBackgroundMusic(LANDING_TRACKS);
         musicStarted.current = true;
       }
-      // Remove the event listener after the first interaction
+      // Remove the event listener after the first interaction to avoid re-triggering.
       window.removeEventListener('click', handleFirstInteraction);
       window.removeEventListener('keydown', handleFirstInteraction);
     };
     
-    // Add event listeners for the first user interaction
+    // Add event listeners for the first user interaction to comply with browser audio policies.
     window.addEventListener('click', handleFirstInteraction);
     window.addEventListener('keydown', handleFirstInteraction);
 
-    // Cleanup function to stop music when the component unmounts
+    // Cleanup function to stop music when the component unmounts (i.e., user navigates away)
     return () => {
       stopBackgroundMusic();
       window.removeEventListener('click', handleFirstInteraction);

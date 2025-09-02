@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
-import useAudio from '@/hooks/use-audio';
+import { useAudio } from '@/hooks/use-audio';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -162,6 +162,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
         }
         stopBackgroundMusic();
     }
+  // Correctly depend on isGameOver to stop music.
   }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic]);
 
 
