@@ -101,19 +101,12 @@
 }
 
 @layer utilities {
-  @keyframes shimmer {
-    0%, 100% {
-      background-position: -100% 0;
-    }
-    50% {
-      background-position: 100% 0;
-    }
-  }
   .animate-shimmer {
-    background-image: linear-gradient(to right,
-      hsl(var(--primary)) 20%,
-      hsl(var(--primary-foreground)) 50%,
-      hsl(var(--primary)) 80%
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--primary) / 0.6),
+      hsl(var(--primary) / 0.9),
+      hsl(var(--primary) / 0.6)
     );
     background-size: 200% auto;
     color: transparent;

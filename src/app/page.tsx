@@ -21,6 +21,8 @@ import { useEffect, useState, useRef } from 'react';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
 import { BADGE_TIERS } from '@/services/user';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 
 const LANDING_TRACKS = ['landing1'];
@@ -157,14 +159,18 @@ export default function LandingPage() {
                             <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
-                            <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                        <li>
+                            <strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
+                            <div className="mt-2 flex flex-col gap-2">
                                 {BADGE_TIERS.map(badge => (
-                                <li key={badge.name}>
-                                    <strong className="animate-shimmer">{badge.name}:</strong> {badge.rounds} Cards
-                                </li>
+                                    <div key={badge.name} className="flex items-center gap-2">
+                                        <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
+                                            {badge.name}
+                                        </Badge>
+                                        <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
+                                    </div>
                                 ))}
-                            </ul>
+                            </div>
                         </li>
                         <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
                       </ul>
@@ -219,14 +225,18 @@ export default function LandingPage() {
                             <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                           </ul>
                         </li>
-                        <li><strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
-                            <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
+                        <li>
+                            <strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
+                            <div className="mt-2 flex flex-col gap-2">
                                 {BADGE_TIERS.map(badge => (
-                                <li key={badge.name}>
-                                    <strong className="animate-shimmer">{badge.name}:</strong> {badge.rounds} Cards
-                                </li>
+                                    <div key={badge.name} className="flex items-center gap-2">
+                                        <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
+                                            {badge.name}
+                                        </Badge>
+                                        <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
+                                    </div>
                                 ))}
-                            </ul>
+                            </div>
                         </li>
                         <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
                       </ul>
