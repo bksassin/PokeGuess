@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { useAudio } from '@/hooks/use-audio';
+import { useAudio } from '@/hooks/use-audio.tsx';
 import { useEffect, useState, useRef } from 'react';
 import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
@@ -164,9 +164,12 @@ export default function LandingPage() {
                             <div className="mt-2 flex flex-col gap-2">
                                 {BADGE_TIERS.map(badge => (
                                     <div key={badge.name} className="flex items-center gap-2">
-                                        <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
-                                            {badge.name}
-                                        </Badge>
+                                        <div className="relative overflow-hidden rounded-full">
+                                            <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                                {badge.name}
+                                            </Badge>
+                                            <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                        </div>
                                         <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
                                     </div>
                                 ))}
@@ -230,9 +233,12 @@ export default function LandingPage() {
                             <div className="mt-2 flex flex-col gap-2">
                                 {BADGE_TIERS.map(badge => (
                                     <div key={badge.name} className="flex items-center gap-2">
-                                        <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
-                                            {badge.name}
-                                        </Badge>
+                                        <div className="relative overflow-hidden rounded-full">
+                                            <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                                {badge.name}
+                                            </Badge>
+                                             <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                        </div>
                                         <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
                                     </div>
                                 ))}

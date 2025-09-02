@@ -117,11 +117,16 @@ export default {
             transform: 'translateY(-20px)',
           },
         },
+        'background-shimmer': {
+          'from': { backgroundPosition: '0 0' },
+          'to': { backgroundPosition: '-200% 0' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
         'score-float': 'score-float 1.5s ease-out forwards',
+        'background-shimmer': 'background-shimmer 2s linear infinite',
       },
     },
   },

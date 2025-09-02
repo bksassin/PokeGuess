@@ -303,9 +303,12 @@ function PlayPageHeader() {
                 <div className="mt-2 flex flex-col gap-2">
                     {BADGE_TIERS.map(badge => (
                         <div key={badge.name} className="flex items-center gap-2">
-                            <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
-                                {badge.name}
-                            </Badge>
+                             <div className="relative overflow-hidden rounded-full">
+                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                    {badge.name}
+                                </Badge>
+                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                            </div>
                             <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
                         </div>
                     ))}
@@ -380,7 +383,7 @@ function PlayPageHeader() {
                             <DialogDescription>
                                 This game was built for Pokémon enthusiasts to test their knowledge in a fun, interactive way.
                             </DialogDescription>
-                        </DialogHeader>
+                        </Header>
                         <div className="py-4 text-sm space-y-2">
                             <p>Created by: <strong>Brandon Sassin</strong></p>
                             <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio</strong></p>
@@ -525,9 +528,12 @@ export default function PlayPage() {
                         <div className="mt-2 flex flex-col gap-2">
                             {BADGE_TIERS.map(badge => (
                                 <div key={badge.name} className="flex items-center gap-2">
-                                    <Badge variant="outline" className={cn("animate-shimmer w-28 text-center justify-center", badge.color)}>
-                                        {badge.name}
-                                    </Badge>
+                                   <div className="relative overflow-hidden rounded-full">
+                                        <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                            {badge.name}
+                                        </Badge>
+                                        <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                    </div>
                                     <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
                                 </div>
                             ))}
