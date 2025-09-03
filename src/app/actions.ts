@@ -1,8 +1,6 @@
 
 'use server';
 
-import { getDocs, query, where, collection } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { createTestEvent as createTestEventInDb, submitScoreToActiveEvents } from '@/services/events';
 import type { User as FirebaseUser } from 'firebase/auth';
 

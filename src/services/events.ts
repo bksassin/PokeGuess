@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, setDoc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, setDoc, getDoc, orderBy, limit } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 
 export interface Event {
@@ -87,4 +87,29 @@ export async function submitScoreToActiveEvents(user: FirebaseUser, score: numbe
             await setDoc(userScoreRef, newScoreEntry);
         }
     }
+}
+
+
+/**
+ * Fetches the high scores for the first active event found.
+ * @returns An array of EventScore objects.
+ */
+export async function getEventHighScores(): Promise<EventScore[]> {
+    const eventsRef = collection(db, 'events');
+    const activeEventsQuery = query(eventsRef, where("active", "==", true), limit(1));
+    const activeEventsSnapshot = await getDocs(activeEventsQuery);
+
+    if (activeEventsSnapshot.empty) {
+        console.log("No active events found.");
+        return [];
+    }
+
+    const eventDoc = activeEventsSnapshot.docs[0];
+    const eventId = eventDoc.id;
+
+    const scoresRef = collection(db, 'events', eventId, 'scores');
+    const scoresQuery = query(scoresRef, orderBy('score', 'desc'), limit(10));
+    
+    const scoresSnapshot = await getDocs(scoresQuery);
+    return scoresSnapshot.docs.map(doc => doc.data() as EventScore);
 }

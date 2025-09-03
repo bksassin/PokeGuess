@@ -23,40 +23,20 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud, HelpCircle, Award, Medal, Star } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
 import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
+import { getEventHighScores } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { syncCards } from '@/ai/flows/syncCards';
 import { useToast } from '@/hooks/use-toast';
 import {getRandomCardsFromFirestore} from "@/services/pokemon";
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import Image from 'next/image';
-
-const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <line x1="2" y1="12" x2="22" y2="12"></line>
-      <path d="M12 2a10 10 0 0 0-10-10h20a10 10 0 0 0-10-10z"></path>
-      <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z"></path>
-      <circle cx="12" cy="12" r="3" fill="white"></circle>
-    </svg>
-  );
 
 function PlayPageHeader() {
   const { user, loading, signOut } = useAuth();
@@ -65,18 +45,11 @@ function PlayPageHeader() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
+  const [competitionScores, setCompetitionScores] = useState<any[]>([]);
+  const [competitionLoading, setCompetitionLoading] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const { toast } = useToast();
   
-  // Placeholder data for competition
-  const competitionScores = [
-    { uid: '1', displayName: 'Ash Ketchum', photoURL: 'https://picsum.photos/id/237/40/40', highScore: 10500, roundsPlayed: 210, badges: [{ name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50' }] },
-    { uid: '2', displayName: 'Misty', photoURL: 'https://picsum.photos/id/238/40/40', highScore: 9800, roundsPlayed: 195, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
-    { uid: '3', displayName: 'Brock', photoURL: 'https://picsum.photos/id/239/40/40', highScore: 9750, roundsPlayed: 190, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
-    { uid: '4', displayName: 'Gary Oak', photoURL: 'https://picsum.photos/id/240/40/40', highScore: 8500, roundsPlayed: 150, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
-    { uid: '5', displayName: 'Jessie', photoURL: 'https://picsum.photos/id/241/40/40', highScore: 7200, roundsPlayed: 120, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
-  ];
-
   useEffect(() => {
     async function fetchDialogData() {
       // Always fetch user profile if logged in for avatar
@@ -92,6 +65,12 @@ function PlayPageHeader() {
         const scores = await getHighScores();
         setHighScores(scores);
         setHighScoresLoading(false);
+      }
+       if (openDialog === 'competitions') {
+        setCompetitionLoading(true);
+        const scores = await getEventHighScores();
+        setCompetitionScores(scores);
+        setCompetitionLoading(false);
       }
     }
     fetchDialogData();
@@ -234,8 +213,21 @@ function PlayPageHeader() {
           <DialogTitle>Event Highscores</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
-        <div className="py-4">
-          <ul className="space-y-2">
+         <div className="py-4">
+          {competitionLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                 <div key={i} className="flex items-center gap-4 p-2">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="flex-1 space-y-1">
+                        <Skeleton className="h-4 w-2/3" />
+                    </div>
+                    <Skeleton className="h-4 w-12" />
+                 </div>
+              ))}
+            </div>
+          ) : competitionScores.length > 0 ? (
+            <ul className="space-y-2">
               {competitionScores.map((scoreUser, index) => {
                 const rank = index + 1;
                 return (
@@ -255,11 +247,14 @@ function PlayPageHeader() {
                     <div className="flex-1">
                       <p className="font-medium">{scoreUser.displayName}</p>
                     </div>
-                    <p className="font-bold">{scoreUser.highScore}</p>
+                    <p className="font-bold">{scoreUser.score}</p>
                   </li>
                 )
               })}
             </ul>
+          ) : (
+            <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
+          )}
         </div>
          <DialogFooter>
             <DialogClose asChild>
@@ -430,7 +425,7 @@ function PlayPageHeader() {
                             <span>Competitions</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
-                            <HelpCircle className="mr-2 h-4 w-4" />
+                            <Info className="mr-2 h-4 w-4" />
                             <span>How to Play</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
@@ -523,29 +518,6 @@ export default function PlayPage() {
     }
   }, []);
 
-  const handleSync = async () => {
-    setIsSyncing(true);
-    setError(null);
-    toast({ title: 'Syncing Cards...', description: 'Please wait, this may take a moment.' });
-    
-    try {
-      const result = await syncCards();
-      if (result.success) {
-        toast({ title: 'Sync Complete!', description: `${result.cardsSynced} cards have been added to the database.` });
-        // After successful sync, re-check the DB. This will clear the error state.
-        await checkDb();
-      } else {
-        throw new Error(result.message);
-      }
-    } catch (e: any) {
-      console.error("Sync failed:", e);
-      toast({ title: 'Sync Failed', description: e.message || 'Could not sync cards.', variant: 'destructive' });
-      setError(e.message || 'Could not sync cards.');
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   const renderContent = () => {
     if (loading || authLoading) {
       return (
@@ -560,14 +532,6 @@ export default function PlayPage() {
         <div className="flex h-full flex-col items-center justify-center text-center text-white">
           <p className="mb-4">{error}</p>
           <p className="mb-4 text-sm text-gray-400">Your card database seems to be empty. Please sync the cards to begin.</p>
-          <Button onClick={handleSync} disabled={isSyncing}>
-            {isSyncing ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <DownloadCloud className="mr-2 h-4 w-4" />
-            )}
-            {isSyncing ? 'Syncing...' : 'Sync Cards'}
-          </Button>
         </div>
       );
     }
