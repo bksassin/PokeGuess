@@ -93,6 +93,7 @@ export default function LandingPage() {
         src="/images/landing-background.jpg"
         alt="Pokemon background"
         fill
+        priority
         className="object-cover"
         data-ai-hint="pokemon background"
       />
