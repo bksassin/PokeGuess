@@ -30,10 +30,14 @@ export async function createTestEvent(): Promise<string> {
     const eventName = "September Card Show";
     const eventRef = doc(db, 'events', eventName);
     
+    const startDate = new Date();
+    const endDate = new Date();
+    endDate.setDate(startDate.getDate() + 30); // Set end date to 30 days from now
+
     const newEvent: Omit<Event, 'id'> = {
         name: eventName,
-        startDate: serverTimestamp(),
-        endDate: null, // Or set a specific end date
+        startDate: startDate,
+        endDate: endDate, 
         active: true,
     };
     await setDoc(eventRef, newEvent);

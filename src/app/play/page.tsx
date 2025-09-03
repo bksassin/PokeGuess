@@ -39,6 +39,57 @@ import { auth } from '@/lib/firebase';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 
+const EventCountdown = ({ endDate }: { endDate: any }) => {
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+
+  useEffect(() => {
+    if (!endDate) return;
+
+    const interval = setInterval(() => {
+      const now = new Date();
+      // Firestore Timestamps need to be converted to JS Dates
+      const end = endDate.toDate ? endDate.toDate() : new Date(endDate);
+      const difference = end.getTime() - now.getTime();
+
+      if (difference > 0) {
+        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((difference / 1000 / 60) % 60);
+        const seconds = Math.floor((difference / 1000) % 60);
+        setTimeLeft({ days, hours, minutes, seconds });
+      } else {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [endDate]);
+
+  const formatTime = (time: number) => time.toString().padStart(2, '0');
+
+  return (
+    <div className="text-center my-2">
+      <p className="text-sm text-muted-foreground mb-1">Event ends in:</p>
+      <div className="flex justify-center items-center gap-2 font-mono text-lg font-bold text-primary">
+        <div>{formatTime(timeLeft.days)}<span className="text-xs">D</span></div>
+        <div>:</div>
+        <div>{formatTime(timeLeft.hours)}<span className="text-xs">H</span></div>
+        <div>:</div>
+        <div>{formatTime(timeLeft.minutes)}<span className="text-xs">M</span></div>
+        <div>:</div>
+        <div>{formatTime(timeLeft.seconds)}<span className="text-xs">S</span></div>
+      </div>
+    </div>
+  );
+};
+
+
 function PlayPageHeader() {
   const { user, loading, signOut } = useAuth();
   const [openDialog, setOpenDialog] = useState<string | null>(null);
@@ -234,7 +285,30 @@ function PlayPageHeader() {
         <DialogHeader>
           <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
+           {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
         </DialogHeader>
+
+        <div className="mb-4">
+            <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
+            <div className="space-y-2">
+                 {prizes.map(({rank, text}) => (
+                    <Card key={rank} className={cn(
+                        "transition-colors text-sm",
+                         rank === 1 && "bg-yellow-400/10 border-yellow-400/20",
+                         rank === 2 && "bg-slate-400/10 border-slate-400/20",
+                         rank === 3 && "bg-orange-500/10 border-orange-500/20"
+                    )}>
+                        <CardContent className="p-2">
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-center w-5">{getRankIcon(rank)}</div>
+                                <p>{text}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </div>
+
          <div className="py-4">
           {competitionLoading ? (
             <div className="space-y-2">
@@ -278,26 +352,7 @@ function PlayPageHeader() {
             <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
           )}
         </div>
-         <div className="mt-4">
-            <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
-            <div className="space-y-3">
-                 {prizes.map(({rank, text}) => (
-                    <Card key={rank} className={cn(
-                        "transition-colors",
-                         rank === 1 && "bg-yellow-400/10 border-yellow-400/20",
-                         rank === 2 && "bg-slate-400/10 border border-slate-400/20",
-                         rank === 3 && "bg-orange-500/10 border border-orange-500/20"
-                    )}>
-                        <CardContent className="p-3">
-                            <div className="flex items-center gap-3">
-                                <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
-                                <p className="text-sm">{text}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-        </div>
+        
          <DialogFooter className="mt-4">
             <DialogClose asChild>
                 <Button>Close</Button>
