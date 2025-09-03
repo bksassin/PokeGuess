@@ -89,6 +89,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   const [score, setScore] = useState(0);
   const [scoreChange, setScoreChange] = useState<{ value: number; key: number } | null>(null);
   const [lives, setLives] = useState(3);
+  const [lifeLost, setLifeLost] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -106,11 +107,17 @@ export default function PokemonGame({ user }: PokemonGameProps) {
 
   useEffect(() => {
     if (scoreChange) {
-      const timer = setTimeout(() => setScoreChange(null), 1500); // Animation duration
+      const timer = setTimeout(() => setScoreChange(null), 1000); // Animation duration
       return () => clearTimeout(timer);
     }
   }, [scoreChange]);
 
+  const loseLife = () => {
+    setLifeLost(true);
+    setLives(l => l - 1);
+    setTimeout(() => setLifeLost(false), 500); // Reset after animation
+  };
+  
   const getMessage = () => {
     if (!question) return "";
     if (isGameOver) return `Game Over! Your final score is ${score}.`;
@@ -206,8 +213,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
       setAttempts(a => a + 1);
       
       if (attempts + 1 >= 2) {
-        // This was the second wrong guess, so end the turn and lose a life
-        setLives(l => l - 1);
+        loseLife();
         setSelectedAnswer(answer); // Set this to lock the board
       }
     }
@@ -298,7 +304,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                         <span
                         key={scoreChange.key}
                         className={cn(
-                            'absolute right-0 -top-6 text-lg font-bold animate-score-float',
+                            'absolute right-0 -top-8 text-xl font-bold animate-score-pop',
                             scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
                         )}
                         >
@@ -350,7 +356,7 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                     <CardIcon className="h-5 w-5" />
                     <span>{roundsPlayed}</span>
                 </div>
-                <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2">
+                <div className={cn("bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md flex items-center gap-2", lifeLost && 'animate-life-lost')}>
                     <span>Lives:</span>
                     <div className="flex gap-1">
                         {Array.from({ length: 3 }).map((_, i) => (

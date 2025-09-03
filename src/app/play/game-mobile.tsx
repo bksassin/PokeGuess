@@ -71,6 +71,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
   const [score, setScore] = useState(0);
   const [scoreChange, setScoreChange] = useState<{ value: number; key: number } | null>(null);
   const [lives, setLives] = useState(3);
+  const [lifeLost, setLifeLost] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -88,11 +89,17 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
 
   useEffect(() => {
     if (scoreChange) {
-      const timer = setTimeout(() => setScoreChange(null), 1500); // Animation duration
+      const timer = setTimeout(() => setScoreChange(null), 1000); // Animation duration
       return () => clearTimeout(timer);
     }
   }, [scoreChange]);
 
+  const loseLife = () => {
+    setLifeLost(true);
+    setLives(l => l - 1);
+    setTimeout(() => setLifeLost(false), 500); // Reset after animation
+  };
+  
   const getMessage = () => {
     if (!question) return "";
     if (isGameOver) return `Game Over! Final score: ${score}.`;
@@ -183,7 +190,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
       setIncorrectAnswers(prev => [...prev, answer]);
       setAttempts(a => a + 1);
       if (attempts + 1 >= 2) {
-        setLives(l => l - 1);
+        loseLife();
         setSelectedAnswer(answer);
       }
     }
@@ -248,7 +255,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                     <span
                       key={scoreChange.key}
                       className={cn(
-                        'absolute -top-4 text-sm font-bold animate-score-float',
+                        'absolute -top-6 text-lg font-bold animate-score-pop',
                         scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
                       )}
                     >
@@ -257,7 +264,7 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                  )}
               </div>
             
-              <div className="flex items-center gap-2 text-white">
+              <div className={cn("flex items-center gap-2 text-white rounded-full p-1", lifeLost && 'animate-life-lost')}>
                 {Array.from({ length: 3 }).map((_, i) => (
                   <PokeballIcon key={i} active={i < lives} className="h-5 w-5" />
                 ))}
