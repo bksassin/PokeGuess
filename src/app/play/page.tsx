@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, GitBranch } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
@@ -38,6 +38,7 @@ import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 const EventCountdown = ({ endDate }: { endDate: any }) => {
   const [timeLeft, setTimeLeft] = useState({
@@ -88,6 +89,78 @@ const EventCountdown = ({ endDate }: { endDate: any }) => {
     </div>
   );
 };
+
+const HowToPlayContent = () => (
+    <>
+        <DialogHeader>
+            <DialogTitle>How to Play</DialogTitle>
+            <DialogDescription>
+                Become the ultimate Pokémon Master by testing your knowledge!
+            </DialogDescription>
+        </DialogHeader>
+        <div className="py-4 text-left text-sm space-y-4">
+            <div>
+                <h4 className="font-bold mb-2">The Goal</h4>
+                <p>Identify the Pokémon from its blurred card image. You get two guesses per card!</p>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Scoring</h4>
+                <ul className="list-inside list-disc space-y-1">
+                    <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                    <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
+                    <li>Guess incorrectly twice and you lose one of your three lives!</li>
+                </ul>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
+                 <ul className="list-inside list-disc space-y-1">
+                    <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                    <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+                </ul>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Earn Badges</h4>
+                <p className="mb-2 text-muted-foreground">The more cards you complete, the more badges you'll earn.</p>
+                <div className="flex flex-col gap-2">
+                    {BADGE_TIERS.map(badge => (
+                        <div key={badge.name} className="flex items-center gap-2">
+                            <div className="relative overflow-hidden rounded-full">
+                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                    {badge.name}
+                                </Badge>
+                                 <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                            </div>
+                            <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+             <Separator />
+             <div>
+                <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
+                <ul className="list-inside list-disc space-y-1">
+                    <li>Compete in special events held throughout the year!</li>
+                    <li>Leaderboards reset for each event.</li>
+                    <li>The Top 3 players win exclusive prizes.</li>
+                    <li>Stay tuned for announcements on upcoming competitions.</li>
+                </ul>
+            </div>
+             <Separator />
+             <div>
+                <h4 className="font-bold mb-2">Save Your Progress</h4>
+                 <p>Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</p>
+            </div>
+        </div>
+        <DialogFooter>
+            <DialogClose asChild>
+                <Button>Got it!</Button>
+            </DialogClose>
+        </DialogFooter>
+    </>
+);
 
 
 function PlayPageHeader() {
@@ -286,7 +359,7 @@ function PlayPageHeader() {
           <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
-
+        
         {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
         
         <div className="my-4">
@@ -435,58 +508,6 @@ function PlayPageHeader() {
     );
   };
   
-    const renderHowToPlayContent = () => (
-      <>
-        <DialogHeader>
-          <DialogTitle>How to Play</DialogTitle>
-          <DialogDescription>
-            Become the ultimate Pokémon Master by testing your knowledge!
-          </DialogDescription>
-        </DialogHeader>
-        <div className="py-4 text-left text-sm">
-          <ul className="list-inside list-disc space-y-2">
-            <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
-            <li><strong>Scoring:</strong>
-              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                  <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
-                  <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
-                  <li>Guess incorrectly twice and you lose one of your three lives!</li>
-              </ul>
-            </li>
-              <li><strong>Stuck? Use power-ups!</strong>
-              <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
-                <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
-              </ul>
-            </li>
-            <li>
-                <strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
-                <div className="mt-2 flex flex-col gap-2">
-                    {BADGE_TIERS.map(badge => (
-                        <div key={badge.name} className="flex items-center gap-2">
-                             <div className="relative overflow-hidden rounded-full">
-                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
-                                    {badge.name}
-                                </Badge>
-                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                            </div>
-                            <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
-                        </div>
-                    ))}
-                </div>
-            </li>
-            <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
-          </ul>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button>Got it!</Button>
-          </DialogClose>
-        </DialogFooter>
-      </>
-  );
-
-
   return (
      <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
         <Link href="/" className="flex items-center gap-2">
@@ -553,7 +574,7 @@ function PlayPageHeader() {
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
                 {openDialog === 'competitions' && renderCompetitionsContent()}
-                {openDialog === 'how-to-play' && renderHowToPlayContent()}
+                {openDialog === 'how-to-play' && <HowToPlayContent />}
                 {openDialog === 'about' && (
                     <>
                         <DialogHeader>
@@ -653,52 +674,7 @@ export default function PlayPage() {
       <PlayPageHeader />
       <Dialog open={showHowToPlay} onOpenChange={setShowHowToPlay}>
         <DialogContent>
-            <DialogHeader>
-                <DialogTitle>How to Play</DialogTitle>
-                <DialogDescription>
-                    Become the ultimate Pokémon Master by testing your knowledge!
-                </DialogDescription>
-            </DialogHeader>
-            <div className="py-4 text-left text-sm">
-                <ul className="list-inside list-disc space-y-2">
-                    <li><strong>The Goal:</strong> Identify the Pokémon from its blurred card image. You get two guesses per card!</li>
-                    <li><strong>Scoring:</strong>
-                        <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                            <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
-                            <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
-                            <li>Guess incorrectly twice and you lose one of your three lives!</li>
-                        </ul>
-                    </li>
-                    <li><strong>Stuck? Use power-ups!</strong>
-                        <ul className="list-inside list-[circle] pl-4 mt-1 space-y-1">
-                            <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
-                            <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
-                        </ul>
-                    </li>
-                    <li>
-                        <strong>Earn Badges:</strong> The more cards you complete, the more badges you'll earn.
-                        <div className="mt-2 flex flex-col gap-2">
-                            {BADGE_TIERS.map(badge => (
-                                <div key={badge.name} className="flex items-center gap-2">
-                                   <div className="relative overflow-hidden rounded-full">
-                                        <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
-                                            {badge.name}
-                                        </Badge>
-                                        <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
-                                </div>
-                            ))}
-                        </div>
-                    </li>
-                    <li><strong>Save Your Progress:</strong> Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</li>
-                </ul>
-            </div>
-            <DialogFooter>
-                <DialogClose asChild>
-                    <Button onClick={() => setShowHowToPlay(false)}>Got it!</Button>
-                </DialogClose>
-            </DialogFooter>
+            <HowToPlayContent />
         </DialogContent>
       </Dialog>
       <main className="h-[calc(100vh-3rem)]">
@@ -707,3 +683,4 @@ export default function PlayPage() {
     </div>
   );
 }
+
