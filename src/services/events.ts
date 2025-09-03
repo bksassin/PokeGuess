@@ -6,6 +6,7 @@ import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, setDoc
 import type { User as FirebaseUser } from 'firebase/auth';
 
 export interface Event {
+    id: string;
     name: string;
     startDate: any;
     endDate: any;
@@ -29,7 +30,7 @@ export async function createTestEvent(): Promise<string> {
     const eventName = "September Card Show";
     const eventRef = doc(db, 'events', eventName);
     
-    const newEvent: Event = {
+    const newEvent: Omit<Event, 'id'> = {
         name: eventName,
         startDate: serverTimestamp(),
         endDate: null, // Or set a specific end date
@@ -92,24 +93,26 @@ export async function submitScoreToActiveEvents(user: FirebaseUser, score: numbe
 
 /**
  * Fetches the high scores for the first active event found.
- * @returns An array of EventScore objects.
+ * @returns An object containing the event details and an array of EventScore objects.
  */
-export async function getEventHighScores(): Promise<EventScore[]> {
+export async function getActiveEventDetails(): Promise<{ event: Event | null; scores: EventScore[] }> {
     const eventsRef = collection(db, 'events');
     const activeEventsQuery = query(eventsRef, where("active", "==", true), limit(1));
     const activeEventsSnapshot = await getDocs(activeEventsQuery);
 
     if (activeEventsSnapshot.empty) {
         console.log("No active events found.");
-        return [];
+        return { event: null, scores: [] };
     }
 
     const eventDoc = activeEventsSnapshot.docs[0];
-    const eventId = eventDoc.id;
+    const eventData = { id: eventDoc.id, ...eventDoc.data() } as Event;
 
-    const scoresRef = collection(db, 'events', eventId, 'scores');
+    const scoresRef = collection(db, 'events', eventData.id, 'scores');
     const scoresQuery = query(scoresRef, orderBy('score', 'desc'), limit(10));
     
     const scoresSnapshot = await getDocs(scoresQuery);
-    return scoresSnapshot.docs.map(doc => doc.data() as EventScore);
+    const scores = scoresSnapshot.docs.map(doc => doc.data() as EventScore);
+
+    return { event: eventData, scores };
 }

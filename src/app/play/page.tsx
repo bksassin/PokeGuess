@@ -23,12 +23,12 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, GitBranch } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
 import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
-import { getEventHighScores } from '@/services/events';
+import { getActiveEventDetails, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -37,6 +37,7 @@ import {getRandomCardsFromFirestore} from "@/services/pokemon";
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import Image from 'next/image';
+import { Card, CardContent } from '@/components/ui/card';
 
 function PlayPageHeader() {
   const { user, loading, signOut } = useAuth();
@@ -45,7 +46,8 @@ function PlayPageHeader() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
   const [highScoresLoading, setHighScoresLoading] = useState(false);
-  const [competitionScores, setCompetitionScores] = useState<any[]>([]);
+  const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+  const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
   const [competitionLoading, setCompetitionLoading] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const { toast } = useToast();
@@ -68,13 +70,27 @@ function PlayPageHeader() {
       }
        if (openDialog === 'competitions') {
         setCompetitionLoading(true);
-        const scores = await getEventHighScores();
+        const { event, scores } = await getActiveEventDetails();
+        setActiveEvent(event);
         setCompetitionScores(scores);
         setCompetitionLoading(false);
       }
     }
-    fetchDialogData();
-  }, [user, openDialog, userProfile]);
+
+     // Fetch active event for menu item name on component mount
+    async function fetchActiveEventName() {
+        if (!activeEvent) {
+             const { event } = await getActiveEventDetails();
+             setActiveEvent(event);
+        }
+    }
+
+    fetchActiveEventName();
+
+    if(openDialog) {
+        fetchDialogData();
+    }
+  }, [user, openDialog, userProfile, activeEvent]);
 
   const handleSignOut = async () => {
     try {
@@ -206,11 +222,17 @@ function PlayPageHeader() {
       if (rank === 3) return <Star className="h-5 w-5 text-orange-500 fill-orange-500" />;
       return <span className="text-sm font-bold w-5 text-center">{rank}</span>;
     };
+
+    const prizes = [
+        { rank: 1, text: "PSA 10 Pikachu + 3x Booster Pack" },
+        { rank: 2, text: "PSA 8 Pikachu + 2x booster packs" },
+        { rank: 3, text: "Rare ungraded card + 1 booster pack" },
+    ];
     
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Event Highscores</DialogTitle>
+          <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
          <div className="py-4">
@@ -256,7 +278,27 @@ function PlayPageHeader() {
             <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
           )}
         </div>
-         <DialogFooter>
+         <div className="mt-4">
+            <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
+            <div className="space-y-3">
+                 {prizes.map(({rank, text}) => (
+                    <Card key={rank} className={cn(
+                        "transition-colors",
+                         rank === 1 && "bg-yellow-400/10 border-yellow-400/20",
+                         rank === 2 && "bg-slate-400/10 border border-slate-400/20",
+                         rank === 3 && "bg-orange-500/10 border border-orange-500/20"
+                    )}>
+                        <CardContent className="p-3">
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
+                                <p className="text-sm">{text}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </div>
+         <DialogFooter className="mt-4">
             <DialogClose asChild>
                 <Button>Close</Button>
             </DialogClose>
@@ -420,10 +462,12 @@ function PlayPageHeader() {
                             <Trophy className="mr-2 h-4 w-4" />
                             <span>Highscores</span>
                         </DropdownMenuItem>
-                         <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
+                        {activeEvent && (
+                          <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
                             <Award className="mr-2 h-4 w-4" />
-                            <span>Competitions</span>
-                        </DropdownMenuItem>
+                            <span>{activeEvent.name}</span>
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
                             <Info className="mr-2 h-4 w-4" />
                             <span>How to Play</span>
