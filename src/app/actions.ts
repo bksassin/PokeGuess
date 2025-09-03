@@ -1,10 +1,13 @@
 
 'use server';
 
-import { getRandomCardsFromFirestore } from '@/services/pokemon';
+import { getDocs, query, where, collection } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { CARD_IDS } from '@/services/card-ids';
 
 export interface Question {
   card: {
+    id: string; // Add ID to the card object
     name: string;
     imageUrl: string;
     type: string;
@@ -36,18 +39,31 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Generates a new question by fetching one correct card and three distractor cards from Firestore.
+ * Generates a new question by fetching details for four specific card IDs.
+ * @param fourIds An array of four Pokémon TCG card IDs.
  * @returns A promise that resolves to a Question object.
  */
-export async function getNewQuestion(): Promise<Question> {
-    // Fetch 4 unique cards: 1 for the answer, 3 for distractors
-    const fourPokemon = await getRandomCardsFromFirestore(4);
-    if (fourPokemon.length < 4) {
-        throw new Error("Not enough cards in the database to generate a question.");
+export async function getNewQuestion(fourIds: string[]): Promise<Question> {
+    if (fourIds.length < 4) {
+        throw new Error("Not enough card IDs provided to generate a question.");
     }
-    
-    // Designate the first one as the correct answer
-    const correctPokemon = fourPokemon[0];
+
+    // Query Firestore for the specific four cards
+    const cardsRef = collection(db, 'cards');
+    const q = query(cardsRef, where('__name__', 'in', fourIds));
+    const querySnapshot = await getDocs(q);
+
+    const fourPokemon: PokemonTCGCard[] = [];
+    querySnapshot.forEach(doc => {
+        fourPokemon.push({ id: doc.id, ...doc.data() } as PokemonTCGCard);
+    });
+
+    if (fourPokemon.length < 4) {
+        throw new Error(`Could not find all requested cards in the database. Found ${fourPokemon.length} of 4.`);
+    }
+
+    // Designate a random one as the correct answer
+    const correctPokemon = fourPokemon[Math.floor(Math.random() * fourPokemon.length)];
 
     // The choices are the names of all four Pokémon
     const choices = fourPokemon.map(p => p.name);
@@ -57,9 +73,10 @@ export async function getNewQuestion(): Promise<Question> {
 
     return {
         card: {
-        name: correctPokemon.name,
-        imageUrl: correctPokemon.images.small,
-        type: correctPokemon.types[0], // Use the first type for the hint
+            id: correctPokemon.id,
+            name: correctPokemon.name,
+            imageUrl: correctPokemon.images.small,
+            type: correctPokemon.types[0], // Use the first type for the hint
         },
         choices: allChoices,
     };

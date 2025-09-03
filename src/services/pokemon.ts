@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import type { PokemonTCGCard } from '@/app/actions';
-import { CollectionReference, collection, getDocs, limit, orderBy, startAfter, query, writeBatch, doc, getCountFromServer } from 'firebase/firestore';
+import { CollectionReference, collection, getDocs, limit, orderBy, startAfter, query, writeBatch, doc, getCountFromServer, where } from 'firebase/firestore';
 import fetch from 'node-fetch';
 
 const POKEMON_COLLECTION = 'cards';

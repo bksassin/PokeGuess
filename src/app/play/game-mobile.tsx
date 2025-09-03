@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useRef } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
+import { CARD_IDS } from '@/services/card-ids';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -74,6 +75,10 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
   const { toast } = useToast();
   const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
 
+  // New state for card IDs
+  const availableCardIds = useRef<string[]>([]);
+  const usedCardIds = useRef<Set<string>>(new Set());
+
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
@@ -105,9 +110,30 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
   const displayedMessage = useTypewriter(getMessage(), 40);
 
   const generateAndSetQuestion = () => {
+    if (availableCardIds.current.length < 4) {
+      // Reshuffle if we've run out of cards
+      availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
+      usedCardIds.current.clear();
+    }
+
+    const fourIds: string[] = [];
+    while(fourIds.length < 4 && availableCardIds.current.length > 0) {
+        const id = availableCardIds.current.pop();
+        if(id && !usedCardIds.current.has(id)) {
+            fourIds.push(id);
+        }
+    }
+
+    if(fourIds.length < 4) {
+        toast({ title: "Error", description: "Could not get enough unique cards to form a question.", variant: "destructive" });
+        return;
+    }
+
+    fourIds.forEach(id => usedCardIds.current.add(id));
+
     startTransition(async () => {
       try {
-        const newQuestion = await getNewQuestion();
+        const newQuestion = await getNewQuestion(fourIds);
         setQuestion(newQuestion);
       } catch (error) {
          console.error("Failed to generate question:", error);
@@ -127,6 +153,8 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
   };
 
   useEffect(() => {
+    // Initial shuffle of all card IDs
+    availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
     generateAndSetQuestion();
     playBackgroundMusic();
     
@@ -189,6 +217,11 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
     setShowHint(false);
     setAttempts(0);
     setQuestion(null);
+
+    // Reshuffle and start
+    availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
+    usedCardIds.current.clear();
+    
     generateAndSetQuestion();
     playBackgroundMusic();
   }
