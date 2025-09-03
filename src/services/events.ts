@@ -1,0 +1,88 @@
+
+'use server';
+
+import { db } from '@/lib/firebase';
+import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, setDoc, getDoc } from 'firebase/firestore';
+import type { User as FirebaseUser } from 'firebase/auth';
+
+export interface Event {
+    name: string;
+    startDate: any;
+    endDate: any;
+    active: boolean;
+}
+
+export interface EventScore {
+    uid: string;
+    displayName: string | null;
+    photoURL: string | null;
+    score: number;
+    roundsPlayed: number;
+    submittedAt: any;
+}
+
+/**
+ * Creates a test event in the 'events' collection.
+ * @returns The ID of the newly created event.
+ */
+export async function createTestEvent(): Promise<string> {
+    const eventsCollection = collection(db, 'events');
+    const newEvent: Event = {
+        name: "September Card Show",
+        startDate: serverTimestamp(),
+        endDate: null, // Or set a specific end date
+        active: true,
+    };
+    const docRef = await addDoc(eventsCollection, newEvent);
+    return docRef.id;
+}
+
+
+/**
+ * Submits a user's score to all currently active events.
+ * It will only update the score if the new score is higher than the user's previous score for that event.
+ * @param user The Firebase user object.
+ * @param score The score achieved in the game.
+ * @param roundsPlayed The number of rounds played.
+ */
+export async function submitScoreToActiveEvents(user: FirebaseUser, score: number, roundsPlayed: number) {
+    if (!user) return;
+
+    const eventsRef = collection(db, 'events');
+    const q = query(eventsRef, where("active", "==", true));
+
+    const activeEventsSnapshot = await getDocs(q);
+
+    if (activeEventsSnapshot.empty) {
+        console.log("No active events found.");
+        return;
+    }
+
+    for (const eventDoc of activeEventsSnapshot.docs) {
+        const eventId = eventDoc.id;
+        const scoresSubcollectionRef = collection(db, 'events', eventId, 'scores');
+        const userScoreRef = doc(scoresSubcollectionRef, user.uid);
+
+        const userScoreSnap = await getDoc(userScoreRef);
+
+        if (userScoreSnap.exists()) {
+            // User has a score for this event, check if new one is higher
+            const currentScore = userScoreSnap.data().score || 0;
+            if (score > currentScore) {
+                // New high score for this event, update it
+                await setDoc(userScoreRef, { score: score, roundsPlayed: roundsPlayed, submittedAt: serverTimestamp() }, { merge: true });
+            }
+        } else {
+            // No score for this event yet, create a new one
+            const newScoreEntry: EventScore = {
+                uid: user.uid,
+                displayName: user.displayName,
+                photoURL: user.photoURL,
+                score: score,
+                roundsPlayed: roundsPlayed,
+                submittedAt: serverTimestamp()
+            };
+            await setDoc(userScoreRef, newScoreEntry);
+        }
+    }
+}

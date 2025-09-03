@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud } from 'lucide-react';
+import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, DownloadCloud, PlusSquare } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useAudio } from '@/hooks/use-audio.tsx';
 import { useEffect, useState, useRef } from 'react';
@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { BADGE_TIERS } from '@/services/user';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { createEventAction } from './actions';
 
 
 const LANDING_TRACKS = ['landing1'];
@@ -31,6 +32,7 @@ export default function LandingPage() {
   const { user, loading, signOut } = useAuth();
   const { playBackgroundMusic, stopBackgroundMusic } = useAudio();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const { toast } = useToast();
   const musicStarted = useRef(false);
 
@@ -84,6 +86,24 @@ export default function LandingPage() {
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  const handleCreateEvent = async () => {
+    setIsCreatingEvent(true);
+    const result = await createEventAction();
+    if (result.success) {
+        toast({
+            title: 'Event Created',
+            description: result.message,
+        });
+    } else {
+        toast({
+            title: 'Event Creation Failed',
+            description: result.message,
+            variant: 'destructive',
+        });
+    }
+    setIsCreatingEvent(false);
   };
 
 
@@ -264,14 +284,22 @@ export default function LandingPage() {
               </div>
             )}
           </div>
-          <div className="mt-6 border-t border-slate-400/50 pt-4 hidden">
+          <div className="mt-6 border-t border-slate-400/50 pt-4 flex justify-between">
               <Button onClick={handleSync} disabled={isSyncing} variant="outline" size="sm">
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
                   <DownloadCloud className="mr-2 h-4 w-4" />
                 )}
-                {isSyncing ? 'Syncing...' : 'Sync Card Database'}
+                {isSyncing ? 'Syncing...' : 'Sync Card DB'}
+              </Button>
+               <Button onClick={handleCreateEvent} disabled={isCreatingEvent} variant="outline" size="sm">
+                {isCreatingEvent ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <PlusSquare className="mr-2 h-4 w-4" />
+                )}
+                {isCreatingEvent ? 'Creating...' : 'Create Test Event'}
               </Button>
             </div>
         </div>

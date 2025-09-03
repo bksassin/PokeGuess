@@ -14,6 +14,7 @@ import { updateUserScore } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
 import { CARD_IDS } from '@/services/card-ids';
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
+import { submitScoreAction } from '../actions';
 
 
 function useTypewriter(text: string, speed: number = 50) {
@@ -166,10 +167,9 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
   }, []);
 
   useEffect(() => {
-    if (isGameOver) {
-        if (user) {
-            updateUserScore(user.uid, score, roundsPlayed);
-        }
+    if (isGameOver && user) {
+        updateUserScore(user.uid, score, roundsPlayed);
+        submitScoreAction(user, score, roundsPlayed);
         stopBackgroundMusic();
     }
     // Correctly depend on isGameOver to stop music.

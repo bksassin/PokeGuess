@@ -14,6 +14,7 @@ import { updateUserScore } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
 import { CARD_IDS } from '@/services/card-ids';
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
+import { submitScoreAction } from '../actions';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -51,7 +52,7 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
       {...props}
     >
       <line x1="2" y1="12" x2="22" y2="12"></line>
-      <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z"></path>
+      <path d="M12 2a10 10 0 0 0-10-10h20a10 10 0 0 0-10-10z"></path>
       <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z"></path>
       <circle cx="12" cy="12" r="3" fill="white"></circle>
     </svg>
@@ -184,10 +185,9 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   }, []);
 
   useEffect(() => {
-    if (isGameOver) {
-        if (user) {
-            updateUserScore(user.uid, score, roundsPlayed);
-        }
+    if (isGameOver && user) {
+        updateUserScore(user.uid, score, roundsPlayed);
+        submitScoreAction(user, score, roundsPlayed);
         stopBackgroundMusic();
     }
   // Correctly depend on isGameOver to stop music.
