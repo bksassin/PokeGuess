@@ -40,54 +40,60 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
-const EventCountdown = ({ endDate }: { endDate: any }) => {
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+const calculateTimeLeft = (endDate: string | null) => {
+    if (!endDate) return { days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 };
+  
+    const difference = new Date(endDate).getTime() - new Date().getTime();
+  
+    if (difference > 0) {
+      return {
+        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((difference / 1000 / 60) % 60),
+        seconds: Math.floor((difference / 1000) % 60),
+        total: difference,
+      };
+    }
+  
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 };
+};
 
-  useEffect(() => {
-    if (!endDate) return;
+const EventCountdown = ({ endDate }: { endDate: string | null }) => {
+    const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(endDate));
+  
+    useEffect(() => {
+        if (!endDate) return;
 
-    const interval = setInterval(() => {
-      const now = new Date();
-      // Convert the date string from props into a Date object
-      const end = new Date(endDate);
-      const difference = end.getTime() - now.getTime();
+        // Set initial time immediately
+        setTimeLeft(calculateTimeLeft(endDate));
+    
+        const timer = setInterval(() => {
+          setTimeLeft(calculateTimeLeft(endDate));
+        }, 1000);
+    
+        return () => clearInterval(timer);
+    }, [endDate]);
 
-      if (difference > 0) {
-        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((difference / 1000 / 60) % 60);
-        const seconds = Math.floor((difference / 1000) % 60);
-        setTimeLeft({ days, hours, minutes, seconds });
-      } else {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        clearInterval(interval);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [endDate]);
-
-  const formatTime = (time: number) => time.toString().padStart(2, '0');
-
-  return (
-    <div className="text-center my-2">
-      <p className="text-sm text-muted-foreground mb-1">Event ends in:</p>
-      <div className="flex justify-center items-center gap-2 font-mono text-lg font-bold text-primary">
-        <div>{formatTime(timeLeft.days)}<span className="text-xs">D</span></div>
-        <div>:</div>
-        <div>{formatTime(timeLeft.hours)}<span className="text-xs">H</span></div>
-        <div>:</div>
-        <div>{formatTime(timeLeft.minutes)}<span className="text-xs">M</span></div>
-        <div>:</div>
-        <div>{formatTime(timeLeft.seconds)}<span className="text-xs">S</span></div>
+    if (timeLeft.total <= 0) {
+        return <p className="text-sm text-center text-red-500 font-bold my-2">Event has ended!</p>;
+    }
+  
+    const formatTime = (time: number) => time.toString().padStart(2, '0');
+  
+    return (
+      <div className="text-center my-2">
+        <p className="text-sm text-muted-foreground mb-1">Event ends in:</p>
+        <div className="flex justify-center items-baseline gap-2 text-lg font-bold text-primary">
+            <div>{timeLeft.days}<span className="text-xs font-normal">D</span></div>
+            <div>:</div>
+            <div>{formatTime(timeLeft.hours)}<span className="text-xs font-normal">H</span></div>
+            <div>:</div>
+            <div>{formatTime(timeLeft.minutes)}<span className="text-xs font-normal">M</span></div>
+            <div>:</div>
+            <div>{formatTime(timeLeft.seconds)}<span className="text-xs font-normal">S</span></div>
+        </div>
       </div>
-    </div>
-  );
+    );
 };
 
 const HowToPlayContent = () => (
@@ -360,9 +366,7 @@ function PlayPageHeader() {
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
         
-        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
-        
-        <div className="my-4">
+         <div className="my-4">
             <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
             <div className="space-y-2">
                  {prizes.map(({rank, text}) => (
@@ -382,6 +386,8 @@ function PlayPageHeader() {
                 ))}
             </div>
         </div>
+        
+        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
 
          <div className="py-4">
           {competitionLoading ? (
@@ -683,4 +689,3 @@ export default function PlayPage() {
     </div>
   );
 }
-
