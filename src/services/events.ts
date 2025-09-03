@@ -22,19 +22,21 @@ export interface EventScore {
 }
 
 /**
- * Creates a test event in the 'events' collection.
+ * Creates a test event in the 'events' collection with a specific ID.
  * @returns The ID of the newly created event.
  */
 export async function createTestEvent(): Promise<string> {
-    const eventsCollection = collection(db, 'events');
+    const eventName = "September Card Show";
+    const eventRef = doc(db, 'events', eventName);
+    
     const newEvent: Event = {
-        name: "September Card Show",
+        name: eventName,
         startDate: serverTimestamp(),
         endDate: null, // Or set a specific end date
         active: true,
     };
-    const docRef = await addDoc(eventsCollection, newEvent);
-    return docRef.id;
+    await setDoc(eventRef, newEvent);
+    return eventRef.id;
 }
 
 

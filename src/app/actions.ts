@@ -30,7 +30,7 @@ export interface PokemonTCGCard {
 export async function createEventAction() {
   try {
     const eventId = await createTestEventInDb();
-    return { success: true, message: `Event 'September Card Show' created with ID: ${eventId}` };
+    return { success: true, message: `Event '${eventId}' created successfully.` };
   } catch (error: any) {
     return { success: false, message: error.message };
   }
