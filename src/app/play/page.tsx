@@ -402,16 +402,8 @@ function PlayPageHeader() {
 
          <div className="py-4">
           {competitionLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                 <div key={i} className="flex items-center gap-4 p-2">
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                    <div className="flex-1 space-y-1">
-                        <Skeleton className="h-4 w-2/3" />
-                    </div>
-                    <Skeleton className="h-4 w-12" />
-                 </div>
-              ))}
+            <div className="flex items-center justify-center p-4">
+                <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           ) : competitionScores.length > 0 ? (
             <ul className="space-y-2">
