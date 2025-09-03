@@ -70,27 +70,28 @@ function PlayPageHeader() {
 
   useEffect(() => {
     async function fetchDialogData() {
-      if (openDialog === 'profile' && user) {
+      // Always fetch user profile if logged in for avatar
+      if (user && !userProfile) {
         setProfileLoading(true);
         await getOrCreateUser(user);
         const profile = await getUserProfile(user.uid);
         setUserProfile(profile);
         setProfileLoading(false);
-      } else if (openDialog === 'highscores') {
+      }
+      if (openDialog === 'highscores') {
         setHighScoresLoading(true);
         const scores = await getHighScores();
         setHighScores(scores);
         setHighScoresLoading(false);
-      } else {
-        setUserProfile(null);
       }
     }
     fetchDialogData();
-  }, [user, openDialog]);
+  }, [user, openDialog, userProfile]);
 
   const handleSignOut = async () => {
     try {
       await signOut();
+      setUserProfile(null);
       setOpenDialog(null); // Close any open dialogs on sign out
     } catch (error) {
       console.error("Error signing out:", error);
@@ -117,7 +118,7 @@ function PlayPageHeader() {
   const renderProfileContent = () => {
     const mainContent = (
         <>
-            {loading || (openDialog === 'profile' && profileLoading) ? (
+            {loading || profileLoading ? (
                  <div className="py-4 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                         <Skeleton className="h-20 w-20 rounded-full" />
@@ -183,7 +184,7 @@ function PlayPageHeader() {
         </>
     );
 
-    const footer = loading || (openDialog === 'profile' && profileLoading) ? null : !user || !userProfile ? (
+    const footer = loading || profileLoading ? null : !user || !userProfile ? (
         <DialogFooter className="sm:justify-start">
              <DialogClose asChild>
                 <Link href="/login">
@@ -340,46 +341,56 @@ function PlayPageHeader() {
             <Image src="/images/logo2.svg" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
         </Link>
         <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                       {loading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Menu className="h-6 w-6 text-white" />}
-                        <span className="sr-only">Open user menu</span>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => setOpenDialog('profile')}>
-                        <User className="mr-2 h-4 w-4" />
-                        <span>Profile</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpenDialog('highscores')}>
-                        <Trophy className="mr-2 h-4 w-4" />
-                        <span>Highscores</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
-                        <HelpCircle className="mr-2 h-4 w-4" />
-                        <span>How to Play</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
-                        <Info className="mr-2 h-4 w-4" />
-                        <span>About</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    {user ? (
-                      <DropdownMenuItem onSelect={handleSignOut}>
-                          <LogOut className="mr-2 h-4 w-4" />
-                          <span>Sign Out</span>
-                      </DropdownMenuItem>
-                    ) : (
-                      <Link href="/login">
-                        <DropdownMenuItem>
-                            <LogIn className="mr-2 h-4 w-4" />
-                            <span>Sign In / Sign Up</span>
+            <div className="flex items-center gap-2">
+                 { !loading && user && userProfile && (
+                     <button onClick={() => setOpenDialog('profile')}>
+                        <Avatar className="h-8 w-8">
+                            <AvatarImage src={userProfile.photoURL || ''} alt={userProfile.displayName || 'User'} />
+                            <AvatarFallback>{userProfile.displayName?.[0] || 'U'}</AvatarFallback>
+                        </Avatar>
+                     </button>
+                 )}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                        {loading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Menu className="h-6 w-6 text-white" />}
+                            <span className="sr-only">Open user menu</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onSelect={() => setOpenDialog('profile')}>
+                            <User className="mr-2 h-4 w-4" />
+                            <span>Profile</span>
                         </DropdownMenuItem>
-                      </Link>
-                    )}
-                </DropdownMenuContent>
-            </DropdownMenu>
+                        <DropdownMenuItem onSelect={() => setOpenDialog('highscores')}>
+                            <Trophy className="mr-2 h-4 w-4" />
+                            <span>Highscores</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
+                            <HelpCircle className="mr-2 h-4 w-4" />
+                            <span>How to Play</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
+                            <Info className="mr-2 h-4 w-4" />
+                            <span>About</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {user ? (
+                        <DropdownMenuItem onSelect={handleSignOut}>
+                            <LogOut className="mr-2 h-4 w-4" />
+                            <span>Sign Out</span>
+                        </DropdownMenuItem>
+                        ) : (
+                        <Link href="/login">
+                            <DropdownMenuItem>
+                                <LogIn className="mr-2 h-4 w-4" />
+                                <span>Sign In / Sign Up</span>
+                            </DropdownMenuItem>
+                        </Link>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
              <DialogContent>
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
