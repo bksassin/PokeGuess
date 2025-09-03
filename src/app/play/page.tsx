@@ -377,6 +377,8 @@ function PlayPageHeader() {
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
         
+        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
+        
          <div className="my-4">
             <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
             <div className="space-y-2">
@@ -397,12 +399,10 @@ function PlayPageHeader() {
                 ))}
             </div>
         </div>
-        
-        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
 
          <div className="py-4">
           {competitionLoading ? (
-            <div className="flex items-center justify-center p-4">
+             <div className="flex items-center justify-center p-4">
                 <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           ) : competitionScores.length > 0 ? (
