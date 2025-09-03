@@ -52,8 +52,8 @@ const EventCountdown = ({ endDate }: { endDate: any }) => {
 
     const interval = setInterval(() => {
       const now = new Date();
-      // Firestore Timestamps need to be converted to JS Dates
-      const end = endDate.toDate ? endDate.toDate() : new Date(endDate);
+      // Convert the date string from props into a Date object
+      const end = new Date(endDate);
       const difference = end.getTime() - now.getTime();
 
       if (difference > 0) {

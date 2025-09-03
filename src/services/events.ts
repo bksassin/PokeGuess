@@ -8,8 +8,8 @@ import type { User as FirebaseUser } from 'firebase/auth';
 export interface Event {
     id: string;
     name: string;
-    startDate: any;
-    endDate: any;
+    startDate: string; // Changed to string
+    endDate: string; // Changed to string
     active: boolean;
 }
 
@@ -34,13 +34,14 @@ export async function createTestEvent(): Promise<string> {
     const endDate = new Date();
     endDate.setDate(startDate.getDate() + 30); // Set end date to 30 days from now
 
-    const newEvent: Omit<Event, 'id'> = {
+    // The object to be stored in Firestore, with Date objects
+    const newEventData = {
         name: eventName,
         startDate: startDate,
         endDate: endDate, 
         active: true,
     };
-    await setDoc(eventRef, newEvent);
+    await setDoc(eventRef, newEventData);
     return eventRef.id;
 }
 
@@ -110,13 +111,22 @@ export async function getActiveEventDetails(): Promise<{ event: Event | null; sc
     }
 
     const eventDoc = activeEventsSnapshot.docs[0];
-    const eventData = { id: eventDoc.id, ...eventDoc.data() } as Event;
+    const eventData = eventDoc.data();
 
-    const scoresRef = collection(db, 'events', eventData.id, 'scores');
+    // Convert Timestamps to ISO strings to make them serializable
+    const serializableEvent: Event = {
+        id: eventDoc.id,
+        name: eventData.name,
+        startDate: eventData.startDate.toDate().toISOString(),
+        endDate: eventData.endDate.toDate().toISOString(),
+        active: eventData.active,
+    };
+
+    const scoresRef = collection(db, 'events', serializableEvent.id, 'scores');
     const scoresQuery = query(scoresRef, orderBy('score', 'desc'), limit(10));
     
     const scoresSnapshot = await getDocs(scoresQuery);
     const scores = scoresSnapshot.docs.map(doc => doc.data() as EventScore);
 
-    return { event: eventData, scores };
+    return { event: serializableEvent, scores };
 }
