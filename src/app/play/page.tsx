@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud, HelpCircle } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, DownloadCloud, HelpCircle, Award, Medal, Star } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect } from 'react';
@@ -67,6 +67,15 @@ function PlayPageHeader() {
   const [highScoresLoading, setHighScoresLoading] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const { toast } = useToast();
+  
+  // Placeholder data for competition
+  const competitionScores = [
+    { uid: '1', displayName: 'Ash Ketchum', photoURL: 'https://picsum.photos/id/237/40/40', highScore: 10500, roundsPlayed: 210, badges: [{ name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50' }] },
+    { uid: '2', displayName: 'Misty', photoURL: 'https://picsum.photos/id/238/40/40', highScore: 9800, roundsPlayed: 195, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
+    { uid: '3', displayName: 'Brock', photoURL: 'https://picsum.photos/id/239/40/40', highScore: 9750, roundsPlayed: 190, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
+    { uid: '4', displayName: 'Gary Oak', photoURL: 'https://picsum.photos/id/240/40/40', highScore: 8500, roundsPlayed: 150, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
+    { uid: '5', displayName: 'Jessie', photoURL: 'https://picsum.photos/id/241/40/40', highScore: 7200, roundsPlayed: 120, badges: [{ name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }] },
+  ];
 
   useEffect(() => {
     async function fetchDialogData() {
@@ -210,6 +219,56 @@ function PlayPageHeader() {
         </>
     );
   };
+  
+    const renderCompetitionsContent = () => {
+    const getRankIcon = (rank: number) => {
+      if (rank === 1) return <Star className="h-5 w-5 text-yellow-400 fill-yellow-400" />;
+      if (rank === 2) return <Star className="h-5 w-5 text-slate-400 fill-slate-400" />;
+      if (rank === 3) return <Star className="h-5 w-5 text-orange-500 fill-orange-500" />;
+      return <span className="text-sm font-bold w-5 text-center">{rank}</span>;
+    };
+    
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Event Highscores</DialogTitle>
+          <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
+        </DialogHeader>
+        <div className="py-4">
+          <ul className="space-y-2">
+              {competitionScores.map((scoreUser, index) => {
+                const rank = index + 1;
+                return (
+                  <li key={scoreUser.uid} 
+                      className={cn(
+                        "flex items-center gap-4 p-2 rounded-lg transition-colors",
+                        rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
+                        rank === 2 && "bg-slate-400/10 border border-slate-400/20",
+                        rank === 3 && "bg-orange-500/10 border border-orange-500/20"
+                      )}
+                  >
+                    <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
+                    <Avatar className="h-9 w-9">
+                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                        <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                      <p className="font-medium">{scoreUser.displayName}</p>
+                    </div>
+                    <p className="font-bold">{scoreUser.highScore}</p>
+                  </li>
+                )
+              })}
+            </ul>
+        </div>
+         <DialogFooter>
+            <DialogClose asChild>
+                <Button>Close</Button>
+            </DialogClose>
+         </DialogFooter>
+      </>
+    );
+  };
 
   const renderHighScoresContent = () => {
     return (
@@ -255,7 +314,7 @@ function PlayPageHeader() {
                                     <p className="font-medium">{scoreUser.displayName}</p>
                                     <div className="flex flex-wrap gap-1 mt-1">
                                         {scoreUser.badges?.map(badge => (
-                                            <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                             <div key={badge.name} className="relative overflow-hidden rounded-full">
                                                 <Badge variant="outline" className={cn(badge.color)}>{badge.name}</Badge>
                                                 <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
                                             </div>
@@ -366,6 +425,10 @@ function PlayPageHeader() {
                             <Trophy className="mr-2 h-4 w-4" />
                             <span>Highscores</span>
                         </DropdownMenuItem>
+                         <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
+                            <Award className="mr-2 h-4 w-4" />
+                            <span>Competitions</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
                             <HelpCircle className="mr-2 h-4 w-4" />
                             <span>How to Play</span>
@@ -394,6 +457,7 @@ function PlayPageHeader() {
              <DialogContent>
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
+                {openDialog === 'competitions' && renderCompetitionsContent()}
                 {openDialog === 'how-to-play' && renderHowToPlayContent()}
                 {openDialog === 'about' && (
                     <>
