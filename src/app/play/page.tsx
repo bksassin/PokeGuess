@@ -60,11 +60,22 @@ const calculateTimeLeft = (endDate: string | null) => {
 
 const EventCountdown = ({ endDate }: { endDate: string | null }) => {
     const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(endDate));
+    const [formattedEndDate, setFormattedEndDate] = useState('');
   
     useEffect(() => {
         if (!endDate) return;
 
-        // Set initial time immediately
+        // Format the end date for display
+        const date = new Date(endDate);
+         setFormattedEndDate(date.toLocaleString(undefined, { 
+            month: 'short', 
+            day: 'numeric', 
+            year: 'numeric', 
+            hour: 'numeric', 
+            minute: '2-digit' 
+        }));
+
+        // Set initial time immediately for countdown
         setTimeLeft(calculateTimeLeft(endDate));
     
         const timer = setInterval(() => {
@@ -81,8 +92,8 @@ const EventCountdown = ({ endDate }: { endDate: string | null }) => {
     const formatTime = (time: number) => time.toString().padStart(2, '0');
   
     return (
-      <div className="text-center my-2">
-        <p className="text-sm text-muted-foreground mb-1">Event ends in:</p>
+      <div className="text-center my-2 space-y-2">
+        <p className="text-sm"><span className="text-muted-foreground">Event ends:</span> <span className="font-bold">{formattedEndDate}</span></p>
         <div className="flex justify-center items-baseline gap-2 text-lg font-bold text-primary">
             <div>{timeLeft.days}<span className="text-xs font-normal">D</span></div>
             <div>:</div>
