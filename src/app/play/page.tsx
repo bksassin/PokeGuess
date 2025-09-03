@@ -558,15 +558,20 @@ function PlayPageHeader() {
                     <>
                         <DialogHeader>
                             <DialogTitle>About PokéGuess</DialogTitle>
-                            <DialogDescription>
-                                This game was built for Pokémon enthusiasts to test their knowledge in a fun, interactive way.
-                            </DialogDescription>
                         </DialogHeader>
-                        <div className="py-4 text-sm space-y-2">
-                            <p>Created by: <strong>Brandon Sassin</strong></p>
-                            <p>With help from: <strong>John Pribesh</strong> and <strong>Firebase Studio</strong></p>
+                        <div className="py-4 text-sm space-y-4 text-left">
+                           <p>
+                                PokéGuess is a fan-made trivia game designed for Pokémon enthusiasts who love testing their knowledge of Pokémon cards in a fun, interactive way. Guess the Pokémon from a blurred card image, challenge yourself with limited lives, and climb the leaderboard!
+                           </p>
+                           <div className="space-y-1">
+                                <p>Created by: <strong>Brandon Sassin</strong></p>
+                                <p>With support from: <strong>John Pribesh</strong></p>
+                           </div>
+                           <p>
+                                PokéGuess is powered by the <a href="https://pokemontcg.io/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Pokémon TCG API</a>, which provides the official card data and images used in the game.
+                           </p>
                             <p className="pt-2 text-muted-foreground">
-                                This game is a work in progress. More features, Pokémon cards, and challenges are coming soon! Thank you for playing.
+                                This is a work in progress — new features, cards, and game modes are on the way. Thank you for playing and supporting the project!
                             </p>
                         </div>
                         <DialogFooter>
