@@ -3,8 +3,9 @@
 
 import { db } from '@/lib/firebase';
 import type { PokemonTCGCard } from '@/app/actions';
-import { CollectionReference, collection, getDocs, limit, orderBy, startAfter, query, writeBatch, doc, getCountFromServer, where } from 'firebase/firestore';
+import { CollectionReference, collection, getDocs, limit, orderBy, startAfter, query, writeBatch, doc, getCountFromServer, where, getDoc } from 'firebase/firestore';
 import fetch from 'node-fetch';
+import { CARD_IDS } from './card-ids';
 
 const POKEMON_COLLECTION = 'cards';
 
@@ -18,24 +19,22 @@ const cardsRef = collection(db, POKEMON_COLLECTION) as CollectionReference<Pokem
  * @returns A promise that resolves to an array of PokemonTCGCard objects.
  */
 export async function getRandomCardsFromFirestore(count: number): Promise<PokemonTCGCard[]> {
-    // We limit the random selection to a smaller, more manageable pool to ensure performance and avoid query errors.
-    const queryConstraint = 1000;
-
     const uniqueCards = new Map<string, PokemonTCGCard>();
-    const maxAttempts = 20; // Prevent an infinite loop
+    const shuffledIds = [...CARD_IDS].sort(() => 0.5 - Math.random());
+    const maxAttempts = CARD_IDS.length; 
     let attempts = 0;
 
     while (uniqueCards.size < count && attempts < maxAttempts) {
+        const cardId = shuffledIds[attempts];
         attempts++;
-        const randomOffset = Math.floor(Math.random() * (queryConstraint - count));
-        
-        const q = query(cardsRef, orderBy('__name__'), limit(randomOffset + count));
-        const snapshot = await getDocs(q);
-        const docs = snapshot.docs.slice(randomOffset); // Get the docs from the random offset
-        
-        for (const cardDoc of docs) {
-            if (uniqueCards.size >= count) break;
-            const card = { id: cardDoc.id, ...cardDoc.data() } as PokemonTCGCard;
+
+        if (!cardId) continue;
+
+        const cardRef = doc(db, POKEMON_COLLECTION, cardId);
+        const cardSnap = await getDoc(cardRef);
+
+        if (cardSnap.exists()) {
+            const card = { id: cardSnap.id, ...cardSnap.data() } as PokemonTCGCard;
             if (card.name && !uniqueCards.has(card.name)) {
                 uniqueCards.set(card.name, card);
             }

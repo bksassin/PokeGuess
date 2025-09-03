@@ -6,13 +6,14 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle, Volume2, VolumeX } from 'lucide-react';
-import { getNewQuestion, type Question } from '../actions';
+import { type Question, shuffle } from '../actions';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
 import { updateUserScore } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
 import { CARD_IDS } from '@/services/card-ids';
+import { getRandomCardsFromFirestore } from '@/services/pokemon';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -94,10 +95,6 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   const { toast } = useToast();
   const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
   
-  // New state for card IDs
-  const availableCardIds = useRef<string[]>([]);
-  const usedCardIds = useRef<Set<string>>(new Set());
-
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
@@ -128,32 +125,30 @@ export default function PokemonGame({ user }: PokemonGameProps) {
 
   const displayedMessage = useTypewriter(getMessage());
 
-  const generateAndSetQuestion = () => {
-    if (availableCardIds.current.length < 4) {
-      // Reshuffle if we've run out of cards
-      availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
-      usedCardIds.current.clear();
-    }
-    
-    const fourIds: string[] = [];
-    while(fourIds.length < 4 && availableCardIds.current.length > 0) {
-        const id = availableCardIds.current.pop();
-        if(id && !usedCardIds.current.has(id)) {
-            fourIds.push(id);
-        }
-    }
-
-    if(fourIds.length < 4) {
-        toast({ title: "Error", description: "Could not get enough unique cards to form a question.", variant: "destructive" });
-        return;
-    }
-    
-    fourIds.forEach(id => usedCardIds.current.add(id));
-
+ const generateAndSetQuestion = () => {
     startTransition(async () => {
       try {
-        const newQuestion = await getNewQuestion(fourIds);
-        setQuestion(newQuestion);
+        const fourPokemon = await getRandomCardsFromFirestore(4);
+
+        // Designate a random one as the correct answer
+        const correctPokemon = fourPokemon[Math.floor(Math.random() * fourPokemon.length)];
+
+        // The choices are the names of all four Pokémon
+        const choices = fourPokemon.map(p => p.name);
+
+        // Shuffle the choices so the correct answer isn't always first
+        const allChoices = shuffle(choices);
+
+        setQuestion({
+            card: {
+                id: correctPokemon.id,
+                name: correctPokemon.name,
+                imageUrl: correctPokemon.images.small,
+                type: correctPokemon.types[0],
+            },
+            choices: allChoices,
+        });
+
       } catch (error) {
         console.error("Failed to generate question:", error);
         toast({ title: "Error", description: "Could not load a new question.", variant: "destructive" });
@@ -172,8 +167,6 @@ export default function PokemonGame({ user }: PokemonGameProps) {
   };
 
   useEffect(() => {
-    // Initial shuffle of all card IDs
-    availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
     generateAndSetQuestion();
     playBackgroundMusic();
 
@@ -243,10 +236,6 @@ export default function PokemonGame({ user }: PokemonGameProps) {
     setAttempts(0);
     setQuestion(null);
     
-    // Reshuffle and start
-    availableCardIds.current = [...CARD_IDS].sort(() => 0.5 - Math.random());
-    usedCardIds.current.clear();
-
     generateAndSetQuestion();
     playBackgroundMusic();
   }
