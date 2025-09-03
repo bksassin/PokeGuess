@@ -401,11 +401,7 @@ function PlayPageHeader() {
         </div>
 
          <div className="py-4">
-          {competitionLoading ? (
-             <div className="flex items-center justify-center p-4">
-                <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-          ) : competitionScores.length > 0 ? (
+          {competitionScores.length > 0 ? (
             <ul className="space-y-2">
               {competitionScores.map((scoreUser, index) => {
                 const rank = index + 1;
