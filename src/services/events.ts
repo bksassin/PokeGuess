@@ -8,8 +8,8 @@ import type { User as FirebaseUser } from 'firebase/auth';
 export interface Event {
     id: string;
     name: string;
-    startDate: string; // Changed to string
-    endDate: string; // Changed to string
+    startDate: string; 
+    endDate: string; 
     active: boolean;
 }
 
@@ -19,7 +19,7 @@ export interface EventScore {
     photoURL: string | null;
     score: number;
     roundsPlayed: number;
-    submittedAt: any;
+    submittedAt: string; // Changed to string
 }
 
 /**
@@ -73,24 +73,25 @@ export async function submitScoreToActiveEvents(user: FirebaseUser, score: numbe
 
         const userScoreSnap = await getDoc(userScoreRef);
 
+        const scoreData = {
+            uid: user.uid,
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            score: score,
+            roundsPlayed: roundsPlayed,
+            submittedAt: serverTimestamp()
+        };
+
         if (userScoreSnap.exists()) {
             // User has a score for this event, check if new one is higher
             const currentScore = userScoreSnap.data().score || 0;
             if (score > currentScore) {
                 // New high score for this event, update it
-                await setDoc(userScoreRef, { score: score, roundsPlayed: roundsPlayed, submittedAt: serverTimestamp() }, { merge: true });
+                await setDoc(userScoreRef, scoreData, { merge: true });
             }
         } else {
             // No score for this event yet, create a new one
-            const newScoreEntry: EventScore = {
-                uid: user.uid,
-                displayName: user.displayName,
-                photoURL: user.photoURL,
-                score: score,
-                roundsPlayed: roundsPlayed,
-                submittedAt: serverTimestamp()
-            };
-            await setDoc(userScoreRef, newScoreEntry);
+            await setDoc(userScoreRef, scoreData);
         }
     }
 }
@@ -126,7 +127,13 @@ export async function getActiveEventDetails(): Promise<{ event: Event | null; sc
     const scoresQuery = query(scoresRef, orderBy('score', 'desc'), limit(10));
     
     const scoresSnapshot = await getDocs(scoresQuery);
-    const scores = scoresSnapshot.docs.map(doc => doc.data() as EventScore);
+    const scores = scoresSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            ...data,
+            submittedAt: data.submittedAt?.toDate ? data.submittedAt.toDate().toISOString() : new Date().toISOString(),
+        } as EventScore;
+    });
 
     return { event: serializableEvent, scores };
 }
