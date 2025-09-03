@@ -298,24 +298,24 @@ export default function PokemonGame({ user }: PokemonGameProps) {
                         <div className="w-3 h-3 bg-green-500 rounded-full border border-black/50"></div>
                     </div>
                 </div>
-                 <div className="relative bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
+                 <div className="bg-gray-800/50 text-white font-bold py-1 px-3 rounded-lg shadow-md text-center mr-4">
                     Score: {score}
-                    {scoreChange && (
-                        <span
-                        key={scoreChange.key}
-                        className={cn(
-                            'absolute right-0 -top-8 text-xl font-bold animate-score-pop',
-                            scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
-                        )}
-                        >
-                        {scoreChange.value > 0 ? `+${scoreChange.value}` : scoreChange.value}
-                        </span>
-                    )}
                 </div>
             </div>
 
             {/* Card display */}
-             <div className="aspect-[63/88] w-full max-w-[18rem] rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow">
+             <div className="aspect-[63/88] w-full max-w-[18rem] rounded-lg flex items-center justify-center bg-black/30 p-2 shadow-inner flex-grow relative">
+                {scoreChange && (
+                    <span
+                    key={scoreChange.key}
+                    className={cn(
+                        'absolute z-10 text-4xl font-bold animate-score-pop pointer-events-none',
+                        scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
+                    )}
+                    >
+                    {scoreChange.value > 0 ? `+${scoreChange.value}` : scoreChange.value}
+                    </span>
+                )}
                 <div className="w-full h-full bg-gray-700/50 rounded-md relative shadow-lg">
                     {isPending || !question ? (
                         <Skeleton className="w-full h-full rounded-lg bg-gray-500/50" />

@@ -249,19 +249,8 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                 </div>
               </div>
 
-              <div className="relative flex flex-col items-center text-white">
+              <div className="flex flex-col items-center text-white">
                  <span className="font-bold text-sm">Score: {score}</span>
-                 {scoreChange && (
-                    <span
-                      key={scoreChange.key}
-                      className={cn(
-                        'absolute -top-6 text-lg font-bold animate-score-pop',
-                        scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
-                      )}
-                    >
-                      {scoreChange.value > 0 ? `+${scoreChange.value}` : scoreChange.value}
-                    </span>
-                 )}
               </div>
             
               <div className={cn("flex items-center gap-2 text-white rounded-full p-1", lifeLost && 'animate-life-lost')}>
@@ -292,6 +281,17 @@ export default function PokemonGameMobile({ user }: PokemonGameProps) {
                         />
                       )
                     )}
+                    {scoreChange && (
+                        <span
+                          key={scoreChange.key}
+                          className={cn(
+                            'absolute inset-0 flex items-center justify-center text-4xl font-bold animate-score-pop pointer-events-none',
+                            scoreChange.value > 0 ? 'text-green-400' : 'text-yellow-400'
+                          )}
+                        >
+                          {scoreChange.value > 0 ? `+${scoreChange.value}` : scoreChange.value}
+                        </span>
+                     )}
                     {(isPending || !question) && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
                         <Loader2 className="h-8 w-8 animate-spin text-white" />
