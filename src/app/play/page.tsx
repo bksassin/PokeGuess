@@ -285,10 +285,11 @@ function PlayPageHeader() {
         <DialogHeader>
           <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
-           {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
         </DialogHeader>
 
-        <div className="mb-4">
+        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
+        
+        <div className="my-4">
             <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
             <div className="space-y-2">
                  {prizes.map(({rank, text}) => (
