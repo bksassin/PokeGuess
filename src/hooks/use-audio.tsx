@@ -42,6 +42,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     playlist: AudioKeys[];
     currentTrackIndex: number;
     isPlayingBg: boolean;
+    bgPausedManually: boolean; // Tracks if the user paused vs. browser paused
   } | null>(null);
 
   const [isMuted, setIsMuted] = useState(false);
@@ -87,7 +88,32 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
       playlist: [],
       currentTrackIndex: 0,
       isPlayingBg: false,
+      bgPausedManually: false,
     };
+    
+    const handleVisibilityChange = () => {
+        if (!audioRef.current || !audioRef.current.isPlayingBg) return;
+
+        const currentTrackKey = audioRef.current.playlist[audioRef.current.currentTrackIndex];
+        if (!currentTrackKey) return;
+
+        const audio = audioRef.current.elements[currentTrackKey];
+
+        if (document.hidden) {
+            // Tab is not visible, pause music
+            if (!audio.paused) {
+                audio.pause();
+                audioRef.current.bgPausedManually = false;
+            }
+        } else {
+            // Tab is visible, resume music if it wasn't paused by the user
+            if (audio.paused && !audioRef.current.bgPausedManually) {
+                 audio.play().catch(e => console.error("Error resuming audio:", e));
+            }
+        }
+    }
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Cleanup function to remove event listeners when the app is closed.
     return () => {
@@ -97,6 +123,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
           audio.removeEventListener('ended', playNextTrack);
         }
       });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [playNextTrack]);
 
@@ -128,6 +155,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     if (!audioRef.current || !audioRef.current.isPlayingBg) return;
 
     audioRef.current.isPlayingBg = false;
+    audioRef.current.bgPausedManually = true; // User action
     const currentTrackKey = audioRef.current.playlist[audioRef.current.currentTrackIndex];
     if (currentTrackKey) {
         const audio = audioRef.current.elements[currentTrackKey];
@@ -147,6 +175,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     stopBackgroundMusic();
 
     audioRef.current.isPlayingBg = true;
+    audioRef.current.bgPausedManually = false;
     audioRef.current.playlist = tracks;
     audioRef.current.currentTrackIndex = 0;
     
@@ -156,7 +185,10 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     if (audio) {
         audio.muted = isMuted;
         audio.currentTime = 0;
-        audio.play().catch(error => console.error(`Error playing sound ${initialTrackKey}:`, error));
+        // Only play if the document is not hidden
+        if (!document.hidden) {
+           audio.play().catch(error => console.error(`Error playing sound ${initialTrackKey}:`, error));
+        }
     }
   }, [isMuted, stopBackgroundMusic]);
 
