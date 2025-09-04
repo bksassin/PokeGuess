@@ -29,6 +29,80 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 const MIN_PASSWORD_LENGTH = 6;
 
+function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: boolean, onOpenChange: (open: boolean) => void, initialEmail: string }) {
+  const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (initialEmail) {
+      setEmail(initialEmail);
+    }
+  }, [initialEmail]);
+
+  const handlePasswordReset = async () => {
+    if (!email) {
+      toast({
+        title: 'Email Required',
+        description: 'Please enter your email address to reset your password.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: 'Password Reset Email Sent',
+        description: 'Check your inbox for instructions to reset your password.',
+      });
+      onOpenChange(false); // Close modal on success
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Reset Password</DialogTitle>
+          <DialogDescription>
+            Enter your email address and we'll send you a link to reset your password.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="email-reset">Email</Label>
+            <Input
+              id="email-reset"
+              type="email"
+              placeholder="ash@ketch.um"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>Cancel</Button>
+          <Button onClick={handlePasswordReset} disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Send Reset Email
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
 function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onSignUpSuccess: () => void }) {
   const [step, setStep] = useState(1); // 1: Username, 2: Phone, 3: Verify
   const [username, setUsername] = useState('');
@@ -330,35 +404,11 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPhoneSignInModalOpen, setIsPhoneSignInModalOpen] = useState(false);
   const [isPhoneSignUpModalOpen, setIsPhoneSignUpModalOpen] = useState(false);
+  const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+
   const router = useRouter();
   const { toast } = useToast();
-
-  const handlePasswordReset = async () => {
-    if (!email) {
-      toast({
-        title: 'Email Required',
-        description: 'Please enter your email address to reset your password.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, email);
-      toast({
-        title: 'Password Reset Email Sent',
-        description: 'Check your inbox for instructions to reset your password.',
-      });
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleSignUp = async () => {
      if (!username) {
@@ -390,7 +440,7 @@ export default function LoginPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName: username });
-      await getOrCreateUser(userCredential.user); // Create user doc in Firestore
+      await getOrCreateUser(userCredential.user);
       await auth.currentUser?.reload(); // IMPORTANT: Reload user to get latest profile
       toast({ title: 'Success', description: 'Account created successfully!' });
       router.push('/play');
@@ -407,14 +457,16 @@ export default function LoginPage() {
 
   const handleSignIn = async () => {
     setIsLoading(true);
+    setShowForgotPassword(false);
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: 'Success', description: 'Signed in successfully!' });
       router.push('/play');
     } catch (error: any) {
+      setShowForgotPassword(true);
       toast({
         title: 'Error',
-        description: error.message,
+        description: "Invalid email or password.",
         variant: 'destructive',
       });
     } finally {
@@ -444,6 +496,11 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
+      <PasswordResetModal
+        isOpen={isPasswordResetModalOpen}
+        onOpenChange={setIsPasswordResetModalOpen}
+        initialEmail={email}
+      />
       <PhoneSignInModal 
         isOpen={isPhoneSignInModalOpen} 
         onOpenChange={setIsPhoneSignInModalOpen}
@@ -479,12 +536,7 @@ export default function LoginPage() {
                 />
               </div>
               <div className="space-y-2">
-                 <div className="flex items-center justify-between">
-                    <Label htmlFor="password-signin">Password</Label>
-                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={handlePasswordReset} disabled={isLoading || !email}>
-                      Forgot Password?
-                    </Button>
-                </div>
+                <Label htmlFor="password-signin">Password</Label>
                 <Input
                   id="password-signin"
                   type="password"
@@ -493,6 +545,11 @@ export default function LoginPage() {
                   disabled={isLoading}
                 />
               </div>
+               {showForgotPassword && (
+                 <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => setIsPasswordResetModalOpen(true)} disabled={isLoading}>
+                    Forgot Password?
+                 </Button>
+               )}
               <Button onClick={handleSignIn} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Sign In with Email
@@ -600,5 +657,3 @@ declare global {
         recaptchaVerifier: RecaptchaVerifier;
     }
 }
-
-    
