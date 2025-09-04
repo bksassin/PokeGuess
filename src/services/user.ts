@@ -69,18 +69,18 @@ export async function isUsernameTaken(username: string): Promise<boolean> {
  * Updates the last login time if the user already exists.
  * Does not overwrite existing displayName on subsequent logins.
  * @param user The user object from Firebase Auth.
+ * @returns {Promise<boolean>} A promise that resolves to true if a new user was created, and false if the user already existed.
  */
-export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
+export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
   const userRef = doc(db, 'users', user.uid);
   const userSnap = await getDoc(userRef);
 
   if (!userSnap.exists()) {
     // User is new, create a new document.
-    // displayName from auth is used for email/pass signup, but will be null for Google/Phone.
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: user.displayName, // This will be the Trainer Name from signup, or null
+      displayName: null, // Always start with null to force Trainer Name selection
       photoURL: user.photoURL,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
@@ -90,15 +90,19 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
     };
     try {
       await setDoc(userRef, newUser);
+      return true; // A new user was created
     } catch (error) {
       console.error('Error creating user document:', error);
+      return false; // Creation failed
     }
   } else {
     // User exists, just update last login time
     try {
       await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
+      return false; // User already existed
     } catch (error) {
         console.error('Error updating user last login:', error);
+        return false;
     }
   }
 };

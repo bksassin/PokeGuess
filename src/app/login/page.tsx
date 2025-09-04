@@ -233,10 +233,8 @@ function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: b
     setIsLoading(true);
     try {
       const userCredential = await confirmationResult.confirm(verificationCode);
-      // User is created, now update their profile and create DB record
-      await updateProfile(userCredential.user, { displayName: username });
       await getOrCreateUser(userCredential.user);
-      await auth.currentUser?.reload(); // IMPORTANT: Reload user to get latest profile
+      await updateUserDisplayName(userCredential.user.uid, username);
       toast({ title: 'Success', description: 'Signed up successfully!' });
       onSignUpSuccess();
     } catch (error: any) {
@@ -375,8 +373,14 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
     setIsLoading(true);
     try {
       const userCredential = await confirmationResult.confirm(verificationCode);
-      await getOrCreateUser(userCredential.user);
-      toast({ title: 'Success', description: 'Signed in successfully!' });
+      const isNewUser = await getOrCreateUser(userCredential.user);
+      if (isNewUser) {
+        // This case should be handled by the PhoneSignUpModal, but as a fallback:
+        toast({ title: 'Welcome!', description: 'Please set your Trainer Name.' });
+        // Potentially open another modal here if needed, or handle it on the play page.
+      } else {
+        toast({ title: 'Success', description: 'Signed in successfully!' });
+      }
       onSignInSuccess();
     } catch (error: any) {
       toast({ title: 'Error', description: 'Invalid verification code.', variant: 'destructive' });
@@ -499,9 +503,8 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(userCredential.user, { displayName: username });
       await getOrCreateUser(userCredential.user);
-      await auth.currentUser?.reload(); // IMPORTANT: Reload user to get latest profile
+      await updateUserDisplayName(userCredential.user.uid, username);
       toast({ title: 'Success', description: 'Account created successfully!' });
       router.push('/play');
     } catch (error: any) {
@@ -539,16 +542,14 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
-      await getOrCreateUser(userCredential.user);
+      const isNewUser = await getOrCreateUser(userCredential.user);
       
-      // Reload user to get latest profile info from Firestore (via useAuth hook)
-      await auth.currentUser?.reload(); 
-      const freshUser = auth.currentUser;
-
-      if (freshUser && !freshUser.displayName) {
-        setGoogleUser(freshUser);
+      if (isNewUser) {
+        // This is a brand new user, force them to set a Trainer Name
+        setGoogleUser(userCredential.user);
         setIsTrainerNameModalOpen(true);
       } else {
+        // This is a returning user
         toast({ title: 'Success', description: 'Signed in with Google successfully!' });
         router.push('/play');
       }
