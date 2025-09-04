@@ -222,5 +222,3 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
-
-    

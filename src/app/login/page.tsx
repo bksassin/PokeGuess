@@ -13,21 +13,78 @@ import {
   RecaptchaVerifier,
   signInWithPhoneNumber,
   type ConfirmationResult,
+  type User as FirebaseUser,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Chrome, Loader2, Phone } from 'lucide-react';
+import { Chrome, Loader2, Phone, Check, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { getOrCreateUser, isUsernameTaken } from '@/services/user';
+import { getOrCreateUser, isUsernameTaken, updateUserDisplayName } from '@/services/user';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 
 const MIN_PASSWORD_LENGTH = 6;
+
+
+function SetTrainerNameModal({ user, isOpen, onOpenChange, onNameSet }: { user: FirebaseUser | null, isOpen: boolean, onOpenChange: (open: boolean) => void, onNameSet: () => void }) {
+    const [trainerName, setTrainerName] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+  
+    const handleSave = async () => {
+      if (!user) return;
+      if (!trainerName.trim()) {
+        toast({ title: "Trainer Name Required", description: "Please choose a Trainer Name.", variant: "destructive" });
+        return;
+      }
+      setIsLoading(true);
+      const { success, message } = await updateUserDisplayName(user.uid, trainerName.trim());
+      if (success) {
+        toast({ title: "Welcome!", description: "Your Trainer Name has been set." });
+        onNameSet();
+      } else {
+        toast({ title: "Error", description: message, variant: "destructive" });
+      }
+      setIsLoading(false);
+    };
+  
+    return (
+      <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Choose Your Trainer Name</DialogTitle>
+            <DialogDescription>
+              This name will be displayed on leaderboards. Choose wisely!
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-trainer-name">Trainer Name</Label>
+              <Input
+                id="new-trainer-name"
+                type="text"
+                placeholder="PokeMaster123"
+                value={trainerName}
+                onChange={(e) => setTrainerName(e.target.value)}
+                disabled={isLoading}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSave} disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Name
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+}
 
 function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: boolean, onOpenChange: (open: boolean) => void, initialEmail: string }) {
   const [email, setEmail] = useState('');
@@ -406,6 +463,9 @@ export default function LoginPage() {
   const [isPhoneSignUpModalOpen, setIsPhoneSignUpModalOpen] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [isTrainerNameModalOpen, setIsTrainerNameModalOpen] = useState(false);
+  const [googleUser, setGoogleUser] = useState<FirebaseUser | null>(null);
+
 
   const router = useRouter();
   const { toast } = useToast();
@@ -480,8 +540,18 @@ export default function LoginPage() {
     try {
       const userCredential = await signInWithPopup(auth, provider);
       await getOrCreateUser(userCredential.user);
-      toast({ title: 'Success', description: 'Signed in with Google successfully!' });
-      router.push('/play');
+      
+      // Reload user to get latest profile info from Firestore (via useAuth hook)
+      await auth.currentUser?.reload(); 
+      const freshUser = auth.currentUser;
+
+      if (freshUser && !freshUser.displayName) {
+        setGoogleUser(freshUser);
+        setIsTrainerNameModalOpen(true);
+      } else {
+        toast({ title: 'Success', description: 'Signed in with Google successfully!' });
+        router.push('/play');
+      }
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -510,6 +580,12 @@ export default function LoginPage() {
         isOpen={isPhoneSignUpModalOpen}
         onOpenChange={setIsPhoneSignUpModalOpen}
         onSignUpSuccess={() => router.push('/play')}
+      />
+      <SetTrainerNameModal
+        user={googleUser}
+        isOpen={isTrainerNameModalOpen}
+        onOpenChange={setIsTrainerNameModalOpen}
+        onNameSet={() => router.push('/play')}
       />
 
       <Tabs defaultValue="signin" className="w-full max-w-md">
