@@ -80,9 +80,10 @@ const CardIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 interface PokemonGameProps {
   user: FirebaseUser | null;
+  onGameEnd: () => void;
 }
 
-export default function PokemonGame({ user }: PokemonGameProps) {
+export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -189,9 +190,10 @@ export default function PokemonGame({ user }: PokemonGameProps) {
         updateUserScore(user.uid, score, roundsPlayed);
         submitScoreAction(user, score, roundsPlayed);
         stopBackgroundMusic();
+        onGameEnd();
     }
   // Correctly depend on isGameOver to stop music.
-  }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic]);
+  }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic, onGameEnd]);
 
 
   const handleAnswerClick = (answer: string) => {

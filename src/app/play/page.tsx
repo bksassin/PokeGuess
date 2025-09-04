@@ -26,14 +26,14 @@ import { Badge } from '@/components/ui/badge';
 import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
-import { useState, useEffect } from 'react';
-import { getOrCreateUser, getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
+import { useState, useEffect, useCallback } from 'react';
+import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
 import { getActiveEventDetails, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import {getRandomCardsFromFirestore} from "@/services/pokemon";
+import { getRandomCardsFromFirestore } from "@/services/pokemon";
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import Image from 'next/image';
@@ -180,69 +180,59 @@ const HowToPlayContent = () => (
 );
 
 
-function PlayPageHeader() {
-  const { user, loading, signOut } = useAuth();
-  const [openDialog, setOpenDialog] = useState<string | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
-  const [highScoresLoading, setHighScoresLoading] = useState(false);
-  const [activeEvent, setActiveEvent] = useState<Event | null>(null);
-  const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
-  const [competitionLoading, setCompetitionLoading] = useState(false);
-  const [isSendingReset, setIsSendingReset] = useState(false);
-  const { toast } = useToast();
-  
-  useEffect(() => {
-    async function fetchDialogData() {
-      // Always fetch user profile if logged in for avatar
-      if (user && !userProfile) {
-        setProfileLoading(true);
-        await getOrCreateUser(user);
-        const profile = await getUserProfile(user.uid);
-        setUserProfile(profile);
-        setProfileLoading(false);
-      }
-      if (openDialog === 'highscores') {
-        setHighScoresLoading(true);
-        const scores = await getHighScores();
-        setHighScores(scores);
-        setHighScoresLoading(false);
-      }
-       if (openDialog === 'competitions') {
-        setCompetitionLoading(true);
-        const { event, scores } = await getActiveEventDetails();
-        setActiveEvent(event);
-        setCompetitionScores(scores);
-        setCompetitionLoading(false);
-      }
-    }
+function PlayPageHeader({
+    userProfile,
+    onSignOut,
+    onProfileUpdate,
+}: {
+    userProfile: UserProfileWithBadges | null;
+    onSignOut: () => void;
+    onProfileUpdate: () => void;
+}) {
+    const { user, loading } = useAuth();
+    const [openDialog, setOpenDialog] = useState<string | null>(null);
+    const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
+    const [highScoresLoading, setHighScoresLoading] = useState(false);
+    const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+    const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
+    const [competitionLoading, setCompetitionLoading] = useState(false);
+    const [isSendingReset, setIsSendingReset] = useState(false);
+    const { toast } = useToast();
 
-     // Fetch active event for menu item name on component mount
-    async function fetchActiveEventName() {
-        if (!activeEvent) {
-             const { event } = await getActiveEventDetails();
-             setActiveEvent(event);
+    useEffect(() => {
+        async function fetchDialogData() {
+            if (openDialog === 'profile' && user) {
+                onProfileUpdate(); // Request a profile update when opening the modal
+            }
+            if (openDialog === 'highscores') {
+                setHighScoresLoading(true);
+                const scores = await getHighScores();
+                setHighScores(scores);
+                setHighScoresLoading(false);
+            }
+            if (openDialog === 'competitions') {
+                setCompetitionLoading(true);
+                const { event, scores } = await getActiveEventDetails();
+                setActiveEvent(event);
+                setCompetitionScores(scores);
+                setCompetitionLoading(false);
+            }
         }
-    }
 
-    fetchActiveEventName();
+        async function fetchActiveEventName() {
+            if (!activeEvent) {
+                const { event } = await getActiveEventDetails();
+                setActiveEvent(event);
+            }
+        }
 
-    if(openDialog) {
-        fetchDialogData();
-    }
-  }, [user, openDialog, userProfile, activeEvent]);
+        fetchActiveEventName();
 
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      setUserProfile(null);
-      setOpenDialog(null); // Close any open dialogs on sign out
-    } catch (error) {
-      console.error("Error signing out:", error);
-    }
-  }
-  
+        if (openDialog) {
+            fetchDialogData();
+        }
+    }, [openDialog, user, onProfileUpdate, activeEvent]);
+
   const handlePasswordReset = async () => {
     if (!user || !user.email) {
         toast({ title: "Error", description: "You must be signed in with an email to reset your password.", variant: "destructive" });
@@ -263,7 +253,7 @@ function PlayPageHeader() {
   const renderProfileContent = () => {
     const mainContent = (
         <>
-            {loading || profileLoading ? (
+            {loading ? (
                  <div className="py-4 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                         <Skeleton className="h-20 w-20 rounded-full" />
@@ -329,7 +319,7 @@ function PlayPageHeader() {
         </>
     );
 
-    const footer = loading || profileLoading ? null : !user || !userProfile ? (
+    const footer = loading ? null : !user || !userProfile ? (
         <DialogFooter className="sm:justify-start">
              <DialogClose asChild>
                 <Link href="/login">
@@ -569,7 +559,7 @@ function PlayPageHeader() {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {user ? (
-                        <DropdownMenuItem onSelect={handleSignOut}>
+                        <DropdownMenuItem onSelect={onSignOut}>
                             <LogOut className="mr-2 h-4 w-4" />
                             <span>Sign Out</span>
                         </DropdownMenuItem>
@@ -625,38 +615,73 @@ function PlayPageHeader() {
 export default function PlayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const { user, loading: authLoading } = useAuth();
+  const [showEventNotification, setShowEventNotification] = useState(false);
+  const { user, loading: authLoading, signOut } = useAuth();
+  const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
+  const [activeEvent, setActiveEvent] = useState<Event | null>(null);
   const isMobile = useIsMobile();
   const { toast } = useToast();
-
-  const checkDb = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // Check if there are any cards in the database. We only need 1 to confirm.
-      const pokemon = await getRandomCardsFromFirestore(1);
-      if (pokemon.length === 0) {
-          throw new Error('No cards found in the database.');
-      }
-    } catch (e: any) {
-      console.error("Failed to fetch initial Pokémon list:", e);
-      setError(e.message || "Could not load game data.");
-    } finally {
-      setLoading(false);
+  
+  const fetchUserProfile = useCallback(async () => {
+    if (user) {
+        const profile = await getUserProfile(user.uid);
+        setUserProfile(profile);
+    } else {
+        setUserProfile(null);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
-    checkDb();
-    // Show the "How to Play" modal only on the first visit.
+    async function checkDbAndEvents() {
+        setLoading(true);
+        setError(null);
+        try {
+            const pokemon = await getRandomCardsFromFirestore(1);
+            if (pokemon.length === 0) {
+                throw new Error('No cards found in the database.');
+            }
+            const { event } = await getActiveEventDetails();
+            setActiveEvent(event);
+
+            const hasSeenEvent = sessionStorage.getItem(`seenEvent_${event?.id}`);
+            if (event && !hasSeenEvent) {
+                setShowEventNotification(true);
+            }
+
+        } catch (e: any) {
+            console.error("Failed to load game data:", e);
+            setError(e.message || "Could not load game data.");
+        } finally {
+            setLoading(false);
+        }
+    }
+    
+    checkDbAndEvents();
+    fetchUserProfile();
+
     const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
     if (!hasSeenIntro) {
       setShowHowToPlay(true);
       sessionStorage.setItem('hasSeenIntro', 'true');
     }
-  }, []);
+  }, [user, fetchUserProfile]);
+  
+  const handleProfileUpdate = useCallback(() => {
+      fetchUserProfile();
+  }, [fetchUserProfile]);
+
+  const handleSignOut = () => {
+      signOut();
+      setUserProfile(null);
+  }
+
+  const handleEventNotificationClose = () => {
+    setShowEventNotification(false);
+    if (activeEvent) {
+        sessionStorage.setItem(`seenEvent_${activeEvent.id}`, 'true');
+    }
+  }
 
   const renderContent = () => {
     if (loading || authLoading) {
@@ -676,20 +701,36 @@ export default function PlayPage() {
       );
     }
     
-    return isMobile ? (
-        <PokemonGameMobile user={user} />
-    ) : (
-        <PokemonGame user={user} />
-    );
+    const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
+    return <GameComponent user={user} onGameEnd={handleProfileUpdate} />
   };
 
   return (
     <div className="relative h-screen overflow-auto bg-gray-900">
-      <PlayPageHeader />
+      <PlayPageHeader 
+        userProfile={userProfile} 
+        onSignOut={handleSignOut}
+        onProfileUpdate={handleProfileUpdate}
+      />
       <Dialog open={showHowToPlay} onOpenChange={setShowHowToPlay}>
         <DialogContent>
             <HowToPlayContent />
         </DialogContent>
+      </Dialog>
+      <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                     <Award className="text-primary" /> Event is Live!
+                  </DialogTitle>
+                  <DialogDescription>
+                      The "{activeEvent?.name}" event is currently active. Your scores will be submitted to the event leaderboard. Good luck!
+                  </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                  <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
+              </DialogFooter>
+          </DialogContent>
       </Dialog>
       <main className="h-[calc(100vh-3rem)]">
         {renderContent()}
@@ -697,3 +738,4 @@ export default function PlayPage() {
     </div>
   );
 }
+
