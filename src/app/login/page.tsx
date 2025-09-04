@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   createUserWithEmailAndPassword,
@@ -35,10 +35,12 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
-    if (isOpen && !window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container-modal', {
+    if (isOpen && recaptchaContainerRef.current && !window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible',
       });
     }
@@ -100,7 +102,7 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
         onOpenChange(open);
     }}>
       <DialogContent>
-        <div id="recaptcha-container-modal"></div>
+        <div ref={recaptchaContainerRef}></div>
         <DialogHeader>
           <DialogTitle>Sign In with Phone</DialogTitle>
           <DialogDescription>Enter your phone number to receive a verification code.</DialogDescription>
