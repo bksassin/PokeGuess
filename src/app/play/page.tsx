@@ -402,43 +402,43 @@ function PlayPageHeader() {
         
          <div className="py-4">
             <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
-          {competitionScores.length > 0 ? (
-            <ul className="space-y-2">
-              {competitionScores.map((scoreUser, index) => {
-                const rank = index + 1;
-                return (
-                  <li key={scoreUser.uid} 
-                      className={cn(
-                        "flex items-center gap-4 p-2 rounded-lg transition-colors",
-                        rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
-                        rank === 2 && "bg-slate-400/10 border border-slate-400/20",
-                        rank === 3 && "bg-orange-500/10 border border-orange-500/20"
-                      )}
-                  >
-                    <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
-                    <Avatar className="h-9 w-9">
-                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
-                        <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <p className="font-medium">{scoreUser.displayName}</p>
-                    </div>
-                    <p className="font-bold">{scoreUser.score}</p>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
-          )}
+            {!competitionLoading && competitionScores.length > 0 ? (
+                <ul className="space-y-2">
+                {competitionScores.map((scoreUser, index) => {
+                    const rank = index + 1;
+                    return (
+                    <li key={scoreUser.uid} 
+                        className={cn(
+                            "flex items-center gap-4 p-2 rounded-lg transition-colors",
+                            rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
+                            rank === 2 && "bg-slate-400/10 border border-slate-400/20",
+                            rank === 3 && "bg-orange-500/10 border border-orange-500/20"
+                        )}
+                    >
+                        <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                            <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                        <p className="font-medium">{scoreUser.displayName}</p>
+                        </div>
+                        <p className="font-bold">{scoreUser.score}</p>
+                    </li>
+                    )
+                })}
+                </ul>
+            ) : (
+                <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
+            )}
         </div>
         
         <Separator className="my-4" />
 
         <div className="space-y-2 text-sm text-left">
             <h3 className="font-bold text-lg text-center">Claiming Your Prize</h3>
-            <p>Winners can claim prizes in person at the conclusion of the event at the Tidewater Comicon card show.</p>
-            <p>If you are unable to attend, please contact us through our social media channels to arrange for your prizes to be mailed to you.</p>
+            <p>Winners can claim prizes in person at the conclusion of the event at the 757 Card Show.</p>
+            <p>If you are unable to attend, we will contact you via your registered email address to arrange for your prizes to be mailed.</p>
         </div>
 
          <DialogFooter className="mt-4">
