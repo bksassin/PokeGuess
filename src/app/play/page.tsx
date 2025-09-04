@@ -37,9 +37,10 @@ import { getRandomCardsFromFirestore } from "@/services/pokemon";
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import Image from 'next/image';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const calculateTimeLeft = (endDate: string | null) => {
     if (!endDate) return { days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 };
@@ -203,7 +204,7 @@ function PlayPageHeader({
     
     // State for editing display name
     const [isEditingName, setIsEditingName] = useState(false);
-    const [newDisplayName, setNewDisplayName] = useState(userProfile?.displayName || '');
+    const [newDisplayName, setNewDisplayName] = useState('');
     const [isUpdatingName, setIsUpdatingName] = useState(false);
 
     useEffect(() => {
@@ -291,7 +292,7 @@ function PlayPageHeader({
   const renderProfileContent = () => {
     const mainContent = (
         <>
-            {loading ? (
+            {loading || !userProfile ? (
                  <div className="py-4 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                         <Skeleton className="h-20 w-20 rounded-full" />
@@ -305,7 +306,7 @@ function PlayPageHeader({
                         <Skeleton className="h-24 w-full" />
                     </div>
                  </div>
-            ) : !user || !userProfile ? (
+            ) : !user ? (
                  <DialogDescription>
                     Sign in to view your profile and save your progress.
                  </DialogDescription>
@@ -390,7 +391,7 @@ function PlayPageHeader({
         </>
     );
 
-    const footer = loading ? null : !user || !userProfile ? (
+    const footer = loading ? null : !user ? (
         <DialogFooter className="sm:justify-start">
              <DialogClose asChild>
                 <Link href="/login">
