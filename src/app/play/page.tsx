@@ -28,7 +28,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect, useCallback } from 'react';
 import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
-import { getActiveEventDetails, type EventScore, type Event } from '@/services/events';
+import { getActiveEventDetails, getEventScoreForUser, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -196,13 +196,16 @@ function PlayPageHeader({
     const [activeEvent, setActiveEvent] = useState<Event | null>(null);
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
     const [competitionLoading, setCompetitionLoading] = useState(false);
+    const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
     const [isSendingReset, setIsSendingReset] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
         async function fetchDialogData() {
-            if (openDialog === 'profile' && user) {
+            if (openDialog === 'profile' && user && activeEvent) {
                 onProfileUpdate(); // Request a profile update when opening the modal
+                const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                setUserEventScore(score);
             }
             if (openDialog === 'highscores') {
                 setHighScoresLoading(true);
@@ -295,6 +298,12 @@ function PlayPageHeader({
                         <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
                         </div>
                     </div>
+                    {activeEvent && userEventScore && (
+                         <div className="rounded-lg border p-4 bg-primary/10">
+                            <p className="text-sm text-muted-foreground">{activeEvent.name} Score</p>
+                            <p className="text-2xl font-bold">{userEventScore.score}</p>
+                         </div>
+                    )}
                     <div>
                         <h4 className="text-md font-semibold mb-2">Highest Badge</h4>
                         <div className="flex flex-wrap gap-2">
@@ -738,4 +747,3 @@ export default function PlayPage() {
     </div>
   );
 }
-

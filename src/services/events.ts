@@ -137,3 +137,31 @@ export async function getActiveEventDetails(): Promise<{ event: Event | null; sc
 
     return { event: serializableEvent, scores };
 }
+
+/**
+ * Fetches a single user's score for a specific event.
+ * @param eventId The ID of the event.
+ * @param uid The user's ID.
+ * @returns The user's EventScore for that event, or null if they haven't played.
+ */
+export async function getEventScoreForUser(eventId: string, uid: string): Promise<EventScore | null> {
+    if (!eventId || !uid) return null;
+
+    try {
+        const scoreRef = doc(db, 'events', eventId, 'scores', uid);
+        const scoreSnap = await getDoc(scoreRef);
+
+        if (scoreSnap.exists()) {
+            const data = scoreSnap.data();
+            return {
+                ...data,
+                submittedAt: data.submittedAt?.toDate ? data.submittedAt.toDate().toISOString() : new Date().toISOString(),
+            } as EventScore;
+        } else {
+            return null;
+        }
+    } catch (error) {
+        console.error("Error fetching user's event score:", error);
+        return null;
+    }
+}
