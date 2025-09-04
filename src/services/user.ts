@@ -1,7 +1,9 @@
 
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, increment, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import type { User as FirebaseUser } from 'firebase/auth';
+import { db, auth } from '@/lib/firebase';
+import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
+import { isUsernameTaken as checkUsernameTaken } from './username';
+
 
 export interface Badge {
   name: string;
@@ -100,6 +102,36 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
     }
   }
 };
+
+
+export async function updateUserDisplayName(uid: string, newName: string): Promise<{ success: boolean; message: string; }> {
+    if (!uid) return { success: false, message: 'User not found.' };
+
+    const usernameExists = await checkUsernameTaken(newName);
+    if (usernameExists) {
+        return { success: false, message: 'This Trainer Name is already taken.' };
+    }
+    
+    const userRef = doc(db, 'users', uid);
+    const currentUser = auth.currentUser;
+
+    if (!currentUser || currentUser.uid !== uid) {
+         return { success: false, message: 'Authentication error.' };
+    }
+
+    try {
+        // Update Firebase Auth profile
+        await updateProfile(currentUser, { displayName: newName });
+        // Update Firestore document
+        await updateDoc(userRef, { displayName: newName });
+        
+        return { success: true, message: 'Trainer Name updated successfully.' };
+    } catch (error: any) {
+        console.error("Error updating display name: ", error);
+        return { success: false, message: error.message || 'An unexpected error occurred.' };
+    }
+}
+
 
 /**
  * Fetches a user's profile from Firestore and enriches it with badge data.

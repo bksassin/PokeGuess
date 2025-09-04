@@ -23,11 +23,11 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect, useCallback } from 'react';
-import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
+import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS, updateUserDisplayName, isUsernameTaken } from '@/services/user';
 import { getActiveEventDetails, getEventScoreForUser, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -39,6 +39,7 @@ import { auth } from '@/lib/firebase';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
 
 const calculateTimeLeft = (endDate: string | null) => {
     if (!endDate) return { days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 };
@@ -199,13 +200,27 @@ function PlayPageHeader({
     const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
     const [isSendingReset, setIsSendingReset] = useState(false);
     const { toast } = useToast();
+    
+    // State for editing display name
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [newDisplayName, setNewDisplayName] = useState(userProfile?.displayName || '');
+    const [isUpdatingName, setIsUpdatingName] = useState(false);
+
+    useEffect(() => {
+        if (userProfile?.displayName) {
+            setNewDisplayName(userProfile.displayName);
+        }
+    }, [userProfile]);
 
     useEffect(() => {
         async function fetchDialogData() {
-            if (openDialog === 'profile' && user && activeEvent) {
+            if (openDialog === 'profile' && user) {
+                setIsEditingName(false); // Reset editing state when modal opens
                 onProfileUpdate(); // Request a profile update when opening the modal
-                const score = await getEventScoreForUser(activeEvent.id, user.uid);
-                setUserEventScore(score);
+                if (activeEvent) {
+                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                    setUserEventScore(score);
+                }
             }
             if (openDialog === 'highscores') {
                 setHighScoresLoading(true);
@@ -252,6 +267,26 @@ function PlayPageHeader({
     }
   };
 
+  const handleDisplayNameSave = async () => {
+    if (!user || !newDisplayName.trim()) {
+        toast({ title: "Error", description: "Trainer Name cannot be empty.", variant: "destructive" });
+        return;
+    }
+    if (newDisplayName.trim() === userProfile?.displayName) {
+        setIsEditingName(false);
+        return;
+    }
+    setIsUpdatingName(true);
+    const { success, message } = await updateUserDisplayName(user.uid, newDisplayName.trim());
+    if (success) {
+        toast({ title: "Success", description: "Your Trainer Name has been updated." });
+        onProfileUpdate(); // Refresh profile data
+        setIsEditingName(false);
+    } else {
+        toast({ title: "Error", description: message, variant: "destructive" });
+    }
+    setIsUpdatingName(false);
+  };
 
   const renderProfileContent = () => {
     const mainContent = (
@@ -281,11 +316,38 @@ function PlayPageHeader({
                         <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
                         <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
-                        <div className="space-y-1">
-                        <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
-                        <p className="text-sm text-muted-foreground break-all">
-                            {userProfile.email}
-                        </p>
+                        <div className="space-y-1 w-full">
+                            <div className="flex items-center gap-2">
+                                <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
+                            </div>
+                             {isEditingName ? (
+                                <div className="flex items-center gap-2">
+                                    <Input 
+                                        id="trainerName"
+                                        value={newDisplayName}
+                                        onChange={(e) => setNewDisplayName(e.target.value)}
+                                        className="h-8"
+                                        disabled={isUpdatingName}
+                                    />
+                                    <Button size="icon" className="h-8 w-8" onClick={handleDisplayNameSave} disabled={isUpdatingName}>
+                                        {isUpdatingName ? <Loader2 className="animate-spin" /> : <Check />}
+                                    </Button>
+                                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}>
+                                        <XIcon />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
+                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingName(true)}>
+                                        <Edit className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            )}
+
+                            <p className="text-sm text-muted-foreground break-all">
+                                {userProfile.email}
+                            </p>
                         </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -477,31 +539,74 @@ function PlayPageHeader({
                 ))}
              </div>
           ) : highScores.length > 0 ? (
-            <ul className="space-y-2">
-              {highScores.map((scoreUser, index) => {
-                const rank = index + 1;
-                return (
+            <div className="w-full">
+              <div className="hidden sm:block">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead className="w-12 text-center">Rank</TableHead>
+                        <TableHead>Trainer</TableHead>
+                        <TableHead className="text-center">Cards</TableHead>
+                        <TableHead className="text-right">High Score</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {highScores.map((scoreUser, index) => (
+                        <TableRow key={scoreUser.uid} className={cn(
+                            index === 0 && "bg-yellow-400/10",
+                            index === 1 && "bg-slate-400/10",
+                            index === 2 && "bg-orange-500/10",
+                        )}>
+                            <TableCell className="text-center font-bold">{getRankIcon(index + 1)}</TableCell>
+                            <TableCell>
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9">
+                                    <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                                    <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                <p className="font-medium">{scoreUser.displayName}</p>
+                                <div className="flex flex-wrap gap-1">
+                                    {scoreUser.badges?.map(badge => (
+                                         <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                            <Badge variant="outline" className={cn(badge.color, "text-xs px-1.5 py-0.5")}>{badge.name}</Badge>
+                                             <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                         </div>
+                                    ))}
+                                </div>
+                                </div>
+                            </div>
+                            </TableCell>
+                            <TableCell className="text-center">{scoreUser.roundsPlayed}</TableCell>
+                            <TableCell className="text-right font-semibold">{scoreUser.highScore}</TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+              </div>
+              <ul className="space-y-2 sm:hidden">
+                {highScores.map((scoreUser, index) => (
                   <li 
                     key={scoreUser.uid} 
                     className={cn(
-                        "flex items-start gap-3 p-3 rounded-lg transition-colors",
-                        rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
-                        rank === 2 && "bg-slate-400/10 border border-slate-400/20",
-                        rank === 3 && "bg-orange-500/10 border border-orange-500/20"
+                        "flex items-start gap-3 p-3 rounded-lg",
+                        index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
+                        index === 1 && "bg-slate-400/10 border border-slate-400/20",
+                        index === 2 && "bg-orange-500/10 border border-orange-500/20"
                     )}
                   >
-                    <div className="flex items-center justify-center w-6 font-bold text-lg pt-1">{getRankIcon(rank)}</div>
+                    <div className="flex items-center justify-center w-6 font-bold text-lg pt-1">{getRankIcon(index + 1)}</div>
                     <Avatar className="h-10 w-10">
                         <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
                         <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 space-y-1">
                         <p className="font-semibold text-base">{scoreUser.displayName}</p>
-                        <div className="flex flex-wrap gap-1">
+                         <div className="flex flex-wrap gap-1">
                             {scoreUser.badges?.map(badge => (
                                 <div key={badge.name} className="relative overflow-hidden rounded-full">
                                     <Badge variant="outline" className={cn(badge.color, "text-xs px-2 py-0.5")}>{badge.name}</Badge>
-                                    <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                     <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
                                 </div>
                             ))}
                         </div>
@@ -511,9 +616,9 @@ function PlayPageHeader({
                         <p className="text-xs text-muted-foreground">{scoreUser.roundsPlayed} cards</p>
                     </div>
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+            </div>
           ) : (
             <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
           )}
