@@ -390,5 +390,3 @@ declare global {
         recaptchaVerifier: RecaptchaVerifier;
     }
 }
-
-    
