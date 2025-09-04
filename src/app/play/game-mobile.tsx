@@ -263,8 +263,11 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
             </div>
             <div className="relative flex flex-grow self-stretch items-center justify-center gap-2 rounded-lg bg-red-700 p-1 shadow-inner min-h-0">
                 <div className="flex items-center justify-center w-8 text-white @[40rem]:hidden">
-                    <X className="h-4 w-4" />
-                    <span className="text-sm font-bold">{roundsPlayed}</span>
+                    {!isGameOver && (
+                        <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
+                            {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                        </Button>
+                    )}
                 </div>
                 <div className="relative flex-1 self-stretch flex items-center justify-center flex-grow min-h-0">
                   <div className="relative w-full max-w-[18rem] aspect-[63/88] max-h-full">
@@ -301,7 +304,10 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
                     )}
                   </div>
                 </div>
-                <div className="w-8 @[40rem]:hidden"></div>
+                 <div className="flex items-center justify-center w-8 text-white @[40rem]:hidden">
+                    <X className="h-4 w-4" />
+                    <span className="text-sm font-bold">{roundsPlayed}</span>
+                </div>
             </div>
           </div>
           
@@ -314,9 +320,16 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
 
           {/* Right side: Controls */}
           <div className="flex w-full @[40rem]:w-1/2 flex-col rounded-b-lg @[40rem]:rounded-r-lg @[40rem]:rounded-bl-none bg-red-700 p-2 border-2 border-t-0 @[40rem]:border-l-0 @[40rem]:border-t-2 border-red-800 @[40rem]:justify-between">
-            <div className="hidden @[40rem]:flex items-center justify-start text-white text-sm font-bold">
-                <X className="h-4 w-4" />
-                <span>{roundsPlayed}</span>
+            <div className="hidden @[40rem]:flex items-center justify-between text-white text-sm font-bold">
+                 <div className="flex items-center">
+                    <X className="h-4 w-4" />
+                    <span>{roundsPlayed}</span>
+                 </div>
+                 {!isGameOver && (
+                    <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    </Button>
+                 )}
             </div>
             <div className="flex flex-col @[40rem]:justify-center flex-grow gap-2">
                 <div className="flex flex-col @[40rem]:flex-grow justify-center gap-2">
@@ -389,16 +402,11 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
             </div>
           </div>
         </div>
-         {!isGameOver && (
-          <div className="flex justify-between items-center mt-1 px-1">
-            <Button onClick={toggleMute} variant="ghost" size="icon" className="text-white hover:bg-white/10 h-6 w-6">
-                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </Button>
+         <div className="flex justify-end items-center mt-1 px-1">
             <div className="text-right text-[10px] font-mono">
               <span className="text-red-500">Skip: -100pts</span> | <span className="text-yellow-500">Hint: -20pts</span>
             </div>
           </div>
-        )}
       </div>
       {/* We add this style tag to use container queries for orientation, which is more robust than CSS media queries for components */}
       <style jsx>{`
