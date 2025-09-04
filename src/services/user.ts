@@ -1,5 +1,5 @@
 
-import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, increment } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, increment, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -51,8 +51,21 @@ const getBadgesForRounds = (roundsPlayed: number): Badge[] => {
 };
 
 /**
+ * Checks if a given username is already taken.
+ * @param username The username to check.
+ * @returns True if the username is taken, false otherwise.
+ */
+export async function isUsernameTaken(username: string): Promise<boolean> {
+    const usersRef = collection(db, 'users');
+    const q = query(usersRef, where("displayName", "==", username));
+    const querySnapshot = await getDocs(q);
+    return !querySnapshot.empty;
+}
+
+/**
  * Creates a user document in Firestore if one doesn't already exist.
  * Updates the last login time if the user already exists.
+ * Does not overwrite existing displayName on subsequent logins.
  * @param user The user object from Firebase Auth.
  */
 export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
@@ -60,17 +73,18 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
   const userSnap = await getDoc(userRef);
 
   if (!userSnap.exists()) {
-    // User is new, create a new document
+    // User is new, create a new document.
+    // displayName from auth is used for email/pass signup, but will be null for Google/Phone.
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: user.displayName,
+      displayName: user.displayName, // This will be the Trainer Name from signup, or null
       photoURL: user.photoURL,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
       highScore: 0,
       roundsPlayed: 0,
-      badges: [], // Start with no badges
+      badges: [],
     };
     try {
       await setDoc(userRef, newUser);
@@ -78,7 +92,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
       console.error('Error creating user document:', error);
     }
   } else {
-    // User exists, update last login time
+    // User exists, just update last login time
     try {
       await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
     } catch (error) {
@@ -93,6 +107,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<void> => {
  * @returns The enriched user profile object or null if not found.
  */
 export const getUserProfile = async (uid: string): Promise<UserProfileWithBadges | null> => {
+    if (!uid) return null;
     const userRef = doc(db, 'users', uid);
     const userSnap = await getDoc(userRef);
     if (userSnap.exists()) {
@@ -175,3 +190,5 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
+
+    
