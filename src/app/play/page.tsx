@@ -643,7 +643,7 @@ function PlayPageHeader({
   return (
      <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
         <Link href="/" className="flex items-center gap-2">
-            <Image src="/images/logo2.svg" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
+            <Image src="/images/main-logo.png" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
         </Link>
         <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
             <div className="flex items-center gap-2">

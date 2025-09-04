@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     description: 'Can you guess the Pokémon from its card art? Test your knowledge!',
     images: [
       {
-        url: '/images/logo2.png',
+        url: '/images/main-logo.png',
         width: 400,
         height: 150,
         alt: 'PokéGuess Logo',
