@@ -111,6 +111,10 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
 export async function updateUserDisplayName(uid: string, newName: string): Promise<{ success: boolean; message: string; }> {
     if (!uid) return { success: false, message: 'User not found.' };
 
+    if (/\s/.test(newName)) {
+        return { success: false, message: 'Trainer Name cannot contain spaces.' };
+    }
+
     const usernameExists = await checkUsernameTaken(newName);
     if (usernameExists) {
         return { success: false, message: 'This Trainer Name is already taken.' };

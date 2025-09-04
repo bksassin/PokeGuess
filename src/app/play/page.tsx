@@ -273,6 +273,10 @@ function PlayPageHeader({
         toast({ title: "Error", description: "Trainer Name cannot be empty.", variant: "destructive" });
         return;
     }
+    if (/\s/.test(newDisplayName)) {
+        toast({ title: "Invalid Trainer Name", description: "Trainer Name cannot contain spaces.", variant: "destructive" });
+        return;
+    }
     if (newDisplayName.trim() === userProfile?.displayName) {
         setIsEditingName(false);
         return;
