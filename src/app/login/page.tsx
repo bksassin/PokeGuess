@@ -168,14 +168,15 @@ function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: b
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isOpen && recaptchaContainerRef.current && !window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, { 'size': 'invisible' });
-    }
-  }, [isOpen]);
   
+  const setupRecaptcha = () => {
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+      });
+    }
+  };
+
   const resetState = () => {
     setStep(1);
     setUsername('');
@@ -207,6 +208,7 @@ function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: b
       return;
     }
     setIsLoading(true);
+    setupRecaptcha();
     try {
       const verifier = window.recaptchaVerifier;
       const result = await signInWithPhoneNumber(auth, phoneNumber, verifier);
@@ -247,7 +249,6 @@ function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: b
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetState(); onOpenChange(open); }}>
       <DialogContent>
-        <div ref={recaptchaContainerRef}></div>
         <DialogHeader>
           <DialogTitle>Sign Up with Phone</DialogTitle>
           <DialogDescription>
@@ -331,16 +332,14 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
-
-
-  useEffect(() => {
-    if (isOpen && recaptchaContainerRef.current && !window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+  
+  const setupRecaptcha = () => {
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
         'size': 'invisible',
       });
     }
-  }, [isOpen]);
+  };
 
   const handleSendVerificationCode = async () => {
     if (!phoneNumber) {
@@ -348,6 +347,7 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
       return;
     }
     setIsLoading(true);
+    setupRecaptcha();
     try {
       const verifier = window.recaptchaVerifier;
       const result = await signInWithPhoneNumber(auth, phoneNumber, verifier);
@@ -404,7 +404,6 @@ function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: b
         onOpenChange(open);
     }}>
       <DialogContent>
-        <div ref={recaptchaContainerRef}></div>
         <DialogHeader>
           <DialogTitle>Sign In with Phone</DialogTitle>
           <DialogDescription>Enter your phone number to receive a verification code.</DialogDescription>
@@ -567,6 +566,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
+      <div id="recaptcha-container"></div>
       <PasswordResetModal
         isOpen={isPasswordResetModalOpen}
         onOpenChange={setIsPasswordResetModalOpen}
@@ -734,3 +734,5 @@ declare global {
         recaptchaVerifier: RecaptchaVerifier;
     }
 }
+
+    
