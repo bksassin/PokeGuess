@@ -377,8 +377,6 @@ function PlayPageHeader() {
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
         
-        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
-        
          <div className="my-4">
             <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
             <div className="space-y-2">
@@ -400,7 +398,10 @@ function PlayPageHeader() {
             </div>
         </div>
 
+        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
+        
          <div className="py-4">
+            <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
           {competitionScores.length > 0 ? (
             <ul className="space-y-2">
               {competitionScores.map((scoreUser, index) => {
@@ -432,6 +433,14 @@ function PlayPageHeader() {
           )}
         </div>
         
+        <Separator className="my-4" />
+
+        <div className="space-y-2 text-sm text-left">
+            <h3 className="font-bold text-lg text-center">Claiming Your Prize</h3>
+            <p>Winners can claim prizes in person at the conclusion of the event at the Tidewater Comicon card show.</p>
+            <p>If you are unable to attend, please contact us through our social media channels to arrange for your prizes to be mailed to you.</p>
+        </div>
+
          <DialogFooter className="mt-4">
             <DialogClose asChild>
                 <Button>Close</Button>
