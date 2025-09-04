@@ -29,6 +29,173 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 const MIN_PASSWORD_LENGTH = 6;
 
+function PhoneSignUpModal({ isOpen, onOpenChange, onSignUpSuccess }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onSignUpSuccess: () => void }) {
+  const [step, setStep] = useState(1); // 1: Username, 2: Phone, 3: Verify
+  const [username, setUsername] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && recaptchaContainerRef.current && !window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, { 'size': 'invisible' });
+    }
+  }, [isOpen]);
+  
+  const resetState = () => {
+    setStep(1);
+    setUsername('');
+    setPhoneNumber('');
+    setVerificationCode('');
+    setConfirmationResult(null);
+    setIsLoading(false);
+  }
+
+  const handleUsernameSubmit = async () => {
+    if (!username) {
+        toast({ title: 'Trainer Name Required', description: 'Please choose a Trainer Name.', variant: 'destructive' });
+        return;
+    }
+    setIsLoading(true);
+    const usernameExists = await isUsernameTaken(username);
+    if (usernameExists) {
+        toast({ title: 'Username Taken', description: 'This Trainer Name is already in use. Please choose another.', variant: 'destructive' });
+        setIsLoading(false);
+        return;
+    }
+    setIsLoading(false);
+    setStep(2);
+  }
+
+  const handleSendVerificationCode = async () => {
+    if (!phoneNumber) {
+      toast({ title: 'Phone Number Required', description: 'Please enter a valid phone number.', variant: 'destructive' });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const verifier = window.recaptchaVerifier;
+      const result = await signInWithPhoneNumber(auth, phoneNumber, verifier);
+      setConfirmationResult(result);
+      setStep(3);
+      toast({ title: 'Code Sent', description: 'A verification code has been sent to your phone.' });
+    } catch (error: any) {
+      console.error(error);
+      toast({ title: 'Error', description: 'Could not send verification code. Please check the phone number and try again.', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyCodeAndSignUp = async () => {
+    if (!verificationCode) {
+      toast({ title: 'Verification Code Required', description: 'Please enter the code sent to your phone.', variant: 'destructive' });
+      return;
+    }
+    if (!confirmationResult) {
+      toast({ title: 'Error', description: 'Please request a verification code first.', variant: 'destructive' });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const userCredential = await confirmationResult.confirm(verificationCode);
+      // User is created, now update their profile and create DB record
+      await updateProfile(userCredential.user, { displayName: username });
+      await getOrCreateUser(userCredential.user);
+      await auth.currentUser?.reload(); // IMPORTANT: Reload user to get latest profile
+      toast({ title: 'Success', description: 'Signed up successfully!' });
+      onSignUpSuccess();
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'Invalid verification code.', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetState(); onOpenChange(open); }}>
+      <DialogContent>
+        <div ref={recaptchaContainerRef}></div>
+        <DialogHeader>
+          <DialogTitle>Sign Up with Phone</DialogTitle>
+          <DialogDescription>
+            {step === 1 && "First, choose your unique Trainer Name."}
+            {step === 2 && "Next, enter your phone number to receive a code."}
+            {step === 3 && "Finally, enter the verification code sent to your phone."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          {step === 1 && (
+             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="username-phone-signup">Trainer Name</Label>
+                <Input
+                  id="username-phone-signup"
+                  type="text"
+                  placeholder="PokeMaster123"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button onClick={handleUsernameSubmit} className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Next
+              </Button>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="phone-number-signup">Phone Number</Label>
+                <Input
+                  id="phone-number-signup"
+                  type="tel"
+                  placeholder="+1 123-456-7890"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button onClick={handleSendVerificationCode} className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Send Code
+              </Button>
+               <Button variant="link" size="sm" onClick={() => setStep(1)} disabled={isLoading}>Back</Button>
+            </div>
+          )}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="verification-code-signup">Verification Code</Label>
+                <Input
+                  id="verification-code-signup"
+                  type="text"
+                  placeholder="123456"
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button onClick={handleVerifyCodeAndSignUp} className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Verify & Sign Up
+              </Button>
+              <Button variant="link" size="sm" onClick={() => { setConfirmationResult(null); setStep(2); }} disabled={isLoading}>
+                Back
+              </Button>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
 function PhoneSignInModal({ isOpen, onOpenChange, onSignInSuccess }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onSignInSuccess: () => void }) {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -161,7 +328,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
+  const [isPhoneSignInModalOpen, setIsPhoneSignInModalOpen] = useState(false);
+  const [isPhoneSignUpModalOpen, setIsPhoneSignUpModalOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -277,9 +445,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
       <PhoneSignInModal 
-        isOpen={isPhoneModalOpen} 
-        onOpenChange={setIsPhoneModalOpen}
+        isOpen={isPhoneSignInModalOpen} 
+        onOpenChange={setIsPhoneSignInModalOpen}
         onSignInSuccess={() => router.push('/play')}
+      />
+      <PhoneSignUpModal 
+        isOpen={isPhoneSignUpModalOpen}
+        onOpenChange={setIsPhoneSignUpModalOpen}
+        onSignUpSuccess={() => router.push('/play')}
       />
 
       <Tabs defaultValue="signin" className="w-full max-w-md">
@@ -324,7 +497,7 @@ export default function LoginPage() {
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Sign In with Email
               </Button>
-               <Button onClick={() => setIsPhoneModalOpen(true)} variant="secondary" className="w-full" disabled={isLoading}>
+               <Button onClick={() => setIsPhoneSignInModalOpen(true)} variant="secondary" className="w-full" disabled={isLoading}>
                  <Phone className="mr-2 h-4 w-4" />
                 Sign In with Phone
               </Button>
@@ -387,7 +560,11 @@ export default function LoginPage() {
               </div>
               <Button onClick={handleSignUp} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign Up
+                Sign Up with Email
+              </Button>
+               <Button onClick={() => setIsPhoneSignUpModalOpen(true)} variant="secondary" className="w-full" disabled={isLoading}>
+                 <Phone className="mr-2 h-4 w-4" />
+                Sign Up with Phone
               </Button>
             </CardContent>
           </Card>
