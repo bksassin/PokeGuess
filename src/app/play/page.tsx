@@ -325,7 +325,7 @@ function PlayPageHeader({
                                 <div className="flex items-center gap-2">
                                     <Input 
                                         id="trainerName"
-                                        value={newDisplayName}
+                                        value={newDisplayName || ''}
                                         onChange={(e) => setNewDisplayName(e.target.value)}
                                         className="h-8"
                                         disabled={isUpdatingName}
@@ -640,11 +640,11 @@ function PlayPageHeader({
         </Link>
         <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
             <div className="flex items-center gap-2">
-                 { !loading && user && userProfile && (
+                 {user && (
                      <button onClick={() => setOpenDialog('profile')}>
                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={userProfile.photoURL || ''} alt={userProfile.displayName || 'User'} />
-                            <AvatarFallback>{userProfile.displayName?.[0] || 'U'}</AvatarFallback>
+                            {userProfile?.photoURL && <AvatarImage src={userProfile.photoURL} alt={userProfile.displayName || 'User'} />}
+                            <AvatarFallback>{userProfile?.displayName?.[0] || user.email?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
                      </button>
                  )}
@@ -656,7 +656,7 @@ function PlayPageHeader({
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuItem onSelect={() => setOpenDialog('profile')}>
+                        <DropdownMenuItem onSelect={() => setOpenDialog('profile')} disabled={!user}>
                             <User className="mr-2 h-4 w-4" />
                             <span>Profile</span>
                         </DropdownMenuItem>
