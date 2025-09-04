@@ -109,6 +109,27 @@ const EventCountdown = ({ endDate }: { endDate: string | null }) => {
     );
 };
 
+const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <g>
+        <path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10z" fill={'#dc2626'} stroke={'#1f2937'} />
+        <path d="M12 22a10 10 0 0 1-10-10h20a10 10 0 0 1-10 10z" fill={'white'} stroke={'#1f2937'} />
+        <line x1="2" y1="12" x2="22" y2="12" stroke={'#1f2937'} />
+        <circle cx="12" cy="12" r="3" fill={'white'} stroke={'#1f2937'} />
+      </g>
+    </svg>
+);
+
+
 const HowToPlayContent = () => (
     <>
         <DialogHeader>
@@ -128,7 +149,7 @@ const HowToPlayContent = () => (
                 <ul className="list-inside list-disc space-y-1">
                     <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
                     <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
-                    <li>Guess incorrectly twice and you lose one of your three lives!</li>
+                    <li className="flex items-center gap-1.5">Two misses: Lose one of your three lives <div className="flex items-center gap-0.5"><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /></div></li>
                 </ul>
             </div>
             <Separator />
@@ -136,13 +157,13 @@ const HowToPlayContent = () => (
                 <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
                  <ul className="list-inside list-disc space-y-1">
                     <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
-                    <li><strong>Skip:</strong> Get a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+                    <li><strong>Skip</strong> – Swap for a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
                 </ul>
             </div>
             <Separator />
             <div>
                 <h4 className="font-bold mb-2">Earn Badges</h4>
-                <p className="mb-2 text-muted-foreground">The more cards you complete, the more badges you'll earn.</p>
+                <p className="mb-2 text-muted-foreground">Earn badges to show how many Pokémon you've made it through!</p>
                 <div className="flex flex-col gap-2">
                     {BADGE_TIERS.map(badge => (
                         <div key={badge.name} className="flex items-center gap-2">
@@ -169,8 +190,13 @@ const HowToPlayContent = () => (
             </div>
              <Separator />
              <div>
-                <h4 className="font-bold mb-2">Save Your Progress</h4>
-                 <p>Sign in with your email or Google to save your high score, track your stats, and compete on the highscore list!</p>
+                <h4 className="font-bold mb-2">Save & Compete</h4>
+                 <p className="mb-2">Sign in with Google, Phone or email to:</p>
+                 <ul className="list-inside list-disc space-y-1">
+                    <li>Earn badges</li>
+                    <li>Track your stats</li>
+                    <li>Compete on the high score list and events!</li>
+                 </ul>
             </div>
         </div>
         <DialogFooter>
