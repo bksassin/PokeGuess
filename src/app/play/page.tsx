@@ -290,131 +290,138 @@ function PlayPageHeader({
   };
 
   const renderProfileContent = () => {
-    const mainContent = (
+    // Show a loading skeleton if the user is logged in but the profile data hasn't been loaded yet.
+    if (loading || (user && !userProfile)) {
+      return (
         <>
-            {loading || !userProfile ? (
-                 <div className="py-4 space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                        <Skeleton className="h-20 w-20 rounded-full" />
-                        <div className="space-y-2">
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-4 w-48" />
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Skeleton className="h-24 w-full" />
-                        <Skeleton className="h-24 w-full" />
-                    </div>
-                 </div>
-            ) : !user ? (
-                 <DialogDescription>
-                    Sign in to view your profile and save your progress.
-                 </DialogDescription>
-            ) : (
-                <div className="py-4 space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                        <Avatar className="h-20 w-20">
-                        <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
-                        <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
-                        </Avatar>
-                        <div className="space-y-1 w-full">
-                            <div className="flex items-center gap-2">
-                                <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
-                            </div>
-                             {isEditingName ? (
-                                <div className="flex items-center gap-2">
-                                    <Input 
-                                        id="trainerName"
-                                        value={newDisplayName || ''}
-                                        onChange={(e) => setNewDisplayName(e.target.value)}
-                                        className="h-8"
-                                        disabled={isUpdatingName}
-                                    />
-                                    <Button size="icon" className="h-8 w-8" onClick={handleDisplayNameSave} disabled={isUpdatingName}>
-                                        {isUpdatingName ? <Loader2 className="animate-spin" /> : <Check />}
-                                    </Button>
-                                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}>
-                                        <XIcon />
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
-                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingName(true)}>
-                                        <Edit className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            )}
-
-                            <p className="text-sm text-muted-foreground break-all">
-                                {userProfile.email}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">High Score</p>
-                        <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
-                        </div>
-                        <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Highest Card Count</p>
-                        <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
-                        </div>
-                    </div>
-                    {activeEvent && userEventScore && (
-                         <div className="rounded-lg border p-4 bg-primary/10">
-                            <p className="text-sm text-muted-foreground">{activeEvent.name} Score</p>
-                            <p className="text-2xl font-bold">{userEventScore.score}</p>
-                         </div>
-                    )}
-                    <div>
-                        <h4 className="text-md font-semibold mb-2">Highest Badge</h4>
-                        <div className="flex flex-wrap gap-2">
-                        {userProfile.badges?.length > 0 ? userProfile.badges.map(badge => (
-                            <div key={badge.name} className="relative overflow-hidden rounded-full">
-                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
-                                    {badge.name}
-                                </Badge>
-                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                            </div>
-                        )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
-                        </div>
-                    </div>
-                     {user.providerData.some(p => p.providerId === 'password') && (
-                        <Button variant="outline" className="w-full" onClick={handlePasswordReset} disabled={isSendingReset}>
-                            {isSendingReset && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Send Password Reset Email
-                        </Button>
-                     )}
-                </div>
-            )}
-        </>
-    );
-
-    const footer = loading ? null : !user ? (
-        <DialogFooter className="sm:justify-start">
+          <DialogHeader>
+            <DialogTitle>Profile</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <Skeleton className="h-20 w-20 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-48" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </div>
+          <DialogFooter>
              <DialogClose asChild>
-                <Link href="/login">
-                    <Button>Sign In / Sign Up</Button>
-                </Link>
-             </DialogClose>
-        </DialogFooter>
-    ) : (
-         <DialogFooter>
-            <DialogClose asChild>
                 <Button>Close</Button>
             </DialogClose>
          </DialogFooter>
-    );
-
-    return (
-        <>
-            <DialogHeader>
-                <DialogTitle>Profile</DialogTitle>
-            </DialogHeader>
-            {mainContent}
-            {footer}
         </>
+      );
+    }
+
+    if (!user || !userProfile) {
+      return (
+        <>
+          <DialogHeader>
+            <DialogTitle>Profile</DialogTitle>
+            <DialogDescription>Sign in to view your profile and save your progress.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-start">
+            <DialogClose asChild>
+              <Link href="/login">
+                <Button>Sign In / Sign Up</Button>
+              </Link>
+            </DialogClose>
+          </DialogFooter>
+        </>
+      );
+    }
+
+    // If we have a user and their profile, render the full content.
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Profile</DialogTitle>
+        </DialogHeader>
+        <div className="py-4 space-y-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
+              <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
+            </Avatar>
+            <div className="space-y-1 w-full">
+              <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
+              {isEditingName ? (
+                <div className="flex items-center gap-2">
+                  <Input 
+                    id="trainerName"
+                    value={newDisplayName || ''}
+                    onChange={(e) => setNewDisplayName(e.target.value)}
+                    className="h-8"
+                    disabled={isUpdatingName}
+                  />
+                  <Button size="icon" className="h-8 w-8" onClick={handleDisplayNameSave} disabled={isUpdatingName}>
+                    {isUpdatingName ? <Loader2 className="animate-spin h-4 w-4" /> : <Check className="h-4 w-4" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}>
+                    <XIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
+                  <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingName(true)}>
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              <p className="text-sm text-muted-foreground break-all">
+                {userProfile.email}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-lg border p-4">
+              <p className="text-sm text-muted-foreground">High Score</p>
+              <p className="text-2xl font-bold">{userProfile.highScore || 0}</p>
+            </div>
+            <div className="rounded-lg border p-4">
+              <p className="text-sm text-muted-foreground">Highest Card Count</p>
+              <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
+            </div>
+          </div>
+          {activeEvent && userEventScore && (
+            <div className="rounded-lg border p-4 bg-primary/10">
+              <p className="text-sm text-muted-foreground">{activeEvent.name} Score</p>
+              <p className="text-2xl font-bold">{userEventScore.score}</p>
+            </div>
+          )}
+          <div>
+            <h4 className="text-md font-semibold mb-2">Highest Badge</h4>
+            <div className="flex flex-wrap gap-2">
+              {userProfile.badges?.length > 0 ? userProfile.badges.map(badge => (
+                <div key={badge.name} className="relative overflow-hidden rounded-full">
+                  <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                    {badge.name}
+                  </Badge>
+                  <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                </div>
+              )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
+            </div>
+          </div>
+          {user.providerData.some(p => p.providerId === 'password') && (
+            <Button variant="outline" className="w-full" onClick={handlePasswordReset} disabled={isSendingReset}>
+              {isSendingReset && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send Password Reset Email
+            </Button>
+          )}
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Close</Button>
+          </DialogClose>
+        </DialogFooter>
+      </>
     );
   };
   
