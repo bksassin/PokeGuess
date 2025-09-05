@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Mail, User as UserIcon, Lock, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -84,8 +84,8 @@ function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: bo
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="email-reset">Email</Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               id="email-reset"
               type="email"
@@ -93,6 +93,7 @@ function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: bo
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={isLoading}
+              className="pl-10"
             />
           </div>
         </div>
@@ -108,7 +109,6 @@ function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: bo
   );
 }
 
-
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -118,20 +118,23 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [activeTab, setActiveTab] = useState('signup');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
 
   const handleSignUp = async () => {
-     if (!username) {
+    if (!username) {
         toast({ title: 'Trainer Name Required', description: 'Please choose a Trainer Name.', variant: 'destructive' });
         return;
     }
-     if (/\s/.test(username)) {
+    if (/\s/.test(username)) {
         toast({ title: "Invalid Trainer Name", description: "Trainer Name cannot contain spaces.", variant: "destructive" });
         return;
-      }
-      if (!selectedAvatar) {
+    }
+    if (!selectedAvatar) {
         toast({ title: 'Avatar Required', description: 'Please select an avatar.', variant: 'destructive' });
         return;
     }
@@ -204,7 +207,7 @@ export default function LoginPage() {
         onOpenChange={setIsPasswordResetModalOpen}
         initialEmail={email}
       />
-      <Tabs defaultValue="signin" className="w-full max-w-md">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-md">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
           <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -213,11 +216,14 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle>Welcome Back!</CardTitle>
-              <CardDescription>Sign in to continue your journey.</CardDescription>
+              <CardDescription>
+                Sign in to continue your journey.
+                <button onClick={() => setActiveTab('signup')} className="ml-1 text-sm text-primary hover:underline font-medium">Need an account?</button>
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email-signin">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="email-signin"
                   type="email"
@@ -225,19 +231,29 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password-signin">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="password-signin"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10 pr-10"
+                  placeholder="Password"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-               {showForgotPassword && (
+              {showForgotPassword && (
                  <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => setIsPasswordResetModalOpen(true)} disabled={isLoading}>
                     Forgot Password?
                  </Button>
@@ -253,18 +269,22 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle>Join the Challenge</CardTitle>
-              <CardDescription>Create an account to save your score and compete.</CardDescription>
+              <CardDescription>
+                Create an account to save your score and compete.
+                <button onClick={() => setActiveTab('signin')} className="ml-1 text-sm text-primary hover:underline font-medium">Already have an account?</button>
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="username-signup">Trainer Name</Label>
+              <div className="relative">
+                <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="username-signup"
                   type="text"
-                  placeholder="PokeMaster123"
+                  placeholder="Trainer Name"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10"
                 />
               </div>
                <div className="space-y-2">
@@ -287,8 +307,8 @@ export default function LoginPage() {
                   ))}
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="email-signup">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="email-signup"
                   type="email"
@@ -296,32 +316,51 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10"
                 />
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="relative">
+                <div className="flex items-center justify-between mb-2">
                     <Label htmlFor="password-signup">Password</Label>
                     <span className="text-xs text-muted-foreground">
                       (min. {MIN_PASSWORD_LENGTH} characters)
                     </span>
                 </div>
+                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="password-signup"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10 pr-10"
                 />
+                 <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-               <div className="space-y-2">
-                <Label htmlFor="confirm-password-signup">Confirm Password</Label>
+               <div className="relative">
+                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="confirm-password-signup"
-                  type="password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Confirm Password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={isLoading}
+                  className="pl-10 pr-10"
                 />
+                 <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
               <Button onClick={handleSignUp} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
