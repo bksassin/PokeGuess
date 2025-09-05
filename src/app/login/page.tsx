@@ -7,7 +7,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
-  updateProfile,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -248,7 +247,7 @@ export default function LoginPage() {
                )}
               <Button onClick={handleSignIn} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign In with Email
+                Sign In
               </Button>
             </CardContent>
           </Card>
@@ -270,6 +269,26 @@ export default function LoginPage() {
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
                 />
+              </div>
+               <div className="space-y-2">
+                <Label>Choose your Avatar</Label>
+                <div className="grid grid-cols-4 gap-2">
+                  {AVATAR_OPTIONS.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setSelectedAvatar(url)}
+                      className={cn(
+                        'relative aspect-[63/88] w-full h-auto rounded-md overflow-hidden transition-all duration-200',
+                        'ring-2 ring-transparent hover:ring-primary',
+                        selectedAvatar === url && 'ring-primary ring-offset-2 ring-offset-background'
+                      )}
+                      disabled={isLoading}
+                    >
+                      <Image src={url} alt="Avatar" layout="fill" objectFit="cover" />
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email-signup">Email</Label>
@@ -307,29 +326,9 @@ export default function LoginPage() {
                   disabled={isLoading}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Choose your Avatar</Label>
-                <div className="grid grid-cols-4 gap-2">
-                  {AVATAR_OPTIONS.map((url) => (
-                    <button
-                      key={url}
-                      type="button"
-                      onClick={() => setSelectedAvatar(url)}
-                      className={cn(
-                        'relative aspect-square w-full h-auto rounded-full overflow-hidden transition-all duration-200',
-                        'ring-2 ring-transparent hover:ring-primary',
-                        selectedAvatar === url && 'ring-primary ring-offset-2 ring-offset-background'
-                      )}
-                      disabled={isLoading}
-                    >
-                      <Image src={url} alt="Avatar" layout="fill" objectFit="cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
               <Button onClick={handleSignUp} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign Up with Email
+                Sign Up
               </Button>
             </CardContent>
           </Card>
