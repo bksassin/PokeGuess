@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -403,7 +402,7 @@ export default function LoginPage() {
               <CardDescription>Create an account to save your score and compete.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-               <div className="space-y-2">
+              <div className="space-y-2">
                 <Label htmlFor="username-signup">Trainer Name</Label>
                 <Input
                   id="username-signup"

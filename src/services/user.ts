@@ -1,4 +1,3 @@
-
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
@@ -101,6 +100,7 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
         lastLogin: serverTimestamp(),
         // Also update email and photoURL in case they changed in the provider
         email: user.email,
+        photoURL: userSnap.data().photoURL || user.photoURL, // Preserve existing photoURL if user has one, otherwise use Google's
       }, { merge: true });
       return false; // User already existed
     } catch (error) {
@@ -123,10 +123,11 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
         if (/\s/.test(displayName)) {
             return { success: false, message: 'Trainer Name cannot contain spaces.' };
         }
-        const usernameExists = await checkUsernameTaken(displayName);
-        if (usernameExists) {
-            const userSnap = await getDoc(userRef);
-            if (!userSnap.exists() || userSnap.data().displayName !== displayName) {
+        const userDoc = await getDoc(userRef);
+        const existingName = userDoc.exists() ? userDoc.data().displayName : null;
+        if (displayName !== existingName) {
+            const usernameExists = await checkUsernameTaken(displayName);
+            if (usernameExists) {
               return { success: false, message: 'This Trainer Name is already taken.' };
             }
         }
@@ -147,7 +148,7 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
         // Update Firebase Auth profile
         await updateProfile(user, authUpdateData);
         // Update Firestore document
-        await updateDoc(userRef, firestoreUpdateData);
+        await setDoc(userRef, firestoreUpdateData, { merge: true });
         
         return { success: true, message: 'Profile updated successfully.' };
     } catch (error: any) {
