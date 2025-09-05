@@ -64,22 +64,17 @@ export async function isUsernameTaken(username: string): Promise<boolean> {
 }
 
 /**
- * Creates a user document in Firestore if one doesn't already exist.
- * Updates the last login time if the user already exists.
+ * Creates a user document in Firestore during the email/password sign-up process.
+ * This function is called after `createUserWithEmailAndPassword`.
  * @param user The user object from Firebase Auth.
- * @returns {Promise<boolean>} A promise that resolves to true if a new user was created, and false if the user already existed.
  */
-export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
-  const userRef = doc(db, 'users', user.uid);
-  const userSnap = await getDoc(userRef);
-
-  if (!userSnap.exists()) {
-    // User is new, create a new document.
+export const createUserDocument = async (user: FirebaseUser): Promise<void> => {
+    const userRef = doc(db, 'users', user.uid);
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: user.displayName, // Use display name from provider if available
-      photoURL: user.photoURL, // Use photo from provider if available
+      displayName: user.displayName,
+      photoURL: user.photoURL,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
       highScore: 0,
@@ -88,26 +83,9 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
     };
     try {
       await setDoc(userRef, newUser);
-      return true; // A new user was created
     } catch (error) {
       console.error('Error creating user document:', error);
-      return false; // Creation failed
     }
-  } else {
-    // User exists, just update last login time.
-    try {
-      await setDoc(userRef, { 
-        lastLogin: serverTimestamp(),
-        // Also update email and photoURL in case they changed in the provider
-        email: user.email,
-        photoURL: userSnap.data().photoURL || user.photoURL, // Preserve existing photoURL if user has one, otherwise use Google's
-      }, { merge: true });
-      return false; // User already existed
-    } catch (error) {
-        console.error('Error updating user last login:', error);
-        return false;
-    }
-  }
 };
 
 
@@ -117,14 +95,20 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
     const { displayName, photoURL } = profileData;
     const userRef = doc(db, 'users', user.uid);
     const authUpdateData: { displayName?: string, photoURL?: string } = {};
-    const firestoreUpdateData: { displayName?: string, photoURL?: string } = {};
+    const firestoreUpdateData: { displayName?: string, photoURL?: string, createdAt?: any, lastLogin?: any } = {};
     
+    // Check if the user document exists. If not, create it.
+    const userDoc = await getDoc(userRef);
+    if (!userDoc.exists()) {
+        firestoreUpdateData.createdAt = serverTimestamp();
+    }
+    firestoreUpdateData.lastLogin = serverTimestamp();
+
     if (displayName) {
         if (/\s/.test(displayName)) {
             return { success: false, message: 'Trainer Name cannot contain spaces.' };
         }
-        const userDoc = await getDoc(userRef);
-        const existingName = userDoc.exists() ? userDoc.data().displayName : null;
+        const existingName = user.displayName;
         if (displayName !== existingName) {
             const usernameExists = await checkUsernameTaken(displayName);
             if (usernameExists) {
@@ -140,14 +124,16 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
         firestoreUpdateData.photoURL = photoURL;
     }
 
-    if (Object.keys(authUpdateData).length === 0) {
+    if (Object.keys(authUpdateData).length === 0 && Object.keys(firestoreUpdateData).length <= 1) {
         return { success: true, message: 'No changes to update.' };
     }
 
     try {
         // Update Firebase Auth profile
-        await updateProfile(user, authUpdateData);
-        // Update Firestore document
+        if (Object.keys(authUpdateData).length > 0) {
+            await updateProfile(user, authUpdateData);
+        }
+        // Create or update Firestore document
         await setDoc(userRef, firestoreUpdateData, { merge: true });
         
         return { success: true, message: 'Profile updated successfully.' };

@@ -107,7 +107,7 @@ const HowToPlayContent = () => (
              <Separator />
              <div>
                 <h4 className="font-bold mb-2">Save & Compete</h4>
-                 <p className="mb-2">Sign in with Google, Phone or email to:</p>
+                 <p className="mb-2">Sign in with email to:</p>
                  <ul className="list-inside list-disc space-y-1">
                     <li>Earn badges</li>
                     <li>Track your stats</li>
