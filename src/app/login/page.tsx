@@ -6,9 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
-  updateProfile,
   sendPasswordResetEmail,
   type User as FirebaseUser,
 } from 'firebase/auth';
@@ -17,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Chrome, Loader2, Phone, Check, XIcon } from 'lucide-react';
+import { Loader2, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -27,65 +24,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 const MIN_PASSWORD_LENGTH = 6;
 
-
-function SetTrainerNameModal({ user, isOpen, onOpenChange, onNameSet }: { user: FirebaseUser | null, isOpen: boolean, onOpenChange: (open: boolean) => void, onNameSet: () => void }) {
-    const [trainerName, setTrainerName] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
-    const { toast } = useToast();
-  
-    const handleSave = async () => {
-      if (!user) return;
-      if (!trainerName.trim()) {
-        toast({ title: "Trainer Name Required", description: "Please choose a Trainer Name.", variant: "destructive" });
-        return;
-      }
-       if (/\s/.test(trainerName)) {
-        toast({ title: "Invalid Trainer Name", description: "Trainer Name cannot contain spaces.", variant: "destructive" });
-        return;
-      }
-      setIsLoading(true);
-      const { success, message } = await updateUserDisplayName(user.uid, trainerName.trim());
-      if (success) {
-        toast({ title: "Welcome!", description: "Your Trainer Name has been set." });
-        onNameSet();
-      } else {
-        toast({ title: "Error", description: message, variant: "destructive" });
-      }
-      setIsLoading(false);
-    };
-  
-    return (
-      <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Choose Your Trainer Name</DialogTitle>
-            <DialogDescription>
-              This name will be displayed on leaderboards. Choose wisely!
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-trainer-name">Trainer Name</Label>
-              <Input
-                id="new-trainer-name"
-                type="text"
-                placeholder="PokeMaster123"
-                value={trainerName}
-                onChange={(e) => setTrainerName(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={handleSave} disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Name
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-}
 
 function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: boolean, onOpenChange: (open: boolean) => void, initialEmail: string }) {
   const [email, setEmail] = useState('');
@@ -169,10 +107,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [isTrainerNameModalOpen, setIsTrainerNameModalOpen] = useState(false);
-  const [googleUser, setGoogleUser] = useState<FirebaseUser | null>(null);
-
-
+  
   const router = useRouter();
   const { toast } = useToast();
 
@@ -243,33 +178,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    const provider = new GoogleAuthProvider();
-    try {
-      const userCredential = await signInWithPopup(auth, provider);
-      const isNewUser = await getOrCreateUser(userCredential.user);
-      
-      if (isNewUser) {
-        // This is a brand new user, force them to set a Trainer Name
-        setGoogleUser(userCredential.user);
-        setIsTrainerNameModalOpen(true);
-      } else {
-        // This is a returning user
-        toast({ title: 'Success', description: 'Signed in with Google successfully!' });
-        router.push('/play');
-      }
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
@@ -278,13 +186,6 @@ export default function LoginPage() {
         onOpenChange={setIsPasswordResetModalOpen}
         initialEmail={email}
       />
-      <SetTrainerNameModal
-        user={googleUser}
-        isOpen={isTrainerNameModalOpen}
-        onOpenChange={setIsTrainerNameModalOpen}
-        onNameSet={() => router.push('/play')}
-      />
-
       <Tabs defaultValue="signin" className="w-full max-w-md">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -391,22 +292,6 @@ export default function LoginPage() {
             </CardContent>
           </Card>
         </TabsContent>
-
-        {/* Shared elements */}
-        <div className="relative mt-6">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-gray-600" />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="bg-gray-900 px-2 text-gray-400">Or</span>
-          </div>
-        </div>
-        <div className="mt-6">
-          <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Chrome className="mr-2 h-5 w-5" /> }
-            Continue with Google
-          </Button>
-        </div>
         <div className="mt-6 text-center text-sm">
           <Link href="/" className="font-medium text-primary hover:text-primary/90">
             Back to Home

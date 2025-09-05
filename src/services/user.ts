@@ -67,7 +67,6 @@ export async function isUsernameTaken(username: string): Promise<boolean> {
 /**
  * Creates a user document in Firestore if one doesn't already exist.
  * Updates the last login time if the user already exists.
- * If the user is new and signs in with Google, their Google display name is used.
  * @param user The user object from Firebase Auth.
  * @returns {Promise<boolean>} A promise that resolves to true if a new user was created, and false if the user already existed.
  */
@@ -80,8 +79,8 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: user.displayName, // Use displayName from provider, will be null for email/phone
-      photoURL: user.photoURL,
+      displayName: null, // User must set a trainer name after signup
+      photoURL: null,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
       highScore: 0,
@@ -96,11 +95,10 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
       return false; // Creation failed
     }
   } else {
-    // User exists, just update last login time and photoURL if it has changed.
+    // User exists, just update last login time.
     try {
       await setDoc(userRef, { 
         lastLogin: serverTimestamp(),
-        photoURL: user.photoURL 
       }, { merge: true });
       return false; // User already existed
     } catch (error) {
