@@ -1,12 +1,11 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail,
   User,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -19,7 +18,6 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { updateUserProfile } from '@/services/user';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
@@ -36,79 +34,6 @@ const AVATAR_OPTIONS = [
     'https://images.pokemontcg.io/base1/91.png'
 ];
 
-function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: boolean, onOpenChange: (open: boolean) => void, initialEmail: string }) {
-  const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (initialEmail) {
-      setEmail(initialEmail);
-    }
-  }, [initialEmail]);
-
-  const handlePasswordReset = async () => {
-    if (!email) {
-      toast({
-        title: 'Email Required',
-        description: 'Please enter your email address to reset your password.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, email);
-      toast({
-        title: 'Password Reset Email Sent',
-        description: 'Check your inbox for instructions to reset your password.',
-      });
-      onOpenChange(false); // Close modal on success
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reset Password</DialogTitle>
-          <DialogDescription>
-            Enter your email address and we'll send you a link to reset your password.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="email-reset"
-              type="email"
-              placeholder="ash@ketch.um"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoading}
-              className="pl-10"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>Cancel</Button>
-          <Button onClick={handlePasswordReset} disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Send Reset Email
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -117,8 +42,6 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [activeTab, setActiveTab] = useState('signup');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -184,13 +107,11 @@ export default function LoginPage() {
 
   const handleSignIn = async () => {
     setIsLoading(true);
-    setShowForgotPassword(false);
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: 'Success', description: 'Signed in successfully!' });
       router.push('/play');
     } catch (error: any) {
-      setShowForgotPassword(true);
       toast({
         title: 'Error',
         description: "Invalid email or password.",
@@ -203,11 +124,6 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-900 p-4">
-      <PasswordResetModal
-        isOpen={isPasswordResetModalOpen}
-        onOpenChange={setIsPasswordResetModalOpen}
-        initialEmail={email}
-      />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-md">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -260,11 +176,6 @@ export default function LoginPage() {
                     </button>
                 </div>
               </div>
-              {showForgotPassword && (
-                 <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => setIsPasswordResetModalOpen(true)} disabled={isLoading}>
-                    Forgot Password?
-                 </Button>
-               )}
               <Button onClick={handleSignIn} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Sign In
@@ -361,7 +272,7 @@ export default function LoginPage() {
                <div className="space-y-2">
                 <Label htmlFor="confirm-password-signup">Confirm Password</Label>
                 <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1-2 h-4 w-4 text-muted-foreground" />
                     <Input
                     id="confirm-password-signup"
                     type={showConfirmPassword ? 'text' : 'password'}

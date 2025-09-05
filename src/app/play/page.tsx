@@ -35,8 +35,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getRandomCardsFromFirestore } from "@/services/pokemon";
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -238,7 +236,6 @@ function PlayPageHeader({
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
     const [competitionLoading, setCompetitionLoading] = useState(false);
     const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
-    const [isSendingReset, setIsSendingReset] = useState(false);
     const { toast } = useToast();
     
     // State for editing profile
@@ -298,22 +295,6 @@ function PlayPageHeader({
             fetchDialogData();
         }
     }, [openDialog, user, onProfileUpdate, activeEvent]);
-
-  const handlePasswordReset = async () => {
-    if (!user || !user.email) {
-        toast({ title: "Error", description: "You must be signed in with an email to reset your password.", variant: "destructive" });
-        return;
-    }
-    setIsSendingReset(true);
-    try {
-        await sendPasswordResetEmail(auth, user.email);
-        toast({ title: "Email Sent", description: "A password reset link has been sent to your email." });
-    } catch (error: any) {
-        toast({ title: "Error", description: error.message, variant: "destructive" });
-    } finally {
-        setIsSendingReset(false);
-    }
-  };
 
   const handleDisplayNameSave = async () => {
     if (!user || !newDisplayName.trim()) {
@@ -444,7 +425,7 @@ function PlayPageHeader({
             ) : (
                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <div className="relative group">
-                         <Avatar className="h-24 w-auto aspect-[63/88]">
+                         <Avatar className="h-32 w-auto aspect-[63/88]">
                             <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} className="object-cover" />
                             <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
@@ -514,12 +495,6 @@ function PlayPageHeader({
               )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
             </div>
           </div>
-          {user.providerData.some(p => p.providerId === 'password') && (
-            <Button variant="outline" className="w-full" onClick={handlePasswordReset} disabled={isSendingReset}>
-              {isSendingReset && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Send Password Reset Email
-            </Button>
-          )}
         </div>
         <DialogFooter>
           <DialogClose asChild>
@@ -590,7 +565,7 @@ function PlayPageHeader({
                         )}
                     >
                         <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
-                        <Avatar className="h-12 w-auto aspect-[63/88]">
+                        <Avatar className="h-16 w-auto aspect-[63/88]">
                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover"/>
                             <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
@@ -656,7 +631,7 @@ function PlayPageHeader({
               <div className="hidden sm:block">
                 <Table>
                     <TableHeader>
-                        <TableRow key="header">
+                        <TableRow key="header-row">
                         <TableHead className="w-12 text-center">Rank</TableHead>
                         <TableHead>Trainer</TableHead>
                         <TableHead className="text-center">Cards</TableHead>
@@ -673,7 +648,7 @@ function PlayPageHeader({
                             <TableCell className="text-center font-bold">{getRankIcon(index + 1)}</TableCell>
                             <TableCell>
                             <div className="flex items-center gap-3">
-                               <Avatar className="h-12 w-auto aspect-[63/88]">
+                               <Avatar className="h-16 w-auto aspect-[63/88]">
                                      <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                     <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                                 </Avatar>
@@ -709,7 +684,7 @@ function PlayPageHeader({
                     )}
                   >
                     <div className="flex items-center justify-center w-6 font-bold text-lg pt-1">{getRankIcon(index + 1)}</div>
-                    <Avatar className="h-16 w-auto aspect-[63/88]">
+                    <Avatar className="h-24 w-auto aspect-[63/88]">
                         <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                         <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                     </Avatar>
@@ -971,4 +946,3 @@ export default function PlayPage() {
     </div>
   );
 }
-
