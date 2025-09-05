@@ -424,14 +424,14 @@ function PlayPageHeader({
                 </div>
             ) : (
                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <div className="relative group">
-                         <Avatar className="h-32 w-auto aspect-[63/88]">
+                     <div className="flex items-center gap-2">
+                        <Avatar className="h-32 w-auto aspect-[63/88]">
                             <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} className="object-cover" />
                             <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
-                        <button onClick={() => setIsEditingAvatar(true)} className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-md">
-                            <Edit className="h-8 w-8 text-white" />
-                        </button>
+                         <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingAvatar(true)}>
+                            <Edit className="h-4 w-4" />
+                        </Button>
                     </div>
                     <div className="space-y-1 w-full">
                     <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
