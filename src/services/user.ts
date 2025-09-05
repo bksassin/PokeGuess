@@ -79,8 +79,8 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: null, // User must set a trainer name after signup
-      photoURL: null,
+      displayName: user.displayName, // Use display name from provider if available
+      photoURL: user.photoURL, // Use photo from provider if available
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
       highScore: 0,
@@ -109,34 +109,47 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
 };
 
 
-export async function updateUserDisplayName(uid: string, newName: string): Promise<{ success: boolean; message: string; }> {
-    if (!uid) return { success: false, message: 'User not found.' };
+export async function updateUserProfile(user: FirebaseUser, profileData: { displayName?: string, photoURL?: string }): Promise<{ success: boolean; message: string; }> {
+    if (!user) return { success: false, message: 'User not found.' };
 
-    if (/\s/.test(newName)) {
-        return { success: false, message: 'Trainer Name cannot contain spaces.' };
-    }
-
-    const usernameExists = await checkUsernameTaken(newName);
-    if (usernameExists) {
-        return { success: false, message: 'This Trainer Name is already taken.' };
-    }
+    const { displayName, photoURL } = profileData;
+    const userRef = doc(db, 'users', user.uid);
+    const authUpdateData: { displayName?: string, photoURL?: string } = {};
+    const firestoreUpdateData: { displayName?: string, photoURL?: string } = {};
     
-    const userRef = doc(db, 'users', uid);
-    const currentUser = auth.currentUser;
+    if (displayName) {
+        if (/\s/.test(displayName)) {
+            return { success: false, message: 'Trainer Name cannot contain spaces.' };
+        }
+        const usernameExists = await checkUsernameTaken(displayName);
+        if (usernameExists) {
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists() || userSnap.data().displayName !== displayName) {
+              return { success: false, message: 'This Trainer Name is already taken.' };
+            }
+        }
+        authUpdateData.displayName = displayName;
+        firestoreUpdateData.displayName = displayName;
+    }
 
-    if (!currentUser || currentUser.uid !== uid) {
-         return { success: false, message: 'Authentication error.' };
+    if (photoURL) {
+        authUpdateData.photoURL = photoURL;
+        firestoreUpdateData.photoURL = photoURL;
+    }
+
+    if (Object.keys(authUpdateData).length === 0) {
+        return { success: true, message: 'No changes to update.' };
     }
 
     try {
         // Update Firebase Auth profile
-        await updateProfile(currentUser, { displayName: newName });
+        await updateProfile(user, authUpdateData);
         // Update Firestore document
-        await updateDoc(userRef, { displayName: newName });
+        await updateDoc(userRef, firestoreUpdateData);
         
-        return { success: true, message: 'Trainer Name updated successfully.' };
+        return { success: true, message: 'Profile updated successfully.' };
     } catch (error: any) {
-        console.error("Error updating display name: ", error);
+        console.error("Error updating profile: ", error);
         return { success: false, message: error.message || 'An unexpected error occurred.' };
     }
 }

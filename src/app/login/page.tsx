@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  updateProfile,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -16,12 +17,24 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardFooter, CardTitle } from '@/components/ui/card';
-import { getOrCreateUser, isUsernameTaken, updateUserDisplayName } from '@/services/user';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { getOrCreateUser, updateUserProfile } from '@/services/user';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-
+import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 const MIN_PASSWORD_LENGTH = 6;
+
+const AVATAR_OPTIONS = [
+    'https://images.pokemontcg.io/base1/58.png',
+    'https://images.pokemontcg.io/base1/4.png',
+    'https://images.pokemontcg.io/base1/2.png',
+    'https://images.pokemontcg.io/base1/15.png',
+    'https://images.pokemontcg.io/base1/1.png',
+    'https://images.pokemontcg.io/base1/10.png',
+    'https://imagespokemontcg.io/base1/21.png',
+    'https://images.pokemontcg.io/base1/91.png'
+];
 
 
 function PasswordResetModal({ isOpen, onOpenChange, initialEmail }: { isOpen: boolean, onOpenChange: (open: boolean) => void, initialEmail: string }) {
@@ -103,6 +116,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [selectedAvatar, setSelectedAvatar] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -119,9 +133,8 @@ export default function LoginPage() {
         toast({ title: "Invalid Trainer Name", description: "Trainer Name cannot contain spaces.", variant: "destructive" });
         return;
       }
-    const usernameExists = await isUsernameTaken(username);
-    if (usernameExists) {
-        toast({ title: 'Username Taken', description: 'This Trainer Name is already in use. Please choose another.', variant: 'destructive' });
+      if (!selectedAvatar) {
+        toast({ title: 'Avatar Required', description: 'Please select an avatar.', variant: 'destructive' });
         return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
@@ -144,15 +157,25 @@ export default function LoginPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await getOrCreateUser(userCredential.user);
-      await updateUserDisplayName(userCredential.user.uid, username);
+      await updateUserProfile(userCredential.user, { displayName: username, photoURL: selectedAvatar });
+
       toast({ title: 'Success', description: 'Account created successfully!' });
       router.push('/play');
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
+      const errorCode = error.code;
+      if (errorCode === 'auth/email-already-in-use') {
+          toast({
+              title: 'Email in Use',
+              description: 'This email address is already associated with an account.',
+              variant: 'destructive',
+          });
+      } else {
+          toast({
+              title: 'Error',
+              description: error.message,
+              variant: 'destructive',
+          });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -283,6 +306,26 @@ export default function LoginPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={isLoading}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Choose your Avatar</Label>
+                <div className="grid grid-cols-4 gap-2">
+                  {AVATAR_OPTIONS.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setSelectedAvatar(url)}
+                      className={cn(
+                        'relative aspect-square w-full h-auto rounded-full overflow-hidden transition-all duration-200',
+                        'ring-2 ring-transparent hover:ring-primary',
+                        selectedAvatar === url && 'ring-primary ring-offset-2 ring-offset-background'
+                      )}
+                      disabled={isLoading}
+                    >
+                      <Image src={url} alt="Avatar" layout="fill" objectFit="cover" />
+                    </button>
+                  ))}
+                </div>
               </div>
               <Button onClick={handleSignUp} className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

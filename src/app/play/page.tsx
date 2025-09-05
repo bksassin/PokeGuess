@@ -27,7 +27,7 @@ import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, Calendar
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect, useCallback } from 'react';
-import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS, updateUserDisplayName, isUsernameTaken } from '@/services/user';
+import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS, updateUserProfile } from '@/services/user';
 import { getActiveEventDetails, getEventScoreForUser, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -191,7 +191,7 @@ const HowToPlayContent = () => (
              <Separator />
              <div>
                 <h4 className="font-bold mb-2">Save & Compete</h4>
-                 <p className="mb-2">Sign in with Google, Phone or email to:</p>
+                 <p className="mb-2">Sign in with Email/Password to:</p>
                  <ul className="list-inside list-disc space-y-1">
                     <li>Earn badges</li>
                     <li>Track your stats</li>
@@ -299,16 +299,12 @@ function PlayPageHeader({
         toast({ title: "Error", description: "Trainer Name cannot be empty.", variant: "destructive" });
         return;
     }
-    if (/\s/.test(newDisplayName)) {
-        toast({ title: "Invalid Trainer Name", description: "Trainer Name cannot contain spaces.", variant: "destructive" });
-        return;
-    }
     if (newDisplayName.trim() === userProfile?.displayName) {
         setIsEditingName(false);
         return;
     }
     setIsUpdatingName(true);
-    const { success, message } = await updateUserDisplayName(user.uid, newDisplayName.trim());
+    const { success, message } = await updateUserProfile(user, { displayName: newDisplayName.trim() });
     if (success) {
         toast({ title: "Success", description: "Your Trainer Name has been updated." });
         onProfileUpdate(); // Refresh profile data
