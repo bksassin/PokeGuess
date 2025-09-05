@@ -32,7 +32,7 @@ const AVATAR_OPTIONS = [
     'https://images.pokemontcg.io/base1/15.png',
     'https://images.pokemontcg.io/base1/1.png',
     'https://images.pokemontcg.io/base1/10.png',
-    'https://imagespokemontcg.io/base1/21.png',
+    'https://images.pokemontcg.io/base1/21.png',
     'https://images.pokemontcg.io/base1/91.png'
 ];
 
