@@ -1,6 +1,6 @@
 
-import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, increment, where } from 'firebase/firestore';
-import { db, auth } from '@/lib/firebase';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
 import { isUsernameTaken as checkUsernameTaken } from './username';
 
@@ -99,6 +99,9 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
     try {
       await setDoc(userRef, { 
         lastLogin: serverTimestamp(),
+        // Also update email and photoURL in case they changed in the provider
+        email: user.email,
+        photoURL: user.photoURL,
       }, { merge: true });
       return false; // User already existed
     } catch (error) {
