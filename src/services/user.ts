@@ -77,13 +77,10 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
 
   if (!userSnap.exists()) {
     // User is new, create a new document.
-    // If the provider is Google and they have a display name, use it. Otherwise, prompt for one.
-    const displayName = user.providerData.some(p => p.providerId === 'google.com') ? user.displayName : null;
-    
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: displayName,
+      displayName: user.displayName, // Use displayName from provider, will be null for email/phone
       photoURL: user.photoURL,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
@@ -236,5 +233,3 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
-
-    
