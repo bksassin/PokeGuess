@@ -67,7 +67,7 @@ export async function isUsernameTaken(username: string): Promise<boolean> {
 /**
  * Creates a user document in Firestore if one doesn't already exist.
  * Updates the last login time if the user already exists.
- * Does not overwrite existing displayName on subsequent logins.
+ * If the user is new and signs in with Google, their Google display name is used.
  * @param user The user object from Firebase Auth.
  * @returns {Promise<boolean>} A promise that resolves to true if a new user was created, and false if the user already existed.
  */
@@ -77,10 +77,13 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
 
   if (!userSnap.exists()) {
     // User is new, create a new document.
+    // If the provider is Google and they have a display name, use it. Otherwise, prompt for one.
+    const displayName = user.providerData.some(p => p.providerId === 'google.com') ? user.displayName : null;
+    
     const newUser: UserProfile = {
       uid: user.uid,
       email: user.email,
-      displayName: null, // Always start with null to force Trainer Name selection
+      displayName: displayName,
       photoURL: user.photoURL,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
@@ -96,9 +99,12 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
       return false; // Creation failed
     }
   } else {
-    // User exists, just update last login time
+    // User exists, just update last login time and photoURL if it has changed.
     try {
-      await setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true });
+      await setDoc(userRef, { 
+        lastLogin: serverTimestamp(),
+        photoURL: user.photoURL 
+      }, { merge: true });
       return false; // User already existed
     } catch (error) {
         console.error('Error updating user last login:', error);
@@ -230,3 +236,5 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
+
+    
