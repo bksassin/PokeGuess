@@ -6,9 +6,8 @@ import { getFirestore } from "firebase/firestore";
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyCzfH_o7YYMUvdDEXi5wI31LK7FiZ5NthQ",
-  authDomain: "pokeguess-601ax.firebaseapp.com",
   projectId: "pokeguess-601ax",
-  storageBucket: "pokeguess-601ax.firebasestorage.app",
+  storageBucket: "pokeguess-601ax.appspot.com",
   messagingSenderId: "540618351482",
   appId: "1:540618351482:web:db041477ed6d12d2396cc3"
 };
