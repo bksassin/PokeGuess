@@ -42,6 +42,18 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+const AVATAR_OPTIONS = [
+    'https://images.pokemontcg.io/base1/58.png',
+    'https://images.pokemontcg.io/base1/4.png',
+    'https://images.pokemontcg.io/base1/2.png',
+    'https://images.pokemontcg.io/base1/15.png',
+    'https://images.pokemontcg.io/base1/1.png',
+    'https://images.pokemontcg.io/base1/10.png',
+    'https://images.pokemontcg.io/base1/21.png',
+    'https://images.pokemontcg.io/base1/91.png'
+];
+
+
 const calculateTimeLeft = (endDate: string | null) => {
     if (!endDate) return { days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 };
   
@@ -228,22 +240,30 @@ function PlayPageHeader({
     const [isSendingReset, setIsSendingReset] = useState(false);
     const { toast } = useToast();
     
-    // State for editing display name
+    // State for editing profile
     const [isEditingName, setIsEditingName] = useState(false);
     const [newDisplayName, setNewDisplayName] = useState('');
     const [isUpdatingName, setIsUpdatingName] = useState(false);
+    const [isEditingAvatar, setIsEditingAvatar] = useState(false);
+    const [newAvatar, setNewAvatar] = useState('');
+    const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+
 
     useEffect(() => {
         if (userProfile?.displayName) {
             setNewDisplayName(userProfile.displayName);
+        }
+         if (userProfile?.photoURL) {
+            setNewAvatar(userProfile.photoURL);
         }
     }, [userProfile]);
 
     useEffect(() => {
         async function fetchDialogData() {
             if (openDialog === 'profile' && user) {
-                setIsEditingName(false); // Reset editing state when modal opens
-                onProfileUpdate(); // Request a profile update when opening the modal
+                setIsEditingName(false);
+                setIsEditingAvatar(false);
+                onProfileUpdate(); 
                 if (activeEvent) {
                     const score = await getEventScoreForUser(activeEvent.id, user.uid);
                     setUserEventScore(score);
@@ -314,6 +334,26 @@ function PlayPageHeader({
     }
     setIsUpdatingName(false);
   };
+  
+  const handleAvatarSave = async () => {
+    if (!user || !newAvatar) {
+        return;
+    }
+    if (newAvatar === userProfile?.photoURL) {
+        setIsEditingAvatar(false);
+        return;
+    }
+    setIsUpdatingAvatar(true);
+    const { success, message } = await updateUserProfile(user, { photoURL: newAvatar });
+    if (success) {
+        toast({ title: "Success", description: "Your avatar has been updated." });
+        onProfileUpdate(); // Refresh profile data
+        setIsEditingAvatar(false);
+    } else {
+        toast({ title: "Error", description: message, variant: "destructive" });
+    }
+    setIsUpdatingAvatar(false);
+  };
 
   const renderProfileContent = () => {
     // Show a loading skeleton if the user is logged in but the profile data hasn't been loaded yet.
@@ -325,7 +365,7 @@ function PlayPageHeader({
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <Skeleton className="h-20 w-20 rounded-full" />
+              <Skeleton className="h-24 w-24 rounded-full" />
               <div className="space-y-2">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-4 w-48" />
@@ -369,43 +409,81 @@ function PlayPageHeader({
         <DialogHeader>
           <DialogTitle>Profile</DialogTitle>
         </DialogHeader>
-        <div className="py-4 space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="avatar placeholder" />
-              <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
-            </Avatar>
-            <div className="space-y-1 w-full">
-              <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
-              {isEditingName ? (
-                <div className="flex items-center gap-2">
-                  <Input 
-                    id="trainerName"
-                    value={newDisplayName || ''}
-                    onChange={(e) => setNewDisplayName(e.target.value)}
-                    className="h-8"
-                    disabled={isUpdatingName}
-                  />
-                  <Button size="icon" className="h-8 w-8" onClick={handleDisplayNameSave} disabled={isUpdatingName}>
-                    {isUpdatingName ? <Loader2 className="animate-spin h-4 w-4" /> : <Check className="h-4 w-4" />}
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}>
-                    <XIcon className="h-4 w-4" />
-                  </Button>
+        <div className="py-4 space-y-6">
+            {isEditingAvatar ? (
+                <div>
+                    <Label>Choose new Avatar</Label>
+                    <div className="grid grid-cols-4 gap-2 mt-2">
+                        {AVATAR_OPTIONS.map((url) => (
+                            <button
+                                key={url}
+                                type="button"
+                                onClick={() => setNewAvatar(url)}
+                                className={cn(
+                                    'relative aspect-[63/88] w-full h-auto rounded-md overflow-hidden transition-all duration-200',
+                                    'ring-2 ring-transparent hover:ring-primary',
+                                    newAvatar === url && 'ring-primary ring-offset-2 ring-offset-background'
+                                )}
+                                disabled={isUpdatingAvatar}
+                            >
+                            <Image src={url} alt="Avatar" layout="fill" objectFit="cover" />
+                            </button>
+                        ))}
+                    </div>
+                     <div className="flex items-center gap-2 mt-4">
+                        <Button onClick={handleAvatarSave} disabled={isUpdatingAvatar}>
+                             {isUpdatingAvatar ? <Loader2 className="animate-spin" /> : <Check />}
+                             Save Avatar
+                        </Button>
+                        <Button variant="ghost" onClick={() => setIsEditingAvatar(false)} disabled={isUpdatingAvatar}>
+                            Cancel
+                        </Button>
+                    </div>
                 </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-semibold">{userProfile.displayName || 'User'}</h3>
-                  <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingName(true)}>
-                    <Edit className="h-4 w-4" />
-                  </Button>
+            ) : (
+                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div className="relative group">
+                         <Avatar className="h-24 w-auto aspect-[63/88]">
+                            <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} className="object-cover" />
+                            <AvatarFallback>{userProfile.displayName?.[0] || userProfile.email?.[0] || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <button onClick={() => setIsEditingAvatar(true)} className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-md">
+                            <Edit className="h-8 w-8 text-white" />
+                        </button>
+                    </div>
+                    <div className="space-y-1 w-full">
+                    <Label htmlFor="trainerName" className="text-sm text-muted-foreground">Trainer Name</Label>
+                    {isEditingName ? (
+                        <div className="flex items-center gap-2">
+                        <Input 
+                            id="trainerName"
+                            value={newDisplayName || ''}
+                            onChange={(e) => setNewDisplayName(e.target.value)}
+                            className="h-8"
+                            disabled={isUpdatingName}
+                        />
+                        <Button size="icon" className="h-8 w-8" onClick={handleDisplayNameSave} disabled={isUpdatingName}>
+                            {isUpdatingName ? <Loader2 className="animate-spin h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}>
+                            <XIcon className="h-4 w-4" />
+                        </Button>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-2">
+                        <h3 className="text-xl font-semibold">{userProfile.displayName || 'User'}</h3>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setIsEditingName(true)}>
+                            <Edit className="h-4 w-4" />
+                        </Button>
+                        </div>
+                    )}
+                    <p className="text-sm text-muted-foreground break-all">
+                        {userProfile.email}
+                    </p>
+                    </div>
                 </div>
-              )}
-              <p className="text-sm text-muted-foreground break-all">
-                {userProfile.email}
-              </p>
-            </div>
-          </div>
+            )}
+         
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-lg border p-4">
               <p className="text-sm text-muted-foreground">High Score</p>
@@ -511,8 +589,8 @@ function PlayPageHeader({
                         )}
                     >
                         <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
-                        <Avatar className="h-9 w-9">
-                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                        <Avatar className="h-12 w-auto aspect-[63/88]">
+                           <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover"/>
                             <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1">
@@ -594,8 +672,8 @@ function PlayPageHeader({
                             <TableCell className="text-center font-bold">{getRankIcon(index + 1)}</TableCell>
                             <TableCell>
                             <div className="flex items-center gap-3">
-                                <Avatar className="h-9 w-9">
-                                    <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                               <Avatar className="h-12 w-auto aspect-[63/88]">
+                                     <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                     <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                                 </Avatar>
                                 <div>
@@ -630,8 +708,8 @@ function PlayPageHeader({
                     )}
                   >
                     <div className="flex items-center justify-center w-6 font-bold text-lg pt-1">{getRankIcon(index + 1)}</div>
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} />
+                    <Avatar className="h-16 w-auto aspect-[63/88]">
+                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                         <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 space-y-1">
@@ -675,8 +753,8 @@ function PlayPageHeader({
             <div className="flex items-center gap-2">
                  {user && (
                      <button onClick={() => setOpenDialog('profile')}>
-                        <Avatar className="h-8 w-8">
-                            {userProfile?.photoURL && <AvatarImage src={userProfile.photoURL} alt={userProfile.displayName || 'User'} />}
+                        <Avatar className="h-8 w-auto aspect-[63/88]">
+                            {userProfile?.photoURL && <AvatarImage src={userProfile.photoURL} alt={userProfile.displayName || 'User'} className="object-cover" />}
                             <AvatarFallback>{userProfile?.displayName?.[0] || user.email?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
                      </button>
