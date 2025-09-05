@@ -9,6 +9,16 @@
     ],
     "frameworksBackend": {
       "region": "us-central1"
-    }
+    },
+    "rewrites": [
+      {
+        "source": "/__/**",
+        "function": {
+          "functionId": "server",
+          "region": "us-central1",
+          "pinTag": true
+        }
+      }
+    ]
   }
 }

@@ -101,7 +101,6 @@ export const getOrCreateUser = async (user: FirebaseUser): Promise<boolean> => {
         lastLogin: serverTimestamp(),
         // Also update email and photoURL in case they changed in the provider
         email: user.email,
-        photoURL: user.photoURL,
       }, { merge: true });
       return false; // User already existed
     } catch (error) {
