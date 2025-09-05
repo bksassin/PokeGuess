@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import PokemonGame from './game';
@@ -655,7 +656,7 @@ function PlayPageHeader({
               <div className="hidden sm:block">
                 <Table>
                     <TableHeader>
-                        <TableRow>
+                        <TableRow key="header">
                         <TableHead className="w-12 text-center">Rank</TableHead>
                         <TableHead>Trainer</TableHead>
                         <TableHead className="text-center">Cards</TableHead>
@@ -970,3 +971,4 @@ export default function PlayPage() {
     </div>
   );
 }
+
