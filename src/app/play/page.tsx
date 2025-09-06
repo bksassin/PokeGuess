@@ -243,7 +243,6 @@ function PlayPageHeader({
     const [openDialog, setOpenDialog] = useState<string | null>(null);
     const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
     const [highScoresLoading, setHighScoresLoading] = useState(false);
-    const [currentEvent, setCurrentEvent] = useState<Event | null>(activeEvent);
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
     const [competitionLoading, setCompetitionLoading] = useState(false);
     const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
@@ -257,10 +256,6 @@ function PlayPageHeader({
     const [newAvatar, setNewAvatar] = useState('');
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
     const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
-
-    useEffect(() => {
-        setCurrentEvent(activeEvent);
-    }, [activeEvent]);
 
     useEffect(() => {
         if (userProfile?.displayName) {
@@ -277,8 +272,8 @@ function PlayPageHeader({
                 setIsEditingName(false);
                 setIsEditingAvatar(false);
                 onProfileUpdate(); 
-                if (currentEvent) {
-                    const score = await getEventScoreForUser(currentEvent.id, user.uid);
+                if (activeEvent) {
+                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
                     setUserEventScore(score);
                 }
             }
@@ -291,8 +286,8 @@ function PlayPageHeader({
             if (openDialog === 'competitions') {
                 if (activeEvent) {
                     setCompetitionLoading(true);
-                    const { event, scores } = await getActiveEventDetails();
-                    setCurrentEvent(event);
+                    // Always fetch the latest scores when opening the dialog
+                    const { scores } = await getActiveEventDetails();
                     setCompetitionScores(scores);
                     setCompetitionLoading(false);
                 }
@@ -302,7 +297,7 @@ function PlayPageHeader({
         if (openDialog) {
             fetchDialogData();
         }
-    }, [openDialog, user, onProfileUpdate, currentEvent, activeEvent]);
+    }, [openDialog, user, onProfileUpdate, activeEvent]);
 
   const handleDisplayNameSave = async () => {
     if (!user || !newDisplayName.trim()) {
@@ -487,9 +482,9 @@ function PlayPageHeader({
               <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
             </div>
           </div>
-          {currentEvent && userEventScore && (
+          {activeEvent && userEventScore && (
             <div className="rounded-lg border p-4 bg-primary/10">
-              <p className="text-sm text-muted-foreground">{currentEvent.name} Score</p>
+              <p className="text-sm text-muted-foreground">{activeEvent.name} Score</p>
               <p className="text-2xl font-bold">{userEventScore.score}</p>
             </div>
           )}
@@ -565,7 +560,7 @@ function PlayPageHeader({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>{currentEvent?.name || 'Event Highscores'}</DialogTitle>
+          <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
         
@@ -590,7 +585,7 @@ function PlayPageHeader({
             </div>
         </div>
 
-        {currentEvent?.endDate && <EventCountdown endDate={currentEvent.endDate} />}
+        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
         
          <div className="py-4">
             <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
@@ -1090,3 +1085,5 @@ export default function PlayPage() {
     );
   }
 
+
+    
