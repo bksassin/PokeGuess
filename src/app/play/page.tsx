@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import PokemonGame from './game';
@@ -27,7 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon, PlusSquare } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getUserProfile, getHighScores, type UserProfileWithBadges, BADGE_TIERS, updateUserProfile } from '@/services/user';
 import { getActiveEventDetails, getEventScoreForUser, type EventScore, type Event } from '@/services/events';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -677,7 +676,7 @@ function PlayPageHeader({
               <div className="hidden sm:block">
                 <Table>
                     <TableHeader>
-                        <TableRow key="header-row">
+                        <TableRow>
                         <TableHead className="w-12 text-center">Rank</TableHead>
                         <TableHead>Trainer</TableHead>
                         <TableHead className="text-center">Cards</TableHead>
@@ -1004,13 +1003,9 @@ export default function PlayPage() {
     }
   }
 
-  const renderContent = () => {
+  const gameComponent = useMemo(() => {
     if (loading || authLoading) {
-      return (
-        <div className="flex h-full items-center justify-center">
-          <Loader2 className="h-16 w-16 animate-spin text-white" />
-        </div>
-      );
+      return null;
     }
 
     if (error) {
@@ -1023,8 +1018,9 @@ export default function PlayPage() {
     }
     
     const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
-    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleGameEnd} onProfileUpdate={handleProfileUpdate} />
-  };
+    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleGameEnd} onProfileUpdate={handleProfileUpdate} />;
+  }, [loading, authLoading, error, isMobile, user, userProfile, handleGameEnd, handleProfileUpdate]);
+
 
   return (
     <div className="relative h-screen overflow-auto bg-gray-900">
@@ -1055,11 +1051,16 @@ export default function PlayPage() {
           </DialogContent>
       </Dialog>
       <main className="h-[calc(100vh-3rem)]">
-        {renderContent()}
+         {loading || authLoading ? (
+           <div className="flex h-full items-center justify-center">
+             <Loader2 className="h-16 w-16 animate-spin text-white" />
+           </div>
+         ) : (
+           gameComponent
+         )}
       </main>
     </div>
   );
 }
-
 
     
