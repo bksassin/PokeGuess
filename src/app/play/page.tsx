@@ -682,7 +682,7 @@ function PlayPageHeader({
              </div>
           ) : highScores.length > 0 ? (
              <div className="w-full">
-                <div className="grid grid-cols-[2rem_1fr_3rem_4rem] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                <div className="grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[2rem_1fr_3rem_4rem] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
                     <div className="text-center">#</div>
                     <div className="">Trainer</div>
                     <div className="text-center">Cards</div>
@@ -693,7 +693,7 @@ function PlayPageHeader({
                     <li 
                       key={scoreUser.uid} 
                       className={cn(
-                          "grid grid-cols-[2rem_1fr_3rem_4rem] items-center gap-x-3 p-2 rounded-lg",
+                          "grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[2rem_1fr_3rem_4rem] items-center gap-x-3 p-2 rounded-lg",
                           index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
                           index === 1 && "bg-slate-400/10 border border-slate-400/20",
                           index === 2 && "bg-orange-500/10 border border-orange-500/20"
@@ -701,7 +701,7 @@ function PlayPageHeader({
                     >
                       <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
                       <div className="flex items-center gap-2 min-w-0">
-                           <Avatar className="h-10 w-auto aspect-[63/88] hidden sm:flex">
+                           <Avatar className="h-10 w-auto aspect-[63/88]">
                                <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                            </Avatar>
