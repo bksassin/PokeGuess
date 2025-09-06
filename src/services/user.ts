@@ -1,5 +1,5 @@
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, where, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
 import { isUsernameTaken as checkUsernameTaken } from './username';
 
@@ -124,6 +124,7 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
 
 /**
  * Fetches a user's profile from Firestore and enriches it with badge data.
+ * If the user doesn't have a profile, it creates one.
  * @param uid The user's ID.
  * @returns The enriched user profile object or null if not found.
  */
@@ -131,6 +132,7 @@ export const getUserProfile = async (uid: string): Promise<UserProfileWithBadges
     if (!uid) return null;
     const userRef = doc(db, 'users', uid);
     const userSnap = await getDoc(userRef);
+
     if (userSnap.exists()) {
         const profileData = userSnap.data() as UserProfile;
         return {
@@ -138,23 +140,30 @@ export const getUserProfile = async (uid: string): Promise<UserProfileWithBadges
             badges: getBadgesForRounds(profileData.roundsPlayed || 0),
         };
     } else {
-        // This is a new user, create their document
-        const newUser: UserProfile = {
+        // This is a new user whose auth has just been created. Create their doc.
+        const currentUser = auth.currentUser;
+        if (!currentUser || currentUser.uid !== uid) {
+            // This case should ideally not be hit if called right after sign-in.
+            // But as a safeguard:
+            console.error("Cannot create profile for a user that is not currently signed in.");
+            return null;
+        }
+
+        const newUser: Omit<UserProfile, 'badges'> = {
             uid: uid,
-            email: auth.currentUser?.email || null,
-            displayName: auth.currentUser?.displayName || null,
-            photoURL: auth.currentUser?.photoURL || null,
+            email: currentUser.email || null,
+            displayName: currentUser.displayName || null,
+            photoURL: currentUser.photoURL || null,
             createdAt: serverTimestamp(),
             lastLogin: serverTimestamp(),
             highScore: 0,
             roundsPlayed: 0,
-            badges: [],
             caughtPokemon: [],
         };
         await setDoc(userRef, newUser);
-        return { ...newUser, badges: [] };
+        return { ...newUser, badges: [] } as UserProfileWithBadges;
     }
-}
+};
 
 /**
  * Updates the user's score if the new score is higher.
@@ -286,5 +295,3 @@ export async function releasePokemon(uid: string, cardImageUrlToRelease: string,
         return { success: false, message: error.message || 'An unknown error occurred.' };
     }
 }
-
-    

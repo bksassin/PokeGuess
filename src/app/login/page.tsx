@@ -7,6 +7,7 @@ import {
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
   signInWithEmailLink,
+  onAuthStateChanged,
   User,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -38,50 +39,57 @@ export default function LoginPage() {
   const [selectedAvatar, setSelectedAvatar] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
-  const [isCompletingSignIn, setIsCompletingSignIn] = useState(true);
+  const [isProcessingLink, setIsProcessingLink] = useState(true);
   const [isNewUser, setIsNewUser] = useState(false);
-
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  
   const router = useRouter();
   const { toast } = useToast();
-
+  
   useEffect(() => {
-    const completeSignIn = async () => {
-      if (isSignInWithEmailLink(auth, window.location.href)) {
-        let storedEmail = window.localStorage.getItem('emailForSignIn');
-        if (!storedEmail) {
-          // This can happen if the user opens the link on a different device.
-          // We can prompt them for their email again.
-          storedEmail = window.prompt('Please provide your email for confirmation');
-        }
+    // This effect handles the initial auth state and the sign-in link processing.
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            // User is signed in.
+            setCurrentUser(user);
+            const userProfile = await getUserProfile(user.uid);
+            if (!userProfile?.displayName) {
+                // This is a new user or a user without a profile setup.
+                setIsNewUser(true);
+            } else {
+                toast({ title: 'Success', description: 'Signed in successfully!' });
+                router.push('/play');
+            }
+            setIsProcessingLink(false);
+        } else {
+            // No user is signed in. Check if this is a sign-in link.
+            if (isSignInWithEmailLink(auth, window.location.href)) {
+                let storedEmail = window.localStorage.getItem('emailForSignIn');
+                if (!storedEmail) {
+                    storedEmail = window.prompt('Please provide your email for confirmation');
+                }
 
-        if (!storedEmail) {
-          toast({ title: 'Error', description: 'Email not found. Please try again.', variant: 'destructive' });
-          setIsCompletingSignIn(false);
-          return;
+                if (storedEmail) {
+                    try {
+                        // The signInWithEmailLink function will trigger onAuthStateChanged again
+                        await signInWithEmailLink(auth, storedEmail, window.location.href);
+                        window.localStorage.removeItem('emailForSignIn');
+                    } catch (error: any) {
+                        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+                        setIsProcessingLink(false);
+                    }
+                } else {
+                    toast({ title: 'Error', description: 'Email not found to complete sign-in.', variant: 'destructive' });
+                    setIsProcessingLink(false);
+                }
+            } else {
+                // Not a sign-in link and no user, so show the login form.
+                setIsProcessingLink(false);
+            }
         }
+    });
 
-        try {
-          const result = await signInWithEmailLink(auth, storedEmail, window.location.href);
-          window.localStorage.removeItem('emailForSignIn');
-          
-          const userProfile = await getUserProfile(result.user.uid);
-          if (!userProfile?.displayName) {
-             // This is a new user or a user without a profile setup.
-             setIsNewUser(true);
-          } else {
-            toast({ title: 'Success', description: 'Signed in successfully!' });
-            router.push('/play');
-          }
-        } catch (error: any) {
-          toast({ title: 'Error', description: error.message, variant: 'destructive' });
-        } finally {
-            setIsCompletingSignIn(false);
-        }
-      } else {
-        setIsCompletingSignIn(false);
-      }
-    };
-    completeSignIn();
+    return () => unsubscribe();
   }, [router, toast]);
 
 
@@ -137,15 +145,15 @@ export default function LoginPage() {
     } else {
         toast({ title: 'Error', description: 'User not found. Please sign in again.', variant: 'destructive' });
         setIsLoading(false);
-        setIsNewUser(false); // Reset the state to allow retrying login
+        setIsNewUser(false); 
     }
   };
   
-  if (isCompletingSignIn) {
+  if (isProcessingLink) {
     return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
             <Loader2 className="h-12 w-12 animate-spin" />
-            <p className="mt-4">Completing sign in...</p>
+            <p className="mt-4">Verifying your identity...</p>
         </div>
     );
   }
@@ -251,4 +259,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
