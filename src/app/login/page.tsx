@@ -285,10 +285,9 @@ export default function LoginPage() {
                     <span className="bg-card px-2 text-muted-foreground">- OR -</span>
                 </div>
               </div>
-               <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading || isGoogleLoading}>
-                {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/images/google-login.svg" width={20} height={20} alt="Google" className="mr-2" />}
-                Sign in with Google
-              </Button>
+              <button onClick={handleGoogleSignIn} className="w-full" disabled={isLoading || isGoogleLoading}>
+                {isGoogleLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin" /> : <Image src="/images/google-login.svg" width={190} height={40} alt="Sign in with Google" className="mx-auto" />}
+              </button>
             </CardContent>
         )}
         <CardContent>
