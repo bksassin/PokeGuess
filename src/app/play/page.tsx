@@ -918,12 +918,12 @@ export default function PlayPage() {
     const [error, setError] = useState<string | null>(null);
     const { user, loading: authLoading, signOut } = useAuth();
     const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
-    const [activeEvent, setActiveEvent] = useState<Event | null>(null);
     const [earnedBadge, setEarnedBadge] = useState<any>(null);
     const [seenBadgeName, setSeenBadgeName] = useState<string | null>(null);
-    const [showEventNotification, setShowEventNotification] = useState(false);
     const isMobile = useIsMobile();
-    const [gameKey, setGameKey] = useState(Date.now()); // Add a key for the game component
+    const gameKey = useMemo(() => Date.now(), [user]); // Reset game when user changes
+    const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+    const [showEventNotification, setShowEventNotification] = useState(false);
   
     const fetchUserProfile = useCallback(async () => {
       if (user) {
@@ -979,7 +979,6 @@ export default function PlayPage() {
     const handleSignOut = () => {
         signOut();
         setUserProfile(null);
-        setGameKey(Date.now()); // Reset game component on sign out
     }
   
     const handleBadgeEarned = useCallback((badge: any) => {
@@ -1063,7 +1062,5 @@ export default function PlayPage() {
       </div>
     );
   }
-
-    
 
     
