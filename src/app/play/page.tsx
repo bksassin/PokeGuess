@@ -866,6 +866,48 @@ function PlayPageHeader({
   );
 }
 
+const BadgeEarnedDialog = ({ badge, onOpenChange }: { badge: any; onOpenChange: (open: boolean) => void }) => {
+    if (!badge) return null;
+
+    let message = `You can now catch and store up to ${badge.catchLimit} Pokémon in your profile!`;
+    if (badge.catchLimit === 0) {
+        message = "Keep playing to unlock the ability to catch Pokémon!";
+    } else if (badge.catchLimit === 1) {
+        message = `You can now catch 1 Pokémon! Check your profile to see your collection.`;
+    }
+
+    return (
+        <Dialog open={!!badge} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle className="flex items-center justify-center flex-col gap-2 text-center">
+                        <Award className="w-12 h-12 text-primary" />
+                        Badge Earned!
+                    </DialogTitle>
+                    <DialogDescription className="text-center pt-2">
+                        Congratulations! You've earned the
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex justify-center items-center flex-col gap-4 py-4">
+                     <div className="relative overflow-hidden rounded-full">
+                        <Badge variant="outline" className={cn("w-32 py-2 text-lg justify-center", badge.color)}>
+                            {badge.name}
+                        </Badge>
+                        <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                    </div>
+                    <p className="text-sm text-center text-muted-foreground">{message}</p>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button>Awesome!</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+
 export default function PlayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -874,17 +916,25 @@ export default function PlayPage() {
   const { user, loading: authLoading, signOut } = useAuth();
   const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
   const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+  const [earnedBadge, setEarnedBadge] = useState<any>(null);
   const isMobile = useIsMobile();
   const { toast } = useToast();
   
   const fetchUserProfile = useCallback(async () => {
     if (user) {
         const profile = await getUserProfile(user.uid);
+        
+        // Check for new badge earned
+        if (userProfile && profile && (userProfile.badges?.length || 0) < (profile.badges?.length || 0)) {
+            const newBadge = profile.badges[profile.badges.length - 1];
+            setEarnedBadge(newBadge);
+        }
+
         setUserProfile(profile);
     } else {
         setUserProfile(null);
     }
-  }, [user]);
+  }, [user, userProfile]);
 
   useEffect(() => {
     async function checkDbAndEvents() {
@@ -971,6 +1021,7 @@ export default function PlayPage() {
             <HowToPlayContent />
         </DialogContent>
       </Dialog>
+      <BadgeEarnedDialog badge={earnedBadge} onOpenChange={() => setEarnedBadge(null)} />
       <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
           <DialogContent>
               <DialogHeader>
@@ -992,3 +1043,6 @@ export default function PlayPage() {
     </div>
   );
 }
+
+
+    
