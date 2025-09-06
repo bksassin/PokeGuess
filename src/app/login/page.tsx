@@ -65,44 +65,41 @@ export default function LoginPage() {
   const { toast } = useToast();
   
    useEffect(() => {
-    // This effect handles the initial auth state and the sign-in link processing.
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        // User is signed in.
         setCurrentUser(user);
         const userProfile = await getUserProfile(user.uid);
         if (!userProfile?.displayName) {
-          // This is a new user or a user without a profile setup.
           setIsNewUser(true);
         } else {
-          toast({ title: 'Success', description: 'Signed in successfully!' });
           router.push('/play');
         }
         setIsProcessingLink(false);
       } else {
-        // No user is signed in. Check if this is a sign-in link.
+        // No user signed in, check for email link
         if (isSignInWithEmailLink(auth, window.location.href)) {
           let storedEmail = window.localStorage.getItem('emailForSignIn');
           if (!storedEmail) {
             storedEmail = window.prompt('Please provide your email for confirmation');
           }
-
+          
           if (storedEmail) {
-            signInWithEmailLink(auth, storedEmail, window.location.href)
-              .then(() => {
-                // `onAuthStateChanged` will handle the rest.
-                window.localStorage.removeItem('emailForSignIn');
-              })
-              .catch((error: AuthError) => {
-                toast({ title: 'Error', description: error.message, variant: 'destructive' });
-                setIsProcessingLink(false);
-              });
+            try {
+              // The result of this is a user credential, but onAuthStateChanged will handle the user state change
+              await signInWithEmailLink(auth, storedEmail, window.location.href);
+              window.localStorage.removeItem('emailForSignIn');
+              // onAuthStateChanged will redirect or show profile setup
+            } catch (error: any) {
+              toast({ title: 'Error', description: error.message, variant: 'destructive' });
+              setIsProcessingLink(false);
+              router.push('/login'); // Go back to login on error
+            }
           } else {
-            toast({ title: 'Error', description: 'Email not found to complete sign-in.', variant: 'destructive' });
+            toast({ title: 'Error', description: 'Could not complete sign in. Email not found.', variant: 'destructive' });
             setIsProcessingLink(false);
           }
         } else {
-          // Not a sign-in link and no user, so show the login form.
+          // Not a sign in link and no user, show the form
           setIsProcessingLink(false);
           setCurrentUser(null);
         }
@@ -295,7 +292,7 @@ export default function LoginPage() {
                     <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+                    <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
                 </div>
               </div>
                <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading || isGoogleLoading}>
