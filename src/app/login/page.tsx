@@ -92,7 +92,7 @@ export default function LoginPage() {
     }
     setIsLoading(true);
     const actionCodeSettings = {
-      url: window.location.href, // Redirect back to this same page
+      url: `${window.location.origin}/login`, // Redirect back to this same page
       handleCodeInApp: true,
     };
 
@@ -251,5 +251,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
