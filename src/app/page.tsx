@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Link from 'next/link';
@@ -14,7 +15,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, CalendarDays } from 'lucide-react';
+import { Users, LogIn, HelpCircle, Gamepad2, LogOut, Loader2, CalendarDays, PlusSquare } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useAudio } from '@/hooks/use-audio.tsx';
 import { useEffect, useRef } from 'react';
@@ -95,6 +96,16 @@ const HowToPlayContent = () => (
                 </div>
             </div>
              <Separator />
+              <div>
+                <h4 className="font-bold mb-2 flex items-center gap-2"><PlusSquare className="w-4 h-4" /> Catch Pokémon</h4>
+                <p>After a correct guess, you might have the option to "Catch" the Pokémon!</p>
+                 <ul className="list-inside list-disc space-y-1 mt-2">
+                    <li>Catching Pokémon is unlocked by earning badges.</li>
+                    <li>Higher badges increase your Pokémon storage limit.</li>
+                    <li>View caught Pokémon in your Profile and set them as your avatar!</li>
+                 </ul>
+            </div>
+             <Separator />
              <div>
                 <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
                 <ul className="list-inside list-disc space-y-1">
@@ -109,7 +120,7 @@ const HowToPlayContent = () => (
                 <h4 className="font-bold mb-2">Save & Compete</h4>
                  <p className="mb-2">Sign in with email to:</p>
                  <ul className="list-inside list-disc space-y-1">
-                    <li>Earn badges</li>
+                    <li>Earn badges & Catch Pokémon</li>
                     <li>Track your stats</li>
                     <li>Compete on the high score list and events!</li>
                  </ul>
