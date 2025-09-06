@@ -258,6 +258,9 @@ function PlayPageHeader({
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
     const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
 
+    useEffect(() => {
+        setCurrentEvent(activeEvent);
+    }, [activeEvent]);
 
     useEffect(() => {
         if (userProfile?.displayName) {
@@ -286,18 +289,20 @@ function PlayPageHeader({
                 setHighScoresLoading(false);
             }
             if (openDialog === 'competitions') {
-                setCompetitionLoading(true);
-                const { event, scores } = await getActiveEventDetails();
-                setCurrentEvent(event);
-                setCompetitionScores(scores);
-                setCompetitionLoading(false);
+                if (activeEvent) {
+                    setCompetitionLoading(true);
+                    const { event, scores } = await getActiveEventDetails();
+                    setCurrentEvent(event);
+                    setCompetitionScores(scores);
+                    setCompetitionLoading(false);
+                }
             }
         }
 
         if (openDialog) {
             fetchDialogData();
         }
-    }, [openDialog, user, onProfileUpdate, currentEvent]);
+    }, [openDialog, user, onProfileUpdate, currentEvent, activeEvent]);
 
   const handleDisplayNameSave = async () => {
     if (!user || !newDisplayName.trim()) {
@@ -795,10 +800,10 @@ function PlayPageHeader({
                             <Trophy className="mr-2 h-4 w-4" />
                             <span>Highscores</span>
                         </DropdownMenuItem>
-                        {currentEvent && (
+                        {activeEvent && (
                           <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
                             <Award className="mr-2 h-4 w-4" />
-                            <span>{currentEvent.name}</span>
+                            <span>{activeEvent.name}</span>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
@@ -864,8 +869,15 @@ function PlayPageHeader({
   );
 }
 
-const BadgeEarnedDialog = ({ badge, isOpen, onOpenChange }: { badge: any; isOpen: boolean; onOpenChange: (open: boolean) => void }) => {
+const BadgeEarnedDialog = ({ badge, isOpen, onOpenChange, onAcknowledged }: { badge: any; isOpen: boolean; onOpenChange: (open: boolean) => void, onAcknowledged: () => void; }) => {
     if (!badge) return null;
+
+    const handleOpenChange = (open: boolean) => {
+        if (!open) {
+            onAcknowledged();
+        }
+        onOpenChange(open);
+    }
 
     let message = `You can now catch and store up to ${badge.catchLimit} Pokémon in your profile!`;
     if (badge.catchLimit === 0) {
@@ -875,7 +887,7 @@ const BadgeEarnedDialog = ({ badge, isOpen, onOpenChange }: { badge: any; isOpen
     }
 
     return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="flex items-center justify-center flex-col gap-2 text-center">
@@ -913,6 +925,7 @@ export default function PlayPage() {
     const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
     const [earnedBadge, setEarnedBadge] = useState<any>(null);
     const [isBadgeDialogOpen, setIsBadgeDialogOpen] = useState(false);
+    const [seenBadgeName, setSeenBadgeName] = useState<string | null>(null);
     const isMobile = useIsMobile();
     const gameKey = useMemo(() => user?.uid || 'guest', [user]);
     const [activeEvent, setActiveEvent] = useState<Event | null>(null);
@@ -971,9 +984,17 @@ export default function PlayPage() {
     }
   
     const handleBadgeEarned = useCallback((badge: any) => {
-        setEarnedBadge(badge);
-        setIsBadgeDialogOpen(true);
-    }, []);
+        if (badge && badge.name !== seenBadgeName) {
+            setEarnedBadge(badge);
+            setIsBadgeDialogOpen(true);
+        }
+    }, [seenBadgeName]);
+
+    const handleBadgeAcknowledged = () => {
+        if (earnedBadge) {
+            setSeenBadgeName(earnedBadge.name);
+        }
+    };
 
     const handleEventNotificationClose = () => {
         setShowEventNotification(false);
@@ -1022,7 +1043,12 @@ export default function PlayPage() {
           onProfileUpdate={handleProfileUpdate}
           activeEvent={activeEvent}
         />
-        <BadgeEarnedDialog badge={earnedBadge} isOpen={isBadgeDialogOpen} onOpenChange={setIsBadgeDialogOpen} />
+        <BadgeEarnedDialog 
+            badge={earnedBadge} 
+            isOpen={isBadgeDialogOpen} 
+            onOpenChange={setIsBadgeDialogOpen} 
+            onAcknowledged={handleBadgeAcknowledged}
+        />
         <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
             <DialogContent>
                 <DialogHeader>
@@ -1030,11 +1056,24 @@ export default function PlayPage() {
                        <Award className="text-primary" /> Event is Live!
                     </DialogTitle>
                     <DialogDescription>
-                        The "{activeEvent?.name}" event is currently active. Your scores will be submitted to the event leaderboard. Good luck!
+                        The "{activeEvent?.name}" event is currently active.
+                        {user 
+                            ? " Your scores will be submitted to the event leaderboard. Good luck!"
+                            : " Sign in to record your score on the leaderboard and compete for prizes!"
+                        }
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
+                    {user ? (
+                        <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
+                    ) : (
+                        <div className="flex w-full gap-2">
+                            <Button onClick={handleEventNotificationClose} variant="outline" className="w-full">Play as Guest</Button>
+                            <Link href="/login" className="w-full">
+                                <Button className="w-full">Sign In & Compete</Button>
+                            </Link>
+                        </div>
+                    )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -1050,3 +1089,4 @@ export default function PlayPage() {
       </div>
     );
   }
+
