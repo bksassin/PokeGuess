@@ -59,7 +59,16 @@ export default function LoginPage() {
       if (user) {
         setCurrentUser(user);
         const userProfile = await getUserProfile(user.uid);
-        if (!userProfile?.displayName) {
+        
+        // A user is "new" if they don't have a displayName OR if their photoURL isn't one of our game avatars.
+        // This handles Google Sign-In, which auto-provides a name and photo.
+        const hasGameAvatar = userProfile?.photoURL && AVATAR_OPTIONS.includes(userProfile.photoURL);
+
+        if (!userProfile?.displayName || !hasGameAvatar) {
+            // For Google users, pre-fill their name.
+            if(user.displayName) {
+                setUsername(user.displayName.split(' ')[0]);
+            }
           setIsNewUser(true);
         } else {
           router.push('/play');
@@ -75,21 +84,18 @@ export default function LoginPage() {
           
           if (storedEmail) {
             try {
-              // The result of this is a user credential, but onAuthStateChanged will handle the user state change
               await signInWithEmailLink(auth, storedEmail, window.location.href);
               window.localStorage.removeItem('emailForSignIn');
-              // onAuthStateChanged will redirect or show profile setup
             } catch (error: any) {
               toast({ title: 'Error', description: error.message, variant: 'destructive' });
               setIsProcessingLink(false);
-              router.push('/login'); // Go back to login on error
+              router.push('/login');
             }
           } else {
             toast({ title: 'Error', description: 'Could not complete sign in. Email not found.', variant: 'destructive' });
             setIsProcessingLink(false);
           }
         } else {
-          // Not a sign in link and no user, show the form
           setIsProcessingLink(false);
           setCurrentUser(null);
         }
@@ -128,7 +134,6 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle redirection
     } catch (error: any) {
          if (error.code === 'auth/account-exists-with-different-credential') {
              const email = error.customData?.email;
