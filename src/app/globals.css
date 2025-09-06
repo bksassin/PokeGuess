@@ -109,7 +109,7 @@
   
   @keyframes life-lost-flash {
     0%, 100% { box-shadow: 0 0 0 0 transparent; }
-    50% { box-shadow: 0 0 15px 5px rgba(255, 0, 0, 0.7); }
+    50% { box-shadow: 0 0 15px 5px rgba(255, 255, 0, 0.7); }
   }
 
   .animate-life-lost {
