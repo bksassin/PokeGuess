@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: `https://pokeguess-601ax.firebaseapp.com/__/auth/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
