@@ -211,7 +211,7 @@ const HowToPlayContent = () => (
              <Separator />
              <div>
                 <h4 className="font-bold mb-2">Save & Compete</h4>
-                 <p className="mb-2">Sign in with Email/Password to:</p>
+                 <p className="mb-2">Sign in with Email to:</p>
                  <ul className="list-inside list-disc space-y-1">
                     <li>Earn badges & Catch Pokémon</li>
                     <li>Track your stats</li>
@@ -908,158 +908,154 @@ const BadgeEarnedDialog = ({ badge, onOpenChange }: { badge: any; onOpenChange: 
 
 
 export default function PlayPage() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const [showEventNotification, setShowEventNotification] = useState(false);
-  const { user, loading: authLoading, signOut } = useAuth();
-  const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
-  const [activeEvent, setActiveEvent] = useState<Event | null>(null);
-  const [earnedBadge, setEarnedBadge] = useState<any>(null);
-  const isMobile = useIsMobile();
-  const { toast } = useToast();
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const { user, loading: authLoading, signOut } = useAuth();
+    const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
+    const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+    const [earnedBadge, setEarnedBadge] = useState<any>(null);
+    const [seenBadgeName, setSeenBadgeName] = useState<string | null>(null);
+    const [showEventNotification, setShowEventNotification] = useState(false);
+    const isMobile = useIsMobile();
+    const [gameKey, setGameKey] = useState(Date.now()); // Add a key for the game component
   
-  const fetchUserProfile = useCallback(async () => {
-    if (user) {
-        const profile = await getUserProfile(user.uid);
-        setUserProfile(profile);
-    } else {
-        setUserProfile(null);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    async function checkDbAndEvents() {
-        setLoading(true);
-        setError(null);
-        try {
-            const pokemon = await getRandomCardsFromFirestore(1);
-            if (pokemon.length === 0) {
-                throw new Error('No cards found in the database.');
-            }
-            const { event } = await getActiveEventDetails();
-            setActiveEvent(event);
-
-            const hasSeenEvent = sessionStorage.getItem(`seenEvent_${event?.id}`);
-            if (event && !hasSeenEvent) {
-                setShowEventNotification(true);
-            }
-
-        } catch (e: any) {
-            console.error("Failed to load game data:", e);
-            setError(e.message || "Could not load game data.");
-        } finally {
-            setLoading(false);
-        }
-    }
+    const fetchUserProfile = useCallback(async () => {
+      if (user) {
+          const profile = await getUserProfile(user.uid);
+          setUserProfile(profile);
+          // Set the latest badge seen from the profile
+          if (profile?.badges && profile.badges.length > 0) {
+              setSeenBadgeName(profile.badges[profile.badges.length - 1].name);
+          }
+      } else {
+          setUserProfile(null);
+      }
+    }, [user]);
+  
+    useEffect(() => {
+      async function checkDbAndEvents() {
+          setLoading(true);
+          setError(null);
+          try {
+              const pokemon = await getRandomCardsFromFirestore(1);
+              if (pokemon.length === 0) {
+                  throw new Error('No cards found in the database.');
+              }
+              const { event } = await getActiveEventDetails();
+              setActiveEvent(event);
+  
+              if (event) {
+                const hasSeenEvent = sessionStorage.getItem(`seenEvent_${event.id}`);
+                if (!hasSeenEvent) {
+                  setShowEventNotification(true);
+                }
+              }
+  
+          } catch (e: any) {
+              console.error("Failed to load game data:", e);
+              setError(e.message || "Could not load game data.");
+          } finally {
+              setLoading(false);
+          }
+      }
+      
+      checkDbAndEvents();
+      
+      if (!authLoading) {
+          fetchUserProfile();
+      }
+    }, [user, authLoading, fetchUserProfile]);
     
-    checkDbAndEvents();
-    
-    if (!authLoading) {
+    const handleProfileUpdate = useCallback(() => {
         fetchUserProfile();
-    }
-
-    const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
-    if (!hasSeenIntro) {
-      setShowHowToPlay(true);
-      sessionStorage.setItem('hasSeenIntro', 'true');
-    }
-  }, [user, authLoading, fetchUserProfile]);
+    }, [fetchUserProfile]);
   
-  const handleProfileUpdate = useCallback(() => {
-      fetchUserProfile();
-  }, [fetchUserProfile]);
+    const handleSignOut = () => {
+        signOut();
+        setUserProfile(null);
+        setGameKey(Date.now()); // Reset game component on sign out
+    }
+  
+    const handleBadgeEarned = useCallback((badge: any) => {
+      if (badge && badge.name !== seenBadgeName) {
+          setEarnedBadge(badge);
+          setSeenBadgeName(badge.name);
+      }
+    }, [seenBadgeName]);
 
-  const handleSignOut = () => {
-      signOut();
-      setUserProfile(null);
+    const handleEventNotificationClose = () => {
+        setShowEventNotification(false);
+        if (activeEvent) {
+            sessionStorage.setItem(`seenEvent_${activeEvent.id}`, 'true');
+        }
+    };
+  
+    const handleGameEnd = (finalScore: number, finalRounds: number) => {
+      if(user) {
+          handleProfileUpdate();
+      }
+    };
+  
+    const gameComponent = useMemo(() => {
+      if (loading || authLoading) {
+        return null;
+      }
+  
+      if (error) {
+        return (
+          <div className="flex h-full flex-col items-center justify-center text-center text-white">
+            <p className="mb-4">{error}</p>
+            <p className="mb-4 text-sm text-gray-400">Your card database seems to be empty. Please sync the cards to begin.</p>
+          </div>
+        );
+      }
+      
+      const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
+      return <GameComponent 
+          key={gameKey} // Use the key here
+          user={user} 
+          userProfile={userProfile} 
+          onGameEnd={handleGameEnd} 
+          onProfileUpdate={handleProfileUpdate}
+          onBadgeEarned={handleBadgeEarned}
+      />;
+    }, [loading, authLoading, error, isMobile, user, userProfile, handleGameEnd, handleProfileUpdate, handleBadgeEarned, gameKey]);
+  
+  
+    return (
+      <div className="relative h-screen overflow-auto bg-gray-900">
+        <PlayPageHeader 
+          userProfile={userProfile} 
+          onSignOut={handleSignOut}
+          onProfileUpdate={handleProfileUpdate}
+        />
+        <BadgeEarnedDialog badge={earnedBadge} onOpenChange={(isOpen) => !isOpen && setEarnedBadge(null)} />
+        <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                       <Award className="text-primary" /> Event is Live!
+                    </DialogTitle>
+                    <DialogDescription>
+                        The "{activeEvent?.name}" event is currently active. Your scores will be submitted to the event leaderboard. Good luck!
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        <main className="h-[calc(100vh-3rem)]">
+           {loading || authLoading ? (
+             <div className="flex h-full items-center justify-center">
+               <Loader2 className="h-16 w-16 animate-spin text-white" />
+             </div>
+           ) : (
+             gameComponent
+           )}
+        </main>
+      </div>
+    );
   }
 
-  const handleBadgeEarned = useCallback((badge: any) => {
-    // Prevent showing the same badge dialog again in the same session
-    const seenBadge = sessionStorage.getItem('seenBadge');
-    if (badge && badge.name !== seenBadge) {
-        setEarnedBadge(badge);
-        sessionStorage.setItem('seenBadge', badge.name);
-    }
-  }, []);
-
-  const handleEventNotificationClose = () => {
-    setShowEventNotification(false);
-    if (activeEvent) {
-        sessionStorage.setItem(`seenEvent_${activeEvent.id}`, 'true');
-    }
-  }
-
-  const handleGameEnd = (finalScore: number, finalRounds: number) => {
-    // Final high score update after a game concludes.
-    if(user) {
-        handleProfileUpdate();
-    }
-  }
-
-  const gameComponent = useMemo(() => {
-    if (loading || authLoading) {
-      return null;
-    }
-
-    if (error) {
-      return (
-        <div className="flex h-full flex-col items-center justify-center text-center text-white">
-          <p className="mb-4">{error}</p>
-          <p className="mb-4 text-sm text-gray-400">Your card database seems to be empty. Please sync the cards to begin.</p>
-        </div>
-      );
-    }
     
-    const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
-    return <GameComponent 
-        user={user} 
-        userProfile={userProfile} 
-        onGameEnd={handleGameEnd} 
-        onProfileUpdate={handleProfileUpdate}
-        onBadgeEarned={handleBadgeEarned}
-    />;
-  }, [loading, authLoading, error, isMobile, user, userProfile, handleGameEnd, handleProfileUpdate, handleBadgeEarned]);
-
-
-  return (
-    <div className="relative h-screen overflow-auto bg-gray-900">
-      <PlayPageHeader 
-        userProfile={userProfile} 
-        onSignOut={handleSignOut}
-        onProfileUpdate={handleProfileUpdate}
-      />
-      <Dialog open={showHowToPlay} onOpenChange={setShowHowToPlay}>
-        <DialogContent>
-            <HowToPlayContent />
-        </DialogContent>
-      </Dialog>
-      <BadgeEarnedDialog badge={earnedBadge} onOpenChange={(isOpen) => !isOpen && setEarnedBadge(null)} />
-      <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
-          <DialogContent>
-              <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2">
-                     <Award className="text-primary" /> Event is Live!
-                  </DialogTitle>
-                  <DialogDescription>
-                      The "{activeEvent?.name}" event is currently active. Your scores will be submitted to the event leaderboard. Good luck!
-                  </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                  <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
-              </DialogFooter>
-          </DialogContent>
-      </Dialog>
-      <main className="h-[calc(100vh-3rem)]">
-         {loading || authLoading ? (
-           <div className="flex h-full items-center justify-center">
-             <Loader2 className="h-16 w-16 animate-spin text-white" />
-           </div>
-         ) : (
-           gameComponent
-         )}
-      </main>
-    </div>
-  );
-}

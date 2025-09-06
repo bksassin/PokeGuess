@@ -65,32 +65,6 @@ export async function isUsernameTaken(username: string): Promise<boolean> {
     return !querySnapshot.empty;
 }
 
-/**
- * Creates a user document in Firestore during the email/password sign-up process.
- * This function is called after `createUserWithEmailAndPassword`.
- * @param user The user object from Firebase Auth.
- */
-export const createUserDocument = async (user: FirebaseUser): Promise<void> => {
-    const userRef = doc(db, 'users', user.uid);
-    const newUser: UserProfile = {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      createdAt: serverTimestamp(),
-      lastLogin: serverTimestamp(),
-      highScore: 0,
-      roundsPlayed: 0,
-      badges: [],
-      caughtPokemon: [],
-    };
-    try {
-      await setDoc(userRef, newUser);
-    } catch (error) {
-      console.error('Error creating user document:', error);
-    }
-};
-
 
 export async function updateUserProfile(user: FirebaseUser, profileData: { displayName?: string, photoURL?: string }): Promise<{ success: boolean; message: string; }> {
     if (!user) return { success: false, message: 'User not found.' };
@@ -164,7 +138,21 @@ export const getUserProfile = async (uid: string): Promise<UserProfileWithBadges
             badges: getBadgesForRounds(profileData.roundsPlayed || 0),
         };
     } else {
-        return null;
+        // This is a new user, create their document
+        const newUser: UserProfile = {
+            uid: uid,
+            email: auth.currentUser?.email || null,
+            displayName: auth.currentUser?.displayName || null,
+            photoURL: auth.currentUser?.photoURL || null,
+            createdAt: serverTimestamp(),
+            lastLogin: serverTimestamp(),
+            highScore: 0,
+            roundsPlayed: 0,
+            badges: [],
+            caughtPokemon: [],
+        };
+        await setDoc(userRef, newUser);
+        return { ...newUser, badges: [] };
     }
 }
 
@@ -298,3 +286,5 @@ export async function releasePokemon(uid: string, cardImageUrlToRelease: string,
         return { success: false, message: error.message || 'An unknown error occurred.' };
     }
 }
+
+    
