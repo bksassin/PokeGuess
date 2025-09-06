@@ -492,11 +492,6 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
             </div>
           </div>
         </div>
-         <div className="flex justify-end items-center mt-1 px-1">
-            <div className="text-right text-[10px] font-mono">
-              <span className="text-red-500">Skip: -100pts</span> | <span className="text-yellow-500">Hint: -20pts</span>
-            </div>
-          </div>
       </div>
       {/* We add this style tag to use container queries for orientation, which is more robust than CSS media queries for components */}
       <style jsx>{`
