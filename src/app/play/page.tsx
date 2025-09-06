@@ -711,7 +711,10 @@ function PlayPageHeader({
                             </div>
                             </TableCell>
                             <TableCell className="text-center">{scoreUser.roundsPlayed}</TableCell>
-                            <TableCell className="text-right font-semibold">{scoreUser.highScore}</TableCell>
+                            <TableCell className="text-right font-semibold">
+                                <span className="text-muted-foreground text-xs">Score: </span>
+                                {scoreUser.highScore}
+                            </TableCell>
                         </TableRow>
                         ))}
                     </TableBody>
@@ -745,7 +748,10 @@ function PlayPageHeader({
                         </div>
                     </div>
                     <div className="text-right">
-                        <p className="font-bold text-lg">{scoreUser.highScore}</p>
+                        <p className="font-bold text-lg">
+                           <span className="text-muted-foreground text-xs">Score: </span>
+                           {scoreUser.highScore}
+                        </p>
                         <p className="text-xs text-muted-foreground">{scoreUser.roundsPlayed} cards</p>
                     </div>
                   </li>
@@ -1057,5 +1063,7 @@ export default function PlayPage() {
       </div>
     );
   }
+
+    
 
     
