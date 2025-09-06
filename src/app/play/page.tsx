@@ -288,6 +288,10 @@ function PlayPageHeader({
                 // Always fetch the latest scores when opening the dialog
                 const { scores } = await getActiveEventDetails();
                 setCompetitionScores(scores);
+                if (user) {
+                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                    setUserEventScore(score);
+                }
                 setCompetitionLoading(false);
             }
         }
@@ -587,7 +591,19 @@ function PlayPageHeader({
         
          <div className="py-4">
             <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
-            {!competitionLoading && competitionScores.length > 0 ? (
+            {competitionLoading ? (
+                 <div className="space-y-2">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="flex items-center gap-4 p-2">
+                            <Skeleton className="h-10 w-10 rounded-full" />
+                            <div className="flex-1 space-y-1">
+                                <Skeleton className="h-4 w-2/3" />
+                            </div>
+                            <Skeleton className="h-4 w-12" />
+                        </div>
+                    ))}
+                 </div>
+            ) : competitionScores.length > 0 ? (
                 <ul className="space-y-2">
                 {competitionScores.map((scoreUser, index) => {
                     const rank = index + 1;
@@ -605,12 +621,11 @@ function PlayPageHeader({
                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover"/>
                             <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
-                        <div className="flex-1">
-                        <p className="font-medium">{scoreUser.displayName}</p>
+                        <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{scoreUser.displayName}</p>
                         </div>
-                        <p className="font-bold text-right">
-                            <span className="text-muted-foreground text-xs">Score: </span>
-                            {scoreUser.score}
+                        <p className="font-bold text-right text-sm">
+                            Score: {scoreUser.score}
                         </p>
                     </li>
                     )
@@ -666,90 +681,49 @@ function PlayPageHeader({
                 ))}
              </div>
           ) : highScores.length > 0 ? (
-            <div className="w-full">
-              <div className="hidden sm:block">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                        <TableHead className="w-12 text-center">Rank</TableHead>
-                        <TableHead>Trainer</TableHead>
-                        <TableHead className="text-center">Cards</TableHead>
-                        <TableHead className="text-right">High Score</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {highScores.map((scoreUser, index) => (
-                        <TableRow key={scoreUser.uid} className={cn(
-                            index === 0 && "bg-yellow-400/10",
-                            index === 1 && "bg-slate-400/10",
-                            index === 2 && "bg-orange-500/10",
-                        )}>
-                            <TableCell className="text-center font-bold">{getRankIcon(index + 1)}</TableCell>
-                            <TableCell>
-                            <div className="flex items-center gap-3">
-                               <Avatar className="h-16 w-auto aspect-[63/88]">
-                                     <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
-                                    <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                <p className="font-medium">{scoreUser.displayName}</p>
-                                <div className="flex flex-wrap gap-1">
-                                    {scoreUser.badges?.map(badge => (
-                                         <div key={badge.name} className="relative overflow-hidden rounded-full">
-                                            <Badge variant="outline" className={cn(badge.color, "text-xs px-1.5 py-0.5")}>{badge.name}</Badge>
-                                             <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                                         </div>
-                                    ))}
-                                </div>
-                                </div>
-                            </div>
-                            </TableCell>
-                            <TableCell className="text-center">{scoreUser.roundsPlayed}</TableCell>
-                            <TableCell className="text-right font-semibold">
-                                Score: {scoreUser.highScore}
-                            </TableCell>
-                        </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+             <div className="w-full">
+                <div className="grid grid-cols-3 gap-4 px-3 pb-2 text-xs font-semibold text-muted-foreground sm:grid-cols-4">
+                    <div className="col-span-1 sm:col-span-2">Trainer</div>
+                    <div className="text-center hidden sm:block">Cards</div>
+                    <div className="text-right">High Score</div>
+                </div>
+                <ul className="space-y-2">
+                  {highScores.map((scoreUser, index) => (
+                    <li 
+                      key={scoreUser.uid} 
+                      className={cn(
+                          "grid grid-cols-3 sm:grid-cols-4 items-center gap-4 p-2 rounded-lg",
+                          index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
+                          index === 1 && "bg-slate-400/10 border border-slate-400/20",
+                          index === 2 && "bg-orange-500/10 border border-orange-500/20"
+                      )}
+                    >
+                      <div className="col-span-1 sm:col-span-2 flex items-center gap-3 min-w-0">
+                           <div className="w-6 text-center font-bold">{getRankIcon(index + 1)}</div>
+                           <Avatar className="h-16 w-auto aspect-[63/88] hidden sm:flex">
+                               <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
+                               <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                           </Avatar>
+                           <div className="flex-1 min-w-0">
+                               <p className="font-semibold text-base truncate">{scoreUser.displayName}</p>
+                               <div className="flex flex-wrap gap-1">
+                                  {scoreUser.badges?.map(badge => (
+                                      <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                          <Badge variant="outline" className={cn(badge.color, "text-xs px-1.5 py-0.5")}>{badge.name}</Badge>
+                                           <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                       </div>
+                                  ))}
+                              </div>
+                           </div>
+                       </div>
+                       <div className="text-center text-sm text-muted-foreground hidden sm:block">{scoreUser.roundsPlayed}</div>
+                      <div className="text-right">
+                          <p className="font-bold text-lg">{scoreUser.highScore}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="space-y-2 sm:hidden">
-                {highScores.map((scoreUser, index) => (
-                  <li 
-                    key={scoreUser.uid} 
-                    className={cn(
-                        "flex items-start gap-3 p-3 rounded-lg",
-                        index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
-                        index === 1 && "bg-slate-400/10 border border-slate-400/20",
-                        index === 2 && "bg-orange-500/10 border border-orange-500/20"
-                    )}
-                  >
-                    <div className="flex items-center justify-center w-6 font-bold text-lg pt-1">{getRankIcon(index + 1)}</div>
-                    <Avatar className="h-24 w-auto aspect-[63/88]">
-                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
-                        <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 space-y-1">
-                        <p className="font-semibold text-base">{scoreUser.displayName}</p>
-                         <div className="flex flex-wrap gap-1">
-                            {scoreUser.badges?.map(badge => (
-                                <div key={badge.name} className="relative overflow-hidden rounded-full">
-                                    <Badge variant="outline" className={cn(badge.color, "text-xs px-2 py-0.5")}>{badge.name}</Badge>
-                                     <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="text-right">
-                        <p className="font-bold text-lg">
-                           Score: {scoreUser.highScore}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{scoreUser.roundsPlayed} cards</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
           ) : (
             <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
           )}
@@ -1089,3 +1063,5 @@ export default function PlayPage() {
       </div>
     );
   }
+
+    
