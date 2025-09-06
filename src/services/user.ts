@@ -98,12 +98,13 @@ export async function updateUserProfile(user: FirebaseUser, profileData: { displ
     const { displayName, photoURL } = profileData;
     const userRef = doc(db, 'users', user.uid);
     const authUpdateData: { displayName?: string, photoURL?: string } = {};
-    const firestoreUpdateData: { displayName?: string, photoURL?: string, createdAt?: any, lastLogin?: any } = {};
+    const firestoreUpdateData: { email?: string | null, displayName?: string, photoURL?: string, createdAt?: any, lastLogin?: any } = {};
     
     // Check if the user document exists. If not, create it.
     const userDoc = await getDoc(userRef);
     if (!userDoc.exists()) {
         firestoreUpdateData.createdAt = serverTimestamp();
+        firestoreUpdateData.email = user.email; // Make sure email is saved on creation
     }
     firestoreUpdateData.lastLogin = serverTimestamp();
 

@@ -910,7 +910,7 @@ export default function PlayPage() {
     }
     
     const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
-    return <GameComponent user={user} onGameEnd={handleProfileUpdate} />
+    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleProfileUpdate} />
   };
 
   return (
