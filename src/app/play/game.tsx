@@ -5,16 +5,18 @@ import { useState, useEffect, useTransition, useRef } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle, Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, ArrowRightToLine, HelpCircle, Volume2, VolumeX, PlusSquare } from 'lucide-react';
 import { type Question } from '../actions';
 import { cn, shuffle } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
-import { updateUserScore } from '@/services/user';
+import { updateUserScore, catchPokemon, releasePokemon, UserProfileWithBadges } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
 import { CARD_IDS } from '@/services/card-ids';
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
 import { submitScoreAction } from '../actions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -77,13 +79,58 @@ const CardIcon = (props: React.SVGProps<SVGSVGElement>) => (
     </svg>
 );
 
+interface PokemonStorageFullDialogProps {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    currentPokemon: UserProfileWithBadges['caughtPokemon'];
+    newPokemonUrl: string;
+    onReplace: (urlToReplace: string) => void;
+}
+
+const PokemonStorageFullDialog = ({ isOpen, onOpenChange, currentPokemon, newPokemonUrl, onReplace }: PokemonStorageFullDialogProps) => (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Pokémon Storage Full</DialogTitle>
+                <DialogDescription>
+                    Your storage is full. To catch this new Pokémon, you must release one you've already caught.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-4 py-4">
+                <div>
+                    <h4 className="font-bold text-center mb-2">New Pokémon</h4>
+                    <Image src={newPokemonUrl} alt="New Pokémon" width={150} height={210} className="rounded-lg mx-auto" />
+                </div>
+                 <div>
+                    <h4 className="font-bold text-center mb-2">Choose to Release</h4>
+                     <ScrollArea className="h-64">
+                        <div className="grid grid-cols-2 gap-2 pr-4">
+                            {currentPokemon.map(url => (
+                                <button key={url} onClick={() => onReplace(url)} className="relative aspect-[63/88] w-full h-auto rounded-md overflow-hidden ring-2 ring-transparent hover:ring-destructive focus:ring-destructive">
+                                    <Image src={url} alt="Caught Pokémon" layout="fill" objectFit="cover" />
+                                </button>
+                            ))}
+                        </div>
+                    </ScrollArea>
+                 </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="outline">Let it go</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+)
+
 
 interface PokemonGameProps {
   user: FirebaseUser | null;
+  userProfile: UserProfileWithBadges | null;
   onGameEnd: () => void;
 }
 
-export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
+export default function PokemonGame({ user, userProfile, onGameEnd }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -95,12 +142,16 @@ export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
   const [attempts, setAttempts] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
+  const [isCatching, setIsCatching] = useState(false);
+  const [showStorageFullDialog, setShowStorageFullDialog] = useState(false);
+  
   const { toast } = useToast();
   const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
   
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
+  const canCatch = isCorrect && user && (userProfile?.badges[0]?.catchLimit || 0) > 0;
 
   const updateScore = (points: number) => {
     setScore(s => s + points);
@@ -233,6 +284,35 @@ export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
     showNextQuestion();
   };
   
+    const handleCatchClick = async () => {
+        if (!user || !question || isCatching) return;
+        setIsCatching(true);
+        const result = await catchPokemon(user.uid, question.card.imageUrl);
+        if (result.success) {
+            toast({ title: 'Caught!', description: `${question.card.name} was added to your collection.` });
+            onGameEnd(); // Refresh profile data
+        } else if (result.isFull) {
+            setShowStorageFullDialog(true);
+        } else {
+            toast({ title: 'Catch Failed', description: result.message, variant: 'destructive' });
+        }
+        setIsCatching(false);
+    }
+  
+    const handleReplacePokemon = async (urlToReplace: string) => {
+        if (!user || !question) return;
+        setIsCatching(true);
+        setShowStorageFullDialog(false);
+        const result = await releasePokemon(user.uid, urlToReplace, question.card.imageUrl);
+        if(result.success) {
+            toast({ title: 'Storage Updated!', description: `${question.card.name} was caught and stored.` });
+            onGameEnd();
+        } else {
+            toast({ title: 'Error', description: result.message, variant: 'destructive' });
+        }
+        setIsCatching(false);
+    }
+
   const resetGame = () => {
     play('restart');
     setScore(0);
@@ -255,6 +335,13 @@ export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gray-900">
+       <PokemonStorageFullDialog 
+            isOpen={showStorageFullDialog}
+            onOpenChange={setShowStorageFullDialog}
+            currentPokemon={userProfile?.caughtPokemon || []}
+            newPokemonUrl={question?.card.imageUrl || ''}
+            onReplace={handleReplacePokemon}
+       />
       <div className="w-full max-w-4xl mx-auto grid md:grid-cols-[55%_45%] gap-0">
         {/* Left side: Pokédex */}
         <div className="relative bg-[#c00] rounded-l-2xl border-4 border-t-red-400 border-l-red-400 border-b-red-900 border-r-[#900] shadow-2xl p-4 flex flex-col items-center">
@@ -454,6 +541,20 @@ export default function PokemonGame({ user, onGameEnd }: PokemonGameProps) {
                     {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
                     Next
                   </Button>
+                  {canCatch && (
+                      <Button
+                          onClick={handleCatchClick}
+                          disabled={isCatching || isPending || !isCorrect}
+                          className={cn(
+                              'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
+                              'bg-green-600 border-b-4 border-green-800', 'hover:bg-green-500', 'active:bg-green-700 active:border-b-0 active:translate-y-1',
+                              'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
+                          )}
+                      >
+                         {isCatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusSquare className="mr-2 h-4 w-4" />}
+                          Catch
+                      </Button>
+                  )}
                   <Button
                     onClick={handleSkipClick}
                     disabled={isPending || score < 100 || isAnswered || isGameOver}

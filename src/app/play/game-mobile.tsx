@@ -5,17 +5,18 @@ import { useState, useEffect, useTransition, useRef } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, XCircle, Loader2, Volume2, VolumeX, X } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, Volume2, VolumeX, X, PlusSquare } from 'lucide-react';
 import { type Question } from '../actions';
 import { cn, shuffle } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
-import { updateUserScore } from '@/services/user';
+import { updateUserScore, catchPokemon, releasePokemon, UserProfileWithBadges } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
 import { CARD_IDS } from '@/services/card-ids';
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
 import { submitScoreAction } from '../actions';
-
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 function useTypewriter(text: string, speed: number = 50) {
   const [displayedText, setDisplayedText] = useState('');
@@ -60,12 +61,57 @@ const PokeballIcon = ({ active = true, ...props }) => (
   );
 
 
+interface PokemonStorageFullDialogProps {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    currentPokemon: UserProfileWithBadges['caughtPokemon'];
+    newPokemonUrl: string;
+    onReplace: (urlToReplace: string) => void;
+}
+
+const PokemonStorageFullDialog = ({ isOpen, onOpenChange, currentPokemon, newPokemonUrl, onReplace }: PokemonStorageFullDialogProps) => (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Pokémon Storage Full</DialogTitle>
+                <DialogDescription>
+                    Your storage is full. To catch this new Pokémon, you must release one you've already caught.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-4 py-4">
+                <div>
+                    <h4 className="font-bold text-center mb-2">New Pokémon</h4>
+                    <Image src={newPokemonUrl} alt="New Pokémon" width={150} height={210} className="rounded-lg mx-auto" />
+                </div>
+                 <div>
+                    <h4 className="font-bold text-center mb-2">Choose to Release</h4>
+                     <ScrollArea className="h-64">
+                        <div className="grid grid-cols-2 gap-2 pr-4">
+                            {currentPokemon.map(url => (
+                                <button key={url} onClick={() => onReplace(url)} className="relative aspect-[63/88] w-full h-auto rounded-md overflow-hidden ring-2 ring-transparent hover:ring-destructive focus:ring-destructive">
+                                    <Image src={url} alt="Caught Pokémon" layout="fill" objectFit="cover" />
+                                </button>
+                            ))}
+                        </div>
+                    </ScrollArea>
+                 </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="outline">Let it go</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+)
+
 interface PokemonGameProps {
   user: FirebaseUser | null;
+  userProfile: UserProfileWithBadges | null;
   onGameEnd: () => void;
 }
 
-export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps) {
+export default function PokemonGameMobile({ user, userProfile, onGameEnd }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -77,12 +123,15 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
   const [attempts, setAttempts] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [isPending, startTransition] = useTransition();
+  const [isCatching, setIsCatching] = useState(false);
+  const [showStorageFullDialog, setShowStorageFullDialog] = useState(false);
   const { toast } = useToast();
   const { play, toggleMute, isMuted, playBackgroundMusic, stopBackgroundMusic } = useAudio();
 
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
+  const canCatch = isCorrect && user && (userProfile?.badges[0]?.catchLimit || 0) > 0;
 
   const updateScore = (points: number) => {
     setScore(s => s + points);
@@ -210,6 +259,35 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
     showNextQuestion();
   };
   
+    const handleCatchClick = async () => {
+        if (!user || !question || isCatching) return;
+        setIsCatching(true);
+        const result = await catchPokemon(user.uid, question.card.imageUrl);
+        if (result.success) {
+            toast({ title: 'Caught!', description: `${question.card.name} was added to your collection.` });
+            onGameEnd(); // Refresh profile data
+        } else if (result.isFull) {
+            setShowStorageFullDialog(true);
+        } else {
+            toast({ title: 'Catch Failed', description: result.message, variant: 'destructive' });
+        }
+        setIsCatching(false);
+    }
+
+    const handleReplacePokemon = async (urlToReplace: string) => {
+        if (!user || !question) return;
+        setIsCatching(true);
+        setShowStorageFullDialog(false);
+        const result = await releasePokemon(user.uid, urlToReplace, question.card.imageUrl);
+        if(result.success) {
+            toast({ title: 'Storage Updated!', description: `${question.card.name} was caught and stored.` });
+            onGameEnd();
+        } else {
+            toast({ title: 'Error', description: result.message, variant: 'destructive' });
+        }
+        setIsCatching(false);
+    }
+
   const resetGame = () => {
     play('restart');
     setScore(0);
@@ -231,6 +309,13 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
 
   return (
     <main className="flex h-full w-full flex-col items-center justify-center p-2 bg-gray-900 overflow-hidden">
+        <PokemonStorageFullDialog 
+            isOpen={showStorageFullDialog}
+            onOpenChange={setShowStorageFullDialog}
+            currentPokemon={userProfile?.caughtPokemon || []}
+            newPokemonUrl={question?.card.imageUrl || ''}
+            onReplace={handleReplacePokemon}
+       />
       <div className="w-full max-w-4xl @container h-full">
         <div className="flex flex-col @[40rem]:flex-row items-stretch gap-0 h-full">
           {/* Left side: Image and top bar */}
@@ -390,6 +475,11 @@ export default function PokemonGameMobile({ user, onGameEnd }: PokemonGameProps)
                     <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver || isPending} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
                       {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Next'}
                     </Button>
+                     {canCatch && (
+                         <Button onClick={handleCatchClick} disabled={isCatching || isPending || !isCorrect} size="sm" className="bg-green-600 hover:bg-green-500 text-white text-sm p-2 flex-1">
+                            {isCatching ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusSquare className="h-4 w-4" />} Catch
+                         </Button>
+                     )}
                     <Button onClick={handleSkipClick} disabled={isPending || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
                       Skip
                     </Button>

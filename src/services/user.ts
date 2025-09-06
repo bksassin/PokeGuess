@@ -1,4 +1,4 @@
-import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, collection, query, orderBy, limit, getDocs, where, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
 import { isUsernameTaken as checkUsernameTaken } from './username';
@@ -8,15 +8,16 @@ export interface Badge {
   name: string;
   rounds: number;
   color: string;
+  catchLimit: number;
 }
 
 export const BADGE_TIERS: Badge[] = [
-    { name: 'Fan', rounds: 10, color: 'bg-orange-900/20 text-orange-400 border-orange-500/50' }, // Bronze
-    { name: 'Collector', rounds: 25, color: 'bg-slate-500/20 text-slate-400 border-slate-500/50' }, // Silver
-    { name: 'Trainer', rounds: 50, color: 'bg-amber-400/20 text-amber-300 border-amber-400/50' }, // Gold
-    { name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50' }, // Platinum
-    { name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50' }, // Diamond
-    { name: 'Pokémon Master', rounds: 500, color: 'bg-rose-500/20 text-rose-400 border-rose-500/50' }, // Ruby
+    { name: 'Fan', rounds: 10, color: 'bg-orange-900/20 text-orange-400 border-orange-500/50', catchLimit: 0 }, // Bronze
+    { name: 'Collector', rounds: 25, color: 'bg-slate-500/20 text-slate-400 border-slate-500/50', catchLimit: 1 }, // Silver
+    { name: 'Trainer', rounds: 50, color: 'bg-amber-400/20 text-amber-300 border-amber-400/50', catchLimit: 3 }, // Gold
+    { name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50', catchLimit: 6 }, // Platinum
+    { name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50', catchLimit: 10 }, // Diamond
+    { name: 'Pokémon Master', rounds: 500, color: 'bg-rose-500/20 text-rose-400 border-rose-500/50', catchLimit: 10 }, // Ruby
 ];
 
 
@@ -30,6 +31,7 @@ export interface UserProfile {
   highScore: number;
   roundsPlayed: number;
   badges: Badge[];
+  caughtPokemon: string[];
 }
 
 // A version of the profile that includes the badge objects
@@ -80,6 +82,7 @@ export const createUserDocument = async (user: FirebaseUser): Promise<void> => {
       highScore: 0,
       roundsPlayed: 0,
       badges: [],
+      caughtPokemon: [],
     };
     try {
       await setDoc(userRef, newUser);
@@ -233,3 +236,64 @@ export const getHighScores = async (): Promise<UserProfileWithBadges[]> => {
         return [];
     }
 };
+
+export async function catchPokemon(uid: string, cardImageUrl: string): Promise<{ success: boolean; message: string; isFull?: boolean; }> {
+    const userRef = doc(db, 'users', uid);
+    try {
+        const userSnap = await getDoc(userRef);
+        if (!userSnap.exists()) {
+            return { success: false, message: 'User not found.' };
+        }
+
+        const userProfile = userSnap.data() as UserProfileWithBadges;
+        const badges = getBadgesForRounds(userProfile.roundsPlayed || 0);
+        const catchLimit = badges[0]?.catchLimit || 0;
+        
+        if (catchLimit === 0) {
+            return { success: false, message: 'You have not earned the ability to catch Pokémon yet.' };
+        }
+
+        const caughtPokemon = userProfile.caughtPokemon || [];
+
+        if (caughtPokemon.includes(cardImageUrl)) {
+            return { success: false, message: 'You have already caught this Pokémon.' };
+        }
+
+        if (caughtPokemon.length >= catchLimit) {
+             return { success: false, message: 'Your Pokémon storage is full.', isFull: true };
+        }
+
+        await updateDoc(userRef, {
+            caughtPokemon: arrayUnion(cardImageUrl)
+        });
+
+        return { success: true, message: 'Pokémon caught successfully!' };
+    } catch (error: any) {
+        console.error('Error catching Pokémon:', error);
+        return { success: false, message: error.message || 'An unknown error occurred.' };
+    }
+}
+
+
+export async function releasePokemon(uid: string, cardImageUrlToRelease: string, cardImageUrlToAdd?: string) {
+    const userRef = doc(db, 'users', uid);
+
+    try {
+        // First, remove the specified Pokémon
+        await updateDoc(userRef, {
+            caughtPokemon: arrayRemove(cardImageUrlToRelease)
+        });
+
+        // Then, if a new Pokémon is to be added, add it.
+        if (cardImageUrlToAdd) {
+            await updateDoc(userRef, {
+                caughtPokemon: arrayUnion(cardImageUrlToAdd)
+            });
+        }
+        return { success: true, message: 'Pokémon storage updated.' };
+
+    } catch(error: any) {
+         console.error('Error updating Pokémon storage:', error);
+        return { success: false, message: error.message || 'An unknown error occurred.' };
+    }
+}
