@@ -530,7 +530,7 @@ function PlayPageHeader({
          <Dialog open={!!selectedCaughtPokemon} onOpenChange={(isOpen) => !isOpen && setSelectedCaughtPokemon(null)}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Set as Avatar</DialogTitle>
+                    <DialogTitle></DialogTitle>
                 </DialogHeader>
                 <div className="py-4 flex flex-col items-center gap-4">
                     <Image src={selectedCaughtPokemon || ''} alt="Selected Pokémon" width={240} height={330} className="rounded-lg" />
