@@ -137,7 +137,7 @@ export default function LoginPage() {
     } else {
         toast({ title: 'Error', description: 'User not found. Please sign in again.', variant: 'destructive' });
         setIsLoading(false);
-        setIsNewUser(false);
+        setIsNewUser(false); // Reset the state to allow retrying login
     }
   };
   
@@ -251,3 +251,4 @@ export default function LoginPage() {
     </div>
   );
 }
+
