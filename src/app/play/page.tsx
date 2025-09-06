@@ -283,14 +283,12 @@ function PlayPageHeader({
                 setHighScores(scores);
                 setHighScoresLoading(false);
             }
-            if (openDialog === 'competitions') {
-                if (activeEvent) {
-                    setCompetitionLoading(true);
-                    // Always fetch the latest scores when opening the dialog
-                    const { scores } = await getActiveEventDetails();
-                    setCompetitionScores(scores);
-                    setCompetitionLoading(false);
-                }
+            if (openDialog === 'competitions' && activeEvent) {
+                setCompetitionLoading(true);
+                // Always fetch the latest scores when opening the dialog
+                const { scores } = await getActiveEventDetails();
+                setCompetitionScores(scores);
+                setCompetitionLoading(false);
             }
         }
 
@@ -1084,6 +1082,5 @@ export default function PlayPage() {
       </div>
     );
   }
-
 
     
