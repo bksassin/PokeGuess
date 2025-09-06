@@ -39,16 +39,6 @@ const AVATAR_OPTIONS = [
     'https://images.pokemontcg.io/base1/91.png'
 ];
 
-const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <title>Google</title>
-      <path
-        d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-5.067 2.4-4.333 0-7.4-3.4-7.4-7.8s3.067-7.8 7.4-7.8c2.2 0 3.933.867 4.933 1.933l2.6-2.6C16.933 1.733 15 .8 12.48 0 7.8 0 4.12 3.867 4.12 8.4s3.68 8.4 8.36 8.4c4.667 0 7.8-3.333 7.8-7.933 0-.533-.067-1.067-.133-1.6z"
-        fill="currentColor"
-      />
-    </svg>
-);
-
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -287,16 +277,16 @@ export default function LoginPage() {
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Send Sign-In Link
               </Button>
-              <div className="relative">
+               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                    <span className="bg-card px-2 text-muted-foreground">- OR -</span>
                 </div>
               </div>
                <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading || isGoogleLoading}>
-                {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
+                {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/images/google-login.svg" width={20} height={20} alt="Google" className="mr-2" />}
                 Sign in with Google
               </Button>
             </CardContent>
