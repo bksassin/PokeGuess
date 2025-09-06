@@ -604,33 +604,42 @@ function PlayPageHeader({
                     ))}
                  </div>
             ) : competitionScores.length > 0 ? (
-                <ul className="space-y-2">
-                {competitionScores.map((scoreUser, index) => {
-                    const rank = index + 1;
-                    return (
-                    <li key={scoreUser.uid} 
-                        className={cn(
-                            "flex items-center gap-4 p-2 rounded-lg transition-colors",
-                            rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
-                            rank === 2 && "bg-slate-400/10 border border-slate-400/20",
-                            rank === 3 && "bg-orange-500/10 border border-orange-500/20"
-                        )}
-                    >
-                        <div className="flex items-center justify-center w-6">{getRankIcon(rank)}</div>
-                        <Avatar className="h-16 w-auto aspect-[63/88]">
-                           <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover"/>
-                            <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                            <p className="font-medium break-words">{scoreUser.displayName}</p>
-                        </div>
-                        <p className="font-bold text-right text-sm">
-                            Score: {scoreUser.score}
-                        </p>
-                    </li>
-                    )
-                })}
-                </ul>
+                <div className="w-full">
+                    <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                        <div className="text-center">#</div>
+                        <div className="">Trainer</div>
+                        <div className="text-right">Score</div>
+                    </div>
+                    <ul className="space-y-2">
+                    {competitionScores.map((scoreUser, index) => {
+                        const rank = index + 1;
+                        return (
+                        <li key={scoreUser.uid} 
+                            className={cn(
+                                "grid grid-cols-[auto_1fr_auto] items-center gap-x-3 p-2 rounded-lg",
+                                rank === 1 && "bg-yellow-400/10 border border-yellow-400/20",
+                                rank === 2 && "bg-slate-400/10 border border-slate-400/20",
+                                rank === 3 && "bg-orange-500/10 border border-orange-500/20"
+                            )}
+                        >
+                            <div className="text-center font-bold">{getRankIcon(rank)}</div>
+                             <div className="flex items-center gap-2 min-w-0">
+                                <Avatar className="h-10 w-auto aspect-[63/88]">
+                                <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover"/>
+                                    <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
+                                </div>
+                            </div>
+                            <p className="font-bold text-right text-lg">
+                                {scoreUser.score}
+                            </p>
+                        </li>
+                        )
+                    })}
+                    </ul>
+                </div>
             ) : (
                 <p className="text-center text-muted-foreground">No scores yet for this event. Be the first to post!</p>
             )}
@@ -1064,3 +1073,4 @@ export default function PlayPage() {
       </div>
     );
   }
+
