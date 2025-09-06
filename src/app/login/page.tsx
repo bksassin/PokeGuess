@@ -60,13 +60,12 @@ export default function LoginPage() {
         setCurrentUser(user);
         const userProfile = await getUserProfile(user.uid);
         
-        // A user is "new" if they don't have a displayName OR if their photoURL isn't one of our game avatars.
-        // This handles Google Sign-In, which auto-provides a name and photo.
+        // A user is "new" if they don't have a displayName OR if their photoURL in the firestore profile isn't one of our game avatars.
         const hasGameAvatar = userProfile?.photoURL && AVATAR_OPTIONS.includes(userProfile.photoURL);
 
         if (!userProfile?.displayName || !hasGameAvatar) {
             // For Google users, pre-fill their name.
-            if(user.displayName) {
+            if(user.displayName && !userProfile?.displayName) {
                 setUsername(user.displayName.split(' ')[0]);
             }
           setIsNewUser(true);
@@ -306,5 +305,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
