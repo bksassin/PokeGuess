@@ -609,7 +609,7 @@ function PlayPageHeader({
                         <p className="font-medium">{scoreUser.displayName}</p>
                         </div>
                         <p className="font-bold">
-                            <span className="text-muted-foreground text-xs">Highscore: </span>
+                            <span className="text-muted-foreground text-xs">Score: </span>
                             {scoreUser.score}
                         </p>
                     </li>
@@ -1048,27 +1048,34 @@ export default function PlayPage() {
         <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                       <Award className="text-primary" /> Event is Live!
+                    <div className="flex justify-center pb-4">
+                        <Award className="w-12 h-12 text-primary" />
+                    </div>
+                    <DialogTitle className="text-center">
+                       Event is Live!
                     </DialogTitle>
-                    <DialogDescription>
-                        The "{activeEvent?.name}" event is currently active.
-                        {user 
-                            ? " Your scores will be submitted to the event leaderboard. Good luck!"
+                </DialogHeader>
+                <div className="py-4 text-center">
+                    <p className="text-muted-foreground">
+                        The <strong className="text-primary">{activeEvent?.name}</strong> event is currently active.
+                         {user 
+                            ? " Your high scores will be submitted to the event leaderboard. Good luck!"
                             : " Sign in to record your score on the leaderboard and compete for prizes!"
                         }
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
+                    </p>
+                </div>
+                <DialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
                     {user ? (
-                        <Button onClick={handleEventNotificationClose}>Let's Go!</Button>
+                        <Button onClick={handleEventNotificationClose} className="w-full">Let's Go!</Button>
                     ) : (
-                        <div className="flex w-full gap-2">
+                        <>
                             <Button onClick={handleEventNotificationClose} variant="outline" className="w-full">Play as Guest</Button>
-                            <Link href="/login" className="w-full">
-                                <Button className="w-full">Sign In & Compete</Button>
-                            </Link>
-                        </div>
+                            <Button asChild className="w-full">
+                                <Link href="/login">
+                                 Sign In & Compete
+                                </Link>
+                            </Button>
+                        </>
                     )}
                 </DialogFooter>
             </DialogContent>
@@ -1085,5 +1092,3 @@ export default function PlayPage() {
       </div>
     );
   }
-
-    
