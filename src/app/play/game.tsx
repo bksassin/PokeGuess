@@ -553,9 +553,9 @@ export default function PokemonGame({ user, userProfile, onGameEnd, onProfileUpd
                     disabled={!isAnswered || isGameOver || isPending}
                     className={cn(
                       'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                      'bg-red-700 border-b-4 border-red-900',
-                      'hover:bg-red-600',
-                      'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                      'bg-blue-600 border-b-4 border-blue-800',
+                      'hover:bg-blue-500',
+                      'active:bg-blue-700 active:border-b-0 active:translate-y-1',
                       'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                     )}
                   >
@@ -581,9 +581,9 @@ export default function PokemonGame({ user, userProfile, onGameEnd, onProfileUpd
                     disabled={isPending || score < 100 || isAnswered || isGameOver}
                     className={cn(
                       'h-auto py-1 px-3 justify-center text-center text-sm font-bold transition-transform text-white rounded-lg shadow-md',
-                      'bg-red-700 border-b-4 border-red-900',
-                      'hover:bg-red-600',
-                      'active:bg-red-800 active:border-b-0 active:translate-y-1',
+                      'bg-orange-600 border-b-4 border-orange-800',
+                      'hover:bg-orange-500',
+                      'active:bg-orange-700 active:border-b-0 active:translate-y-1',
                       'disabled:bg-gray-600 disabled:border-b-4 disabled:border-gray-800 disabled:cursor-not-allowed disabled:hover:bg-gray-600 disabled:active:translate-y-0'
                     )}
                   >

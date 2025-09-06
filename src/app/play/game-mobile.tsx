@@ -492,7 +492,7 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProf
                   </Button>
                 ) : (
                   <>
-                    <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver || isPending} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
+                    <Button onClick={showNextQuestion} disabled={!isAnswered || isGameOver || isPending} size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-sm p-2 flex-1">
                       {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Next'}
                     </Button>
                      {canCatch && (
@@ -500,10 +500,10 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProf
                             {isCatching ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusSquare className="h-4 w-4" />} Catch
                          </Button>
                      )}
-                    <Button onClick={handleSkipClick} disabled={isPending || score < 100 || isAnswered || isGameOver} size="sm" className="bg-red-800 hover:bg-red-700 text-white text-sm p-2 flex-1">
+                    <Button onClick={handleSkipClick} disabled={isPending || score < 100 || isAnswered || isGameOver} size="sm" className="bg-orange-600 hover:bg-orange-500 text-white text-sm p-2 flex-1">
                       Skip
                     </Button>
-                    <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-400 hover:bg-yellow-300 text-black text-sm p-2 flex-1">
+                    <Button onClick={handleHintClick} disabled={isAnswered || showHint || score < 20 || isGameOver} size="sm" className="bg-yellow-500 hover:bg-yellow-400 text-black text-sm p-2 flex-1">
                       Hint
                     </Button>
                   </>
