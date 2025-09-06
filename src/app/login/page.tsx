@@ -8,7 +8,13 @@ import {
   isSignInWithEmailLink,
   signInWithEmailLink,
   onAuthStateChanged,
-  User,
+  signInWithPopup,
+  GoogleAuthProvider,
+  linkWithCredential,
+  EmailAuthProvider,
+  fetchSignInMethodsForEmail,
+  type AuthError,
+  type User,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -33,11 +39,23 @@ const AVATAR_OPTIONS = [
     'https://images.pokemontcg.io/base1/91.png'
 ];
 
+const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <title>Google</title>
+      <path
+        d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-5.067 2.4-4.333 0-7.4-3.4-7.4-7.8s3.067-7.8 7.4-7.8c2.2 0 3.933.867 4.933 1.933l2.6-2.6C16.933 1.733 15 .8 12.48 0 7.8 0 4.12 3.867 4.12 8.4s3.68 8.4 8.36 8.4c4.667 0 7.8-3.333 7.8-7.933 0-.533-.067-1.067-.133-1.6z"
+        fill="currentColor"
+      />
+    </svg>
+);
+
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [isProcessingLink, setIsProcessingLink] = useState(true);
   const [isNewUser, setIsNewUser] = useState(false);
@@ -46,47 +64,49 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  useEffect(() => {
+   useEffect(() => {
     // This effect handles the initial auth state and the sign-in link processing.
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        if (user) {
-            // User is signed in.
-            setCurrentUser(user);
-            const userProfile = await getUserProfile(user.uid);
-            if (!userProfile?.displayName) {
-                // This is a new user or a user without a profile setup.
-                setIsNewUser(true);
-            } else {
-                toast({ title: 'Success', description: 'Signed in successfully!' });
-                router.push('/play');
-            }
-            setIsProcessingLink(false);
+      if (user) {
+        // User is signed in.
+        setCurrentUser(user);
+        const userProfile = await getUserProfile(user.uid);
+        if (!userProfile?.displayName) {
+          // This is a new user or a user without a profile setup.
+          setIsNewUser(true);
         } else {
-            // No user is signed in. Check if this is a sign-in link.
-            if (isSignInWithEmailLink(auth, window.location.href)) {
-                let storedEmail = window.localStorage.getItem('emailForSignIn');
-                if (!storedEmail) {
-                    storedEmail = window.prompt('Please provide your email for confirmation');
-                }
-
-                if (storedEmail) {
-                    try {
-                        // The signInWithEmailLink function will trigger onAuthStateChanged again
-                        await signInWithEmailLink(auth, storedEmail, window.location.href);
-                        window.localStorage.removeItem('emailForSignIn');
-                    } catch (error: any) {
-                        toast({ title: 'Error', description: error.message, variant: 'destructive' });
-                        setIsProcessingLink(false);
-                    }
-                } else {
-                    toast({ title: 'Error', description: 'Email not found to complete sign-in.', variant: 'destructive' });
-                    setIsProcessingLink(false);
-                }
-            } else {
-                // Not a sign-in link and no user, so show the login form.
-                setIsProcessingLink(false);
-            }
+          toast({ title: 'Success', description: 'Signed in successfully!' });
+          router.push('/play');
         }
+        setIsProcessingLink(false);
+      } else {
+        // No user is signed in. Check if this is a sign-in link.
+        if (isSignInWithEmailLink(auth, window.location.href)) {
+          let storedEmail = window.localStorage.getItem('emailForSignIn');
+          if (!storedEmail) {
+            storedEmail = window.prompt('Please provide your email for confirmation');
+          }
+
+          if (storedEmail) {
+            signInWithEmailLink(auth, storedEmail, window.location.href)
+              .then(() => {
+                // `onAuthStateChanged` will handle the rest.
+                window.localStorage.removeItem('emailForSignIn');
+              })
+              .catch((error: AuthError) => {
+                toast({ title: 'Error', description: error.message, variant: 'destructive' });
+                setIsProcessingLink(false);
+              });
+          } else {
+            toast({ title: 'Error', description: 'Email not found to complete sign-in.', variant: 'destructive' });
+            setIsProcessingLink(false);
+          }
+        } else {
+          // Not a sign-in link and no user, so show the login form.
+          setIsProcessingLink(false);
+          setCurrentUser(null);
+        }
+      }
     });
 
     return () => unsubscribe();
@@ -100,7 +120,7 @@ export default function LoginPage() {
     }
     setIsLoading(true);
     const actionCodeSettings = {
-      url: `https://whatsthatpokemon.com/login`,
+      url: `${window.location.origin}/login`,
       handleCodeInApp: true,
     };
 
@@ -113,6 +133,30 @@ export default function LoginPage() {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      // onAuthStateChanged will handle redirection
+    } catch (error: any) {
+         if (error.code === 'auth/account-exists-with-different-credential') {
+             const email = error.customData?.email;
+             if (email) {
+                 toast({
+                    title: 'Account Exists',
+                    description: "An account already exists with this email. Please sign in with your original method to link your Google account.",
+                    duration: 5000,
+                 });
+             }
+         } else {
+            toast({ title: 'Google Sign-In Error', description: error.message, variant: 'destructive' });
+         }
+    } finally {
+        setIsGoogleLoading(false);
     }
   };
   
@@ -222,7 +266,7 @@ export default function LoginPage() {
           <CardDescription>
             {emailSent
               ? `A sign-in link has been sent to ${email}. Click the link to complete sign-in.`
-              : 'Enter your email to receive a passwordless sign-in link.'}
+              : 'Enter your email to receive a passwordless sign-in link, or sign in with Google.'}
           </CardDescription>
         </CardHeader>
         {!emailSent && (
@@ -237,14 +281,26 @@ export default function LoginPage() {
                     placeholder="ash@ketch.um"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    disabled={isLoading}
+                    disabled={isLoading || isGoogleLoading}
                     className="pl-10"
                   />
                 </div>
               </div>
-              <Button onClick={handleSendLink} className="w-full" disabled={isLoading}>
+              <Button onClick={handleSendLink} className="w-full" disabled={isLoading || isGoogleLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Send Sign-In Link
+              </Button>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+                </div>
+              </div>
+               <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading || isGoogleLoading}>
+                {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
+                Sign in with Google
               </Button>
             </CardContent>
         )}
