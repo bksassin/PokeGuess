@@ -245,6 +245,7 @@ function PlayPageHeader({
     const [isEditingAvatar, setIsEditingAvatar] = useState(false);
     const [newAvatar, setNewAvatar] = useState('');
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+    const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
 
 
     useEffect(() => {
@@ -317,20 +318,23 @@ function PlayPageHeader({
     setIsUpdatingName(false);
   };
   
-  const handleAvatarSave = async () => {
-    if (!user || !newAvatar) {
+  const handleAvatarSave = async (avatarUrl?: string) => {
+    const urlToSave = avatarUrl || newAvatar;
+    if (!user || !urlToSave) {
         return;
     }
-    if (newAvatar === userProfile?.photoURL) {
+    if (urlToSave === userProfile?.photoURL) {
         setIsEditingAvatar(false);
+        setSelectedCaughtPokemon(null);
         return;
     }
     setIsUpdatingAvatar(true);
-    const { success, message } = await updateUserProfile(user, { photoURL: newAvatar });
+    const { success, message } = await updateUserProfile(user, { photoURL: urlToSave });
     if (success) {
         toast({ title: "Success", description: "Your avatar has been updated." });
         onProfileUpdate(); // Refresh profile data
         setIsEditingAvatar(false);
+        setSelectedCaughtPokemon(null);
     } else {
         toast({ title: "Error", description: message, variant: "destructive" });
     }
@@ -413,7 +417,7 @@ function PlayPageHeader({
                         ))}
                     </div>
                      <div className="flex items-center gap-2 mt-4">
-                        <Button onClick={handleAvatarSave} disabled={isUpdatingAvatar}>
+                        <Button onClick={() => handleAvatarSave()} disabled={isUpdatingAvatar}>
                              {isUpdatingAvatar ? <Loader2 className="animate-spin" /> : <Check />}
                              Save Avatar
                         </Button>
@@ -459,7 +463,7 @@ function PlayPageHeader({
                         </Button>
                         </div>
                     )}
-                    <p className="text-sm text-muted-foreground break-all">
+                     <p className="text-sm text-muted-foreground break-all">
                         {userProfile.email}
                     </p>
                     </div>
@@ -495,12 +499,44 @@ function PlayPageHeader({
               )) : <p className="text-sm text-muted-foreground">No badges yet. Keep playing!</p>}
             </div>
           </div>
+            <div>
+                <h4 className="text-md font-semibold mb-2">Caught Pokémon ({userProfile.caughtPokemon?.length || 0} / {userProfile.badges[0]?.catchLimit || 0})</h4>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {userProfile.caughtPokemon?.length > 0 ? (
+                        userProfile.caughtPokemon.map(url => (
+                            <button
+                                key={url}
+                                className="relative aspect-[63/88] w-full h-auto rounded-md overflow-hidden ring-2 ring-transparent hover:ring-primary focus:ring-primary"
+                                onClick={() => setSelectedCaughtPokemon(url)}
+                            >
+                                <Image src={url} alt="Caught Pokémon" layout="fill" objectFit="cover" />
+                            </button>
+                        ))
+                    ) : (
+                        <p className="text-sm text-muted-foreground col-span-full">No Pokémon caught yet.</p>
+                    )}
+                </div>
+            </div>
         </div>
         <DialogFooter>
           <DialogClose asChild>
             <Button>Close</Button>
           </DialogClose>
         </DialogFooter>
+         <Dialog open={!!selectedCaughtPokemon} onOpenChange={(isOpen) => !isOpen && setSelectedCaughtPokemon(null)}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Set as Avatar</DialogTitle>
+                </DialogHeader>
+                <div className="py-4 flex flex-col items-center gap-4">
+                    <Image src={selectedCaughtPokemon || ''} alt="Selected Pokémon" width={240} height={330} className="rounded-lg" />
+                    <Button onClick={() => handleAvatarSave(selectedCaughtPokemon || undefined)} disabled={isUpdatingAvatar}>
+                        {isUpdatingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
+                        Set as Avatar
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
       </>
     );
   };
