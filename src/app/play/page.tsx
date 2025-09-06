@@ -922,21 +922,11 @@ export default function PlayPage() {
   const fetchUserProfile = useCallback(async () => {
     if (user) {
         const profile = await getUserProfile(user.uid);
-        
-        // Check for new badge earned
-        if (profile) {
-            const oldBadgeCount = userProfile?.badges?.length || 0;
-            const newBadgeCount = profile.badges?.length || 0;
-            if (newBadgeCount > oldBadgeCount) {
-                const newBadge = profile.badges[newBadgeCount - 1];
-                setEarnedBadge(newBadge);
-            }
-        }
         setUserProfile(profile);
     } else {
         setUserProfile(null);
     }
-  }, [user, userProfile?.badges?.length]);
+  }, [user]);
 
   useEffect(() => {
     async function checkDbAndEvents() {
@@ -965,7 +955,7 @@ export default function PlayPage() {
     
     checkDbAndEvents();
     
-    if (user) {
+    if (!authLoading) {
         fetchUserProfile();
     }
 
@@ -974,7 +964,7 @@ export default function PlayPage() {
       setShowHowToPlay(true);
       sessionStorage.setItem('hasSeenIntro', 'true');
     }
-  }, [user, fetchUserProfile]);
+  }, [user, authLoading, fetchUserProfile]);
   
   const handleProfileUpdate = useCallback(() => {
       fetchUserProfile();
@@ -985,6 +975,15 @@ export default function PlayPage() {
       setUserProfile(null);
   }
 
+  const handleBadgeEarned = useCallback((badge: any) => {
+    // Prevent showing the same badge dialog again in the same session
+    const seenBadge = sessionStorage.getItem('seenBadge');
+    if (badge && badge.name !== seenBadge) {
+        setEarnedBadge(badge);
+        sessionStorage.setItem('seenBadge', badge.name);
+    }
+  }, []);
+
   const handleEventNotificationClose = () => {
     setShowEventNotification(false);
     if (activeEvent) {
@@ -993,12 +992,8 @@ export default function PlayPage() {
   }
 
   const handleGameEnd = (finalScore: number, finalRounds: number) => {
-    // This is now primarily for handling what happens visually when the game ends.
-    // Score submission for events happens inside the game component.
-    // Final high score update happens here.
+    // Final high score update after a game concludes.
     if(user) {
-        // We still call this to ensure the final high score is set correctly.
-        // It's possible the last round was the highest scoring round.
         handleProfileUpdate();
     }
   }
@@ -1018,8 +1013,14 @@ export default function PlayPage() {
     }
     
     const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
-    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleGameEnd} onProfileUpdate={handleProfileUpdate} />;
-  }, [loading, authLoading, error, isMobile, user, userProfile, handleGameEnd, handleProfileUpdate]);
+    return <GameComponent 
+        user={user} 
+        userProfile={userProfile} 
+        onGameEnd={handleGameEnd} 
+        onProfileUpdate={handleProfileUpdate}
+        onBadgeEarned={handleBadgeEarned}
+    />;
+  }, [loading, authLoading, error, isMobile, user, userProfile, handleGameEnd, handleProfileUpdate, handleBadgeEarned]);
 
 
   return (
@@ -1034,7 +1035,7 @@ export default function PlayPage() {
             <HowToPlayContent />
         </DialogContent>
       </Dialog>
-      <BadgeEarnedDialog badge={earnedBadge} onOpenChange={() => setEarnedBadge(null)} />
+      <BadgeEarnedDialog badge={earnedBadge} onOpenChange={(isOpen) => !isOpen && setEarnedBadge(null)} />
       <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
           <DialogContent>
               <DialogHeader>
@@ -1062,5 +1063,3 @@ export default function PlayPage() {
     </div>
   );
 }
-
-    

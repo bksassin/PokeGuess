@@ -128,9 +128,10 @@ interface PokemonGameProps {
   userProfile: UserProfileWithBadges | null;
   onGameEnd: (finalScore: number, finalRounds: number) => void;
   onProfileUpdate: () => void;
+  onBadgeEarned: (badge: any) => void;
 }
 
-export default function PokemonGame({ user, userProfile, onGameEnd, onProfileUpdate }: PokemonGameProps) {
+export default function PokemonGame({ user, userProfile, onGameEnd, onProfileUpdate, onBadgeEarned }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -217,17 +218,20 @@ export default function PokemonGame({ user, userProfile, onGameEnd, onProfileUpd
     });
   };
 
-  const showNextQuestion = () => {
+  const showNextQuestion = async () => {
     const newRoundsPlayed = roundsPlayed + 1;
     setRoundsPlayed(newRoundsPlayed);
 
     if (user) {
-        // This function now just updates the score and round count for the current session.
-        // The parent component (`PlayPage`) will handle the final score submission on game end.
-        // It also triggers onProfileUpdate to check for new badges.
-        updateUserScore(user.uid, score, newRoundsPlayed).then(() => {
-            onProfileUpdate();
-        });
+        // Check for new badge earned right after incrementing rounds
+        const oldBadgeCount = userProfile?.badges?.length || 0;
+        const newBadges = BADGE_TIERS.filter(b => newRoundsPlayed >= b.rounds);
+        if (newBadges.length > oldBadgeCount) {
+            onBadgeEarned(newBadges[newBadges.length - 1]);
+        }
+
+        await updateUserScore(user.uid, score, newRoundsPlayed);
+        onProfileUpdate();
     }
 
     setSelectedAnswer(null);

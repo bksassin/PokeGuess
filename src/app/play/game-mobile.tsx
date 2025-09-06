@@ -109,9 +109,10 @@ interface PokemonGameProps {
   userProfile: UserProfileWithBadges | null;
   onGameEnd: (finalScore: number, finalRounds: number) => void;
   onProfileUpdate: () => void;
+  onBadgeEarned: (badge: any) => void;
 }
 
-export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProfileUpdate }: PokemonGameProps) {
+export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProfileUpdate, onBadgeEarned }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -197,15 +198,20 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProf
     });
   }
 
-  const showNextQuestion = () => {
+  const showNextQuestion = async () => {
     const newRoundsPlayed = roundsPlayed + 1;
     setRoundsPlayed(newRoundsPlayed);
 
     if (user) {
-        // Update score in real-time for badge checking
-        updateUserScore(user.uid, score, newRoundsPlayed).then(() => {
-            onProfileUpdate(); // This will trigger the badge check in the parent
-        });
+        // Check for new badge earned right after incrementing rounds
+        const oldBadgeCount = userProfile?.badges?.length || 0;
+        const newBadges = BADGE_TIERS.filter(b => newRoundsPlayed >= b.rounds);
+        if (newBadges.length > oldBadgeCount) {
+            onBadgeEarned(newBadges[newBadges.length - 1]);
+        }
+        
+        await updateUserScore(user.uid, score, newRoundsPlayed);
+        onProfileUpdate(); // This will trigger the badge check in the parent
     }
 
     setSelectedAnswer(null);
