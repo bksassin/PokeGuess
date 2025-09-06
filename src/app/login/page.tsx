@@ -285,7 +285,7 @@ export default function LoginPage() {
                     <span className="bg-card px-2 text-muted-foreground">- OR -</span>
                 </div>
               </div>
-              <button onClick={handleGoogleSignIn} className="w-full" disabled={isLoading || isGoogleLoading}>
+              <button type="button" onClick={handleGoogleSignIn} className="w-full" disabled={isLoading || isGoogleLoading}>
                 {isGoogleLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin" /> : <Image src="/images/google-login.svg" width={190} height={40} alt="Sign in with Google" className="mx-auto" />}
               </button>
             </CardContent>
