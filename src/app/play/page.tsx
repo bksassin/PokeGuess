@@ -608,7 +608,10 @@ function PlayPageHeader({
                         <div className="flex-1">
                         <p className="font-medium">{scoreUser.displayName}</p>
                         </div>
-                        <p className="font-bold">{scoreUser.score}</p>
+                        <p className="font-bold">
+                            <span className="text-muted-foreground text-xs">Highscore: </span>
+                            {scoreUser.score}
+                        </p>
                     </li>
                     )
                 })}
