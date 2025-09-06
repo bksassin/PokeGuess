@@ -622,7 +622,7 @@ function PlayPageHeader({
                             <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{scoreUser.displayName}</p>
+                            <p className="font-medium break-words">{scoreUser.displayName}</p>
                         </div>
                         <p className="font-bold text-right text-sm">
                             Score: {scoreUser.score}
@@ -682,30 +682,31 @@ function PlayPageHeader({
              </div>
           ) : highScores.length > 0 ? (
              <div className="w-full">
-                <div className="grid grid-cols-3 gap-4 px-3 pb-2 text-xs font-semibold text-muted-foreground sm:grid-cols-4">
-                    <div className="col-span-1 sm:col-span-2">Trainer</div>
-                    <div className="text-center hidden sm:block">Cards</div>
-                    <div className="text-right">High Score</div>
+                <div className="grid grid-cols-[2rem_1fr_3rem_4rem] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                    <div className="text-center">#</div>
+                    <div className="">Trainer</div>
+                    <div className="text-center">Cards</div>
+                    <div className="text-right">Score</div>
                 </div>
                 <ul className="space-y-2">
                   {highScores.map((scoreUser, index) => (
                     <li 
                       key={scoreUser.uid} 
                       className={cn(
-                          "grid grid-cols-3 sm:grid-cols-4 items-center gap-4 p-2 rounded-lg",
+                          "grid grid-cols-[2rem_1fr_3rem_4rem] items-center gap-x-3 p-2 rounded-lg",
                           index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
                           index === 1 && "bg-slate-400/10 border border-slate-400/20",
                           index === 2 && "bg-orange-500/10 border border-orange-500/20"
                       )}
                     >
-                      <div className="col-span-1 sm:col-span-2 flex items-center gap-3 min-w-0">
-                           <div className="w-6 text-center font-bold">{getRankIcon(index + 1)}</div>
-                           <Avatar className="h-16 w-auto aspect-[63/88] hidden sm:flex">
+                      <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
+                      <div className="flex items-center gap-2 min-w-0">
+                           <Avatar className="h-10 w-auto aspect-[63/88] hidden sm:flex">
                                <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                            </Avatar>
                            <div className="flex-1 min-w-0">
-                               <p className="font-semibold text-base truncate">{scoreUser.displayName}</p>
+                               <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
                                <div className="flex flex-wrap gap-1">
                                   {scoreUser.badges?.map(badge => (
                                       <div key={badge.name} className="relative overflow-hidden rounded-full">
@@ -716,7 +717,7 @@ function PlayPageHeader({
                               </div>
                            </div>
                        </div>
-                       <div className="text-center text-sm text-muted-foreground hidden sm:block">{scoreUser.roundsPlayed}</div>
+                       <div className="text-center text-sm text-muted-foreground">{scoreUser.roundsPlayed}</div>
                       <div className="text-right">
                           <p className="font-bold text-lg">{scoreUser.highScore}</p>
                       </div>
@@ -1063,5 +1064,3 @@ export default function PlayPage() {
       </div>
     );
   }
-
-    
