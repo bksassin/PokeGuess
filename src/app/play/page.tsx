@@ -232,16 +232,18 @@ function PlayPageHeader({
     userProfile,
     onSignOut,
     onProfileUpdate,
+    activeEvent,
 }: {
     userProfile: UserProfileWithBadges | null;
     onSignOut: () => void;
     onProfileUpdate: () => void;
+    activeEvent: Event | null;
 }) {
     const { user, loading } = useAuth();
     const [openDialog, setOpenDialog] = useState<string | null>(null);
     const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
     const [highScoresLoading, setHighScoresLoading] = useState(false);
-    const [activeEvent, setActiveEvent] = useState<Event | null>(null);
+    const [currentEvent, setCurrentEvent] = useState<Event | null>(activeEvent);
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
     const [competitionLoading, setCompetitionLoading] = useState(false);
     const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
@@ -272,8 +274,8 @@ function PlayPageHeader({
                 setIsEditingName(false);
                 setIsEditingAvatar(false);
                 onProfileUpdate(); 
-                if (activeEvent) {
-                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                if (currentEvent) {
+                    const score = await getEventScoreForUser(currentEvent.id, user.uid);
                     setUserEventScore(score);
                 }
             }
@@ -286,25 +288,16 @@ function PlayPageHeader({
             if (openDialog === 'competitions') {
                 setCompetitionLoading(true);
                 const { event, scores } = await getActiveEventDetails();
-                setActiveEvent(event);
+                setCurrentEvent(event);
                 setCompetitionScores(scores);
                 setCompetitionLoading(false);
             }
         }
 
-        async function fetchActiveEventName() {
-            if (!activeEvent) {
-                const { event } = await getActiveEventDetails();
-                setActiveEvent(event);
-            }
-        }
-
-        fetchActiveEventName();
-
         if (openDialog) {
             fetchDialogData();
         }
-    }, [openDialog, user, onProfileUpdate, activeEvent]);
+    }, [openDialog, user, onProfileUpdate, currentEvent]);
 
   const handleDisplayNameSave = async () => {
     if (!user || !newDisplayName.trim()) {
@@ -489,9 +482,9 @@ function PlayPageHeader({
               <p className="text-2xl font-bold">{userProfile.roundsPlayed || 0}</p>
             </div>
           </div>
-          {activeEvent && userEventScore && (
+          {currentEvent && userEventScore && (
             <div className="rounded-lg border p-4 bg-primary/10">
-              <p className="text-sm text-muted-foreground">{activeEvent.name} Score</p>
+              <p className="text-sm text-muted-foreground">{currentEvent.name} Score</p>
               <p className="text-2xl font-bold">{userEventScore.score}</p>
             </div>
           )}
@@ -567,7 +560,7 @@ function PlayPageHeader({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
+          <DialogTitle>{currentEvent?.name || 'Event Highscores'}</DialogTitle>
           <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
         </DialogHeader>
         
@@ -592,7 +585,7 @@ function PlayPageHeader({
             </div>
         </div>
 
-        {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
+        {currentEvent?.endDate && <EventCountdown endDate={currentEvent.endDate} />}
         
          <div className="py-4">
             <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
@@ -802,10 +795,10 @@ function PlayPageHeader({
                             <Trophy className="mr-2 h-4 w-4" />
                             <span>Highscores</span>
                         </DropdownMenuItem>
-                        {activeEvent && (
+                        {currentEvent && (
                           <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
                             <Award className="mr-2 h-4 w-4" />
-                            <span>{activeEvent.name}</span>
+                            <span>{currentEvent.name}</span>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
@@ -871,7 +864,7 @@ function PlayPageHeader({
   );
 }
 
-const BadgeEarnedDialog = ({ badge, onOpenChange }: { badge: any; onOpenChange: (open: boolean) => void }) => {
+const BadgeEarnedDialog = ({ badge, isOpen, onOpenChange }: { badge: any; isOpen: boolean; onOpenChange: (open: boolean) => void }) => {
     if (!badge) return null;
 
     let message = `You can now catch and store up to ${badge.catchLimit} Pokémon in your profile!`;
@@ -882,7 +875,7 @@ const BadgeEarnedDialog = ({ badge, onOpenChange }: { badge: any; onOpenChange: 
     }
 
     return (
-        <Dialog open={!!badge} onOpenChange={onOpenChange}>
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="flex items-center justify-center flex-col gap-2 text-center">
@@ -919,9 +912,9 @@ export default function PlayPage() {
     const { user, loading: authLoading, signOut } = useAuth();
     const [userProfile, setUserProfile] = useState<UserProfileWithBadges | null>(null);
     const [earnedBadge, setEarnedBadge] = useState<any>(null);
-    const [seenBadgeName, setSeenBadgeName] = useState<string | null>(null);
+    const [isBadgeDialogOpen, setIsBadgeDialogOpen] = useState(false);
     const isMobile = useIsMobile();
-    const gameKey = useMemo(() => Date.now(), [user]); // Reset game when user changes
+    const gameKey = useMemo(() => user?.uid || 'guest', [user]);
     const [activeEvent, setActiveEvent] = useState<Event | null>(null);
     const [showEventNotification, setShowEventNotification] = useState(false);
   
@@ -929,10 +922,6 @@ export default function PlayPage() {
       if (user) {
           const profile = await getUserProfile(user.uid);
           setUserProfile(profile);
-          // Set the latest badge seen from the profile
-          if (profile?.badges && profile.badges.length > 0) {
-              setSeenBadgeName(profile.badges[profile.badges.length - 1].name);
-          }
       } else {
           setUserProfile(null);
       }
@@ -970,7 +959,7 @@ export default function PlayPage() {
       if (!authLoading) {
           fetchUserProfile();
       }
-    }, [user, authLoading, fetchUserProfile]);
+    }, [authLoading, fetchUserProfile]);
     
     const handleProfileUpdate = useCallback(() => {
         fetchUserProfile();
@@ -982,11 +971,9 @@ export default function PlayPage() {
     }
   
     const handleBadgeEarned = useCallback((badge: any) => {
-      if (badge && badge.name !== seenBadgeName) {
-          setEarnedBadge(badge);
-          setSeenBadgeName(badge.name);
-      }
-    }, [seenBadgeName]);
+        setEarnedBadge(badge);
+        setIsBadgeDialogOpen(true);
+    }, []);
 
     const handleEventNotificationClose = () => {
         setShowEventNotification(false);
@@ -1017,7 +1004,7 @@ export default function PlayPage() {
       
       const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
       return <GameComponent 
-          key={gameKey} // Use the key here
+          key={gameKey} 
           user={user} 
           userProfile={userProfile} 
           onGameEnd={handleGameEnd} 
@@ -1033,8 +1020,9 @@ export default function PlayPage() {
           userProfile={userProfile} 
           onSignOut={handleSignOut}
           onProfileUpdate={handleProfileUpdate}
+          activeEvent={activeEvent}
         />
-        <BadgeEarnedDialog badge={earnedBadge} onOpenChange={(isOpen) => !isOpen && setEarnedBadge(null)} />
+        <BadgeEarnedDialog badge={earnedBadge} isOpen={isBadgeDialogOpen} onOpenChange={setIsBadgeDialogOpen} />
         <Dialog open={showEventNotification} onOpenChange={handleEventNotificationClose}>
             <DialogContent>
                 <DialogHeader>
@@ -1062,5 +1050,3 @@ export default function PlayPage() {
       </div>
     );
   }
-
-    
