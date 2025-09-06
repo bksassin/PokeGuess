@@ -925,16 +925,19 @@ export default function PlayPage() {
         const profile = await getUserProfile(user.uid);
         
         // Check for new badge earned
-        if (userProfile && profile && (userProfile.badges?.length || 0) < (profile.badges?.length || 0)) {
-            const newBadge = profile.badges[profile.badges.length - 1];
-            setEarnedBadge(newBadge);
+        if (profile) {
+            const oldBadgeCount = userProfile?.badges?.length || 0;
+            const newBadgeCount = profile.badges?.length || 0;
+            if (newBadgeCount > oldBadgeCount) {
+                const newBadge = profile.badges[newBadgeCount - 1];
+                setEarnedBadge(newBadge);
+            }
         }
-
         setUserProfile(profile);
     } else {
         setUserProfile(null);
     }
-  }, [user, userProfile]);
+  }, [user, userProfile?.badges?.length]);
 
   useEffect(() => {
     async function checkDbAndEvents() {
@@ -962,7 +965,10 @@ export default function PlayPage() {
     }
     
     checkDbAndEvents();
-    fetchUserProfile();
+    
+    if (user) {
+        fetchUserProfile();
+    }
 
     const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
     if (!hasSeenIntro) {
@@ -987,6 +993,17 @@ export default function PlayPage() {
     }
   }
 
+  const handleGameEnd = (finalScore: number, finalRounds: number) => {
+    // This is now primarily for handling what happens visually when the game ends.
+    // Score submission for events happens inside the game component.
+    // Final high score update happens here.
+    if(user) {
+        // We still call this to ensure the final high score is set correctly.
+        // It's possible the last round was the highest scoring round.
+        handleProfileUpdate();
+    }
+  }
+
   const renderContent = () => {
     if (loading || authLoading) {
       return (
@@ -1006,7 +1023,7 @@ export default function PlayPage() {
     }
     
     const GameComponent = isMobile ? PokemonGameMobile : PokemonGame;
-    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleProfileUpdate} />
+    return <GameComponent user={user} userProfile={userProfile} onGameEnd={handleGameEnd} onProfileUpdate={handleProfileUpdate} />
   };
 
   return (

@@ -10,9 +10,8 @@ import { type Question } from '../actions';
 import { cn, shuffle } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import type { User as FirebaseUser } from 'firebase/auth';
-import { updateUserScore, catchPokemon, releasePokemon, UserProfileWithBadges } from '@/services/user';
+import { updateUserScore, catchPokemon, releasePokemon, UserProfileWithBadges, BADGE_TIERS } from '@/services/user';
 import { useAudio } from '@/hooks/use-audio';
-import { CARD_IDS } from '@/services/card-ids';
 import { getRandomCardsFromFirestore } from '@/services/pokemon';
 import { submitScoreAction } from '../actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -108,10 +107,11 @@ const PokemonStorageFullDialog = ({ isOpen, onOpenChange, currentPokemon, newPok
 interface PokemonGameProps {
   user: FirebaseUser | null;
   userProfile: UserProfileWithBadges | null;
-  onGameEnd: () => void;
+  onGameEnd: (finalScore: number, finalRounds: number) => void;
+  onProfileUpdate: () => void;
 }
 
-export default function PokemonGameMobile({ user, userProfile, onGameEnd }: PokemonGameProps) {
+export default function PokemonGameMobile({ user, userProfile, onGameEnd, onProfileUpdate }: PokemonGameProps) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [incorrectAnswers, setIncorrectAnswers] = useState<string[]>([]);
@@ -131,7 +131,8 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === question?.card.name;
   const isGameOver = lives <= 0;
-  const canCatch = isCorrect && user && (userProfile?.badges[0]?.catchLimit || 0) > 0;
+  
+  const canCatch = isCorrect && user && (userProfile?.badges.find(b => b.catchLimit > 0) || (userProfile?.roundsPlayed || 0) >= (BADGE_TIERS[0]?.rounds || 10));
 
   const updateScore = (points: number) => {
     setScore(s => s + points);
@@ -197,7 +198,16 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
   }
 
   const showNextQuestion = () => {
-    setRoundsPlayed(r => r + 1);
+    const newRoundsPlayed = roundsPlayed + 1;
+    setRoundsPlayed(newRoundsPlayed);
+
+    if (user) {
+        // Update score in real-time for badge checking
+        updateUserScore(user.uid, score, newRoundsPlayed).then(() => {
+            onProfileUpdate(); // This will trigger the badge check in the parent
+        });
+    }
+
     setSelectedAnswer(null);
     setShowHint(false);
     setAttempts(0);
@@ -217,13 +227,13 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
   }, []);
 
   useEffect(() => {
-    if (isGameOver && user) {
-        updateUserScore(user.uid, score, roundsPlayed);
-        submitScoreAction(user, score, roundsPlayed);
+    if (isGameOver) {
+        if (user) {
+            submitScoreAction(user, score, roundsPlayed);
+        }
         stopBackgroundMusic();
-        onGameEnd();
+        onGameEnd(score, roundsPlayed);
     }
-    // Correctly depend on isGameOver to stop music.
   }, [isGameOver, user, score, roundsPlayed, stopBackgroundMusic, onGameEnd]);
 
 
@@ -265,7 +275,7 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
         const result = await catchPokemon(user.uid, question.card.imageUrl);
         if (result.success) {
             toast({ title: 'Caught!', description: `${question.card.name} was added to your collection.` });
-            onGameEnd(); // Refresh profile data
+            onProfileUpdate();
         } else if (result.isFull) {
             setShowStorageFullDialog(true);
         } else {
@@ -281,7 +291,7 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
         const result = await releasePokemon(user.uid, urlToReplace, question.card.imageUrl);
         if(result.success) {
             toast({ title: 'Storage Updated!', description: `${question.card.name} was caught and stored.` });
-            onGameEnd();
+            onProfileUpdate();
         } else {
             toast({ title: 'Error', description: result.message, variant: 'destructive' });
         }
@@ -298,6 +308,10 @@ export default function PokemonGameMobile({ user, userProfile, onGameEnd }: Poke
     setShowHint(false);
     setAttempts(0);
     setQuestion(null);
+    
+    if (user) {
+        updateUserScore(user.uid, 0, 0).then(() => onProfileUpdate());
+    }
     
     generateAndSetQuestion();
     playBackgroundMusic();
