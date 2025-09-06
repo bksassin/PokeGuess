@@ -17,7 +17,7 @@ export const BADGE_TIERS: Badge[] = [
     { name: 'Trainer', rounds: 50, color: 'bg-amber-400/20 text-amber-300 border-amber-400/50', catchLimit: 15 }, // Gold
     { name: 'Gym Leader', rounds: 100, color: 'bg-slate-300/20 text-slate-200 border-slate-300/50', catchLimit: 20 }, // Platinum
     { name: 'Elite 8 Member', rounds: 250, color: 'bg-sky-400/20 text-sky-300 border-sky-400/50', catchLimit: 25 }, // Diamond
-    { name: 'Pokémon Master', rounds: 500, color: 'bg-rose-500/20 text-rose-400 border-rose-500/50', catchLimit: 25 }, // Ruby
+    { name: 'Pokémon Master', rounds: 500, color: 'bg-rose-500/20 text-rose-400 border-rose-500/50', catchLimit: 30 }, // Ruby
 ];
 
 
