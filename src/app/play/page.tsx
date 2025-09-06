@@ -608,7 +608,7 @@ function PlayPageHeader({
                         <div className="flex-1">
                         <p className="font-medium">{scoreUser.displayName}</p>
                         </div>
-                        <p className="font-bold">
+                        <p className="font-bold text-right">
                             <span className="text-muted-foreground text-xs">Score: </span>
                             {scoreUser.score}
                         </p>
@@ -706,8 +706,7 @@ function PlayPageHeader({
                             </TableCell>
                             <TableCell className="text-center">{scoreUser.roundsPlayed}</TableCell>
                             <TableCell className="text-right font-semibold">
-                                <span className="text-muted-foreground text-xs">Score: </span>
-                                {scoreUser.highScore}
+                                Score: {scoreUser.highScore}
                             </TableCell>
                         </TableRow>
                         ))}
@@ -743,8 +742,7 @@ function PlayPageHeader({
                     </div>
                     <div className="text-right">
                         <p className="font-bold text-lg">
-                           <span className="text-muted-foreground text-xs">Score: </span>
-                           {scoreUser.highScore}
+                           Score: {scoreUser.highScore}
                         </p>
                         <p className="text-xs text-muted-foreground">{scoreUser.roundsPlayed} cards</p>
                     </div>
@@ -1057,10 +1055,9 @@ export default function PlayPage() {
                 </DialogHeader>
                 <div className="py-4 text-center">
                     <p className="text-muted-foreground">
-                        The <strong className="text-primary">{activeEvent?.name}</strong> event is currently active.
                          {user 
-                            ? " Your high scores will be submitted to the event leaderboard. Good luck!"
-                            : " Sign in to record your score on the leaderboard and compete for prizes!"
+                            ? <>The <strong className="text-primary">{activeEvent?.name}</strong> event is currently active. Any new high score you set will be submitted to the event leaderboard. Good luck!</>
+                            : <>The <strong className="text-primary">{activeEvent?.name}</strong> event is currently active. Sign in to record your score on the leaderboard and compete for prizes!</>
                         }
                     </p>
                 </div>
