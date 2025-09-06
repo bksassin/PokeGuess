@@ -92,7 +92,7 @@ export default function LoginPage() {
     }
     setIsLoading(true);
     const actionCodeSettings = {
-      url: `${window.location.origin}/login`, // Redirect back to this same page
+      url: `https://whatsthatpokemon.com/login`,
       handleCodeInApp: true,
     };
 
