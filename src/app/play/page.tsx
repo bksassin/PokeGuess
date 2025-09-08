@@ -606,7 +606,7 @@ function PlayPageHeader({
                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                            </Avatar>
                            <div className="flex-1 min-w-0">
-                               <p className="font-semibold text-base break-all">{scoreUser.displayName}</p>
+                               <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
                                <div className="flex flex-wrap gap-1">
                                   {scoreUser.badges?.map(badge => (
                                       <div key={badge.name} className="relative overflow-hidden rounded-full">
