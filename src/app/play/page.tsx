@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon, PlusSquare, Home } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon, PlusSquare, Home, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -134,94 +134,6 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 
-const HowToPlayContent = () => (
-    <>
-        <DialogHeader>
-            <DialogTitle>How to Play</DialogTitle>
-            <DialogDescription>
-                Become the ultimate Pokémon Master by testing your knowledge!
-            </DialogDescription>
-        </DialogHeader>
-        <div className="py-4 text-left text-sm space-y-4">
-            <div>
-                <h4 className="font-bold mb-2">The Goal</h4>
-                <p>Identify the Pokémon from its blurred card image. You get two guesses per card!</p>
-            </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Scoring</h4>
-                <ul className="list-inside list-disc space-y-1">
-                    <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
-                    <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
-                    <li className="flex items-center gap-1.5">Two misses: Lose one of your three lives <div className="flex items-center gap-0.5"><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /></div></li>
-                </ul>
-            </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
-                 <ul className="list-inside list-disc space-y-1">
-                    <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
-                    <li><strong>Skip</strong> – Swap for a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
-                </ul>
-            </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Earn Badges</h4>
-                <p className="mb-2 text-muted-foreground">Earn badges to show how many Pokémon you've made it through!</p>
-                <div className="flex flex-col gap-2">
-                    {BADGE_TIERS.map(badge => (
-                        <div key={badge.name} className="flex items-center gap-2">
-                            <div className="relative overflow-hidden rounded-full">
-                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
-                                    {badge.name}
-                                </Badge>
-                                 <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                            </div>
-                            <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-             <Separator />
-              <div>
-                <h4 className="font-bold mb-2 flex items-center gap-2"><PlusSquare className="w-4 h-4" /> Catch Pokémon</h4>
-                <p>After a correct guess, you might have the option to "Catch" the Pokémon!</p>
-                 <ul className="list-inside list-disc space-y-1 mt-2">
-                    <li>Catching Pokémon is unlocked by earning badges.</li>
-                    <li>Higher badges increase your Pokémon storage limit.</li>
-                    <li>View caught Pokémon in your Profile and set them as your avatar!</li>
-                 </ul>
-            </div>
-             <Separator />
-             <div>
-                <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
-                <ul className="list-inside list-disc space-y-1">
-                    <li>Compete in special events held throughout the year!</li>
-                    <li>Leaderboards reset for each event.</li>
-                    <li>The Top 3 players win exclusive prizes.</li>
-                    <li>Stay tuned for announcements on upcoming competitions.</li>
-                </ul>
-            </div>
-             <Separator />
-             <div>
-                <h4 className="font-bold mb-2">Save & Compete</h4>
-                 <p className="mb-2">Sign in with Email to:</p>
-                 <ul className="list-inside list-disc space-y-1">
-                    <li>Earn badges & Catch Pokémon</li>
-                    <li>Track your stats</li>
-                    <li>Compete on the high score list and events!</li>
-                 </ul>
-            </div>
-        </div>
-        <DialogFooter>
-            <DialogClose asChild>
-                <Button>Got it!</Button>
-            </DialogClose>
-        </DialogFooter>
-    </>
-);
-
-
 function PlayPageHeader({
     userProfile,
     onSignOut,
@@ -234,16 +146,17 @@ function PlayPageHeader({
     activeEvent: Event | null;
 }) {
     const { user, loading } = useAuth();
-    const [openDialog, setOpenDialog] = useState<string | null>(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [activeView, setActiveView] = useState('main');
+
     const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
     const [highScoresLoading, setHighScoresLoading] = useState(false);
+    
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
     const [competitionLoading, setCompetitionLoading] = useState(false);
     const [userEventScore, setUserEventScore] = useState<EventScore | null>(null);
     const { toast } = useToast();
     
-    // State for editing profile
     const [isEditingName, setIsEditingName] = useState(false);
     const [newDisplayName, setNewDisplayName] = useState('');
     const [isUpdatingName, setIsUpdatingName] = useState(false);
@@ -251,6 +164,18 @@ function PlayPageHeader({
     const [newAvatar, setNewAvatar] = useState('');
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
     const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
+    const [previousView, setPreviousView] = useState<string | null>(null);
+
+
+    useEffect(() => {
+        if (!isMenuOpen) {
+           // Reset to main view after a delay to allow the closing animation to finish
+           setTimeout(() => {
+                setActiveView('main');
+                setPreviousView(null);
+           }, 200);
+        }
+    }, [isMenuOpen]);
 
     useEffect(() => {
         if (userProfile?.displayName) {
@@ -261,41 +186,49 @@ function PlayPageHeader({
         }
     }, [userProfile]);
 
-    useEffect(() => {
-        async function fetchDialogData() {
-            if (openDialog === 'profile' && user) {
-                setIsEditingName(false);
-                setIsEditingAvatar(false);
-                onProfileUpdate(); 
-                if (activeEvent) {
-                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
-                    setUserEventScore(score);
-                }
-            }
-            if (openDialog === 'highscores') {
-                setHighScoresLoading(true);
-                const scores = await getHighScores();
-                setHighScores(scores);
-                setHighScoresLoading(false);
-            }
-            if (openDialog === 'competitions' && activeEvent) {
-                setCompetitionLoading(true);
-                // Always fetch the latest scores when opening the dialog
-                const { scores } = await getActiveEventDetails();
-                setCompetitionScores(scores);
-                if (user) {
-                    const score = await getEventScoreForUser(activeEvent.id, user.uid);
-                    setUserEventScore(score);
-                }
-                setCompetitionLoading(false);
+    const navigateToView = (view: string) => {
+        setPreviousView(activeView);
+        setActiveView(view);
+    };
+
+    const navigateBack = () => {
+        if (previousView) {
+            setActiveView(previousView);
+            setPreviousView(null);
+        } else {
+            setActiveView('main');
+        }
+    };
+
+    const handleViewChange = async (view: string) => {
+        if (view === 'profile' && user) {
+            setIsEditingName(false);
+            setIsEditingAvatar(false);
+            onProfileUpdate(); 
+            if (activeEvent) {
+                const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                setUserEventScore(score);
             }
         }
-
-        if (openDialog) {
-            fetchDialogData();
+        if (view === 'highscores') {
+            setHighScoresLoading(true);
+            const scores = await getHighScores();
+            setHighScores(scores);
+            setHighScoresLoading(false);
         }
-    }, [openDialog, user, onProfileUpdate, activeEvent]);
-
+        if (view === 'competitions' && activeEvent) {
+            setCompetitionLoading(true);
+            const { scores } = await getActiveEventDetails();
+            setCompetitionScores(scores);
+            if (user) {
+                const score = await getEventScoreForUser(activeEvent.id, user.uid);
+                setUserEventScore(score);
+            }
+            setCompetitionLoading(false);
+        }
+        navigateToView(view);
+    }
+  
   const handleDisplayNameSave = async () => {
     if (!user || !newDisplayName.trim()) {
         toast({ title: "Error", description: "Trainer Name cannot be empty.", variant: "destructive" });
@@ -309,7 +242,7 @@ function PlayPageHeader({
     const { success, message } = await updateUserProfile(user, { displayName: newDisplayName.trim() });
     if (success) {
         toast({ title: "Success", description: "Your Trainer Name has been updated." });
-        onProfileUpdate(); // Refresh profile data
+        onProfileUpdate();
         setIsEditingName(false);
     } else {
         toast({ title: "Error", description: message, variant: "destructive" });
@@ -331,7 +264,7 @@ function PlayPageHeader({
     const { success, message } = await updateUserProfile(user, { photoURL: urlToSave });
     if (success) {
         toast({ title: "Success", description: "Your avatar has been updated." });
-        onProfileUpdate(); // Refresh profile data
+        onProfileUpdate();
         setIsEditingAvatar(false);
         setSelectedCaughtPokemon(null);
     } else {
@@ -340,15 +273,19 @@ function PlayPageHeader({
     setIsUpdatingAvatar(false);
   };
 
+  const ViewHeader = ({ title }: { title: string }) => (
+    <div className="relative flex items-center justify-center p-4 border-b">
+        <Button variant="ghost" size="icon" className="absolute left-2 top-1/2 -translate-y-1/2" onClick={navigateBack}>
+            <ChevronLeft />
+        </Button>
+        <h2 className="text-lg font-semibold">{title}</h2>
+    </div>
+  );
+
   const renderProfileContent = () => {
-    // Show a loading skeleton if the user is logged in but the profile data hasn't been loaded yet.
     if (loading || (user && !userProfile)) {
       return (
-        <>
-          <DialogHeader>
-            <DialogTitle>Profile</DialogTitle>
-          </DialogHeader>
-          <div className="py-4 space-y-4">
+          <div className="p-4 space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <Skeleton className="h-24 w-24 rounded-full" />
               <div className="space-y-2">
@@ -356,45 +293,24 @@ function PlayPageHeader({
                 <Skeleton className="h-4 w-48" />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
           </div>
-          <DialogFooter>
-             <DialogClose asChild>
-                <Button>Close</Button>
-            </DialogClose>
-         </DialogFooter>
-        </>
       );
     }
 
     if (!user || !userProfile) {
       return (
-        <>
-          <DialogHeader>
-            <DialogTitle>Profile</DialogTitle>
-            <DialogDescription>Sign in to view your profile and save your progress.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="sm:justify-start">
-            <DialogClose asChild>
-              <Link href="/login">
-                <Button>Sign In / Sign Up</Button>
-              </Link>
-            </DialogClose>
-          </DialogFooter>
-        </>
+        <div className="p-4 text-center">
+          <p className="mb-4">Sign in to view your profile and save your progress.</p>
+          <Link href="/login">
+            <Button onClick={() => setIsMenuOpen(false)}>Sign In / Sign Up</Button>
+          </Link>
+        </div>
       );
     }
-
-    // If we have a user and their profile, render the full content.
+    
     return (
       <>
-        <DialogHeader>
-          <DialogTitle>Profile</DialogTitle>
-        </DialogHeader>
-        <div className="py-4 space-y-6">
+        <div className="p-4 space-y-6">
             {isEditingAvatar ? (
                 <div>
                     <Label>Choose new Avatar</Label>
@@ -517,11 +433,6 @@ function PlayPageHeader({
                 </div>
             </div>
         </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button>Close</Button>
-          </DialogClose>
-        </DialogFooter>
          <Dialog open={!!selectedCaughtPokemon} onOpenChange={(isOpen) => !isOpen && setSelectedCaughtPokemon(null)}>
             <DialogContent>
                 <DialogHeader>
@@ -556,12 +467,7 @@ function PlayPageHeader({
     
     return (
       <>
-        <DialogHeader>
-          <DialogTitle>{activeEvent?.name || 'Event Highscores'}</DialogTitle>
-          <DialogDescription>Top trainers in the current event. Good luck!</DialogDescription>
-        </DialogHeader>
-        
-         <div className="my-4">
+         <div className="p-4">
             <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
             <div className="space-y-2">
                  {prizes.map(({rank, text}) => (
@@ -584,7 +490,7 @@ function PlayPageHeader({
 
         {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
         
-         <div className="py-4">
+         <div className="p-4">
             <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
             {competitionLoading ? (
                  <div className="space-y-2">
@@ -642,17 +548,11 @@ function PlayPageHeader({
         
         <Separator className="my-4" />
 
-        <div className="space-y-2 text-sm text-left">
+        <div className="space-y-2 text-sm text-left p-4">
             <h3 className="font-bold text-lg text-center">Claiming Your Prize</h3>
             <p>Winners can claim prizes in person at the conclusion of the event at the 757 Card Show.</p>
             <p>If you are unable to attend, we will contact you via your registered email address to arrange for your prizes to be mailed.</p>
         </div>
-
-         <DialogFooter className="mt-4">
-            <DialogClose asChild>
-                <Button>Close</Button>
-            </DialogClose>
-         </DialogFooter>
       </>
     );
   };
@@ -667,11 +567,7 @@ function PlayPageHeader({
 
     return (
       <>
-        <DialogHeader>
-          <DialogTitle>Top Trainers</DialogTitle>
-          <DialogDescription>The all-time highest scores in PokéGuess!</DialogDescription>
-        </DialogHeader>
-        <div className="py-4">
+        <div className="p-4">
           {highScoresLoading ? (
              <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -710,7 +606,7 @@ function PlayPageHeader({
                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                            </Avatar>
                            <div className="flex-1 min-w-0">
-                               <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
+                               <p className="font-semibold text-base break-all">{scoreUser.displayName}</p>
                                <div className="flex flex-wrap gap-1">
                                   {scoreUser.badges?.map(badge => (
                                       <div key={badge.name} className="relative overflow-hidden rounded-full">
@@ -733,22 +629,109 @@ function PlayPageHeader({
             <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
           )}
         </div>
-         <DialogFooter>
-            <DialogClose asChild>
-                <Button>Close</Button>
-            </DialogClose>
-         </DialogFooter>
       </>
     );
   };
-  
+
+   const HowToPlayContent = () => (
+    <>
+        <div className="p-4 text-left text-sm space-y-4">
+            <div>
+                <h4 className="font-bold mb-2">The Goal</h4>
+                <p>Identify the Pokémon from its blurred card image. You get two guesses per card!</p>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Scoring</h4>
+                <ul className="list-inside list-disc space-y-1">
+                    <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+                    <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
+                    <li className="flex items-center gap-1.5">Two misses: Lose one of your three lives <div className="flex items-center gap-0.5"><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /></div></li>
+                </ul>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
+                 <ul className="list-inside list-disc space-y-1">
+                    <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+                    <li><strong>Skip</strong> – Swap for a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+                </ul>
+            </div>
+            <Separator />
+            <div>
+                <h4 className="font-bold mb-2">Earn Badges</h4>
+                <p className="mb-2 text-muted-foreground">Earn badges to show how many Pokémon you've made it through!</p>
+                <div className="flex flex-col gap-2">
+                    {BADGE_TIERS.map(badge => (
+                        <div key={badge.name} className="flex items-center gap-2">
+                            <div className="relative overflow-hidden rounded-full">
+                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                                    {badge.name}
+                                </Badge>
+                                 <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                            </div>
+                            <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+             <Separator />
+              <div>
+                <h4 className="font-bold mb-2 flex items-center gap-2"><PlusSquare className="w-4 h-4" /> Catch Pokémon</h4>
+                <p>After a correct guess, you might have the option to "Catch" the Pokémon!</p>
+                 <ul className="list-inside list-disc space-y-1 mt-2">
+                    <li>Catching Pokémon is unlocked by earning badges.</li>
+                    <li>Higher badges increase your Pokémon storage limit.</li>
+                    <li>View caught Pokémon in your Profile and set them as your avatar!</li>
+                 </ul>
+            </div>
+             <Separator />
+             <div>
+                <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
+                <ul className="list-inside list-disc space-y-1">
+                    <li>Compete in special events held throughout the year!</li>
+                    <li>Leaderboards reset for each event.</li>
+                    <li>The Top 3 players win exclusive prizes.</li>
+                    <li>Stay tuned for announcements on upcoming competitions.</li>
+                </ul>
+            </div>
+             <Separator />
+             <div>
+                <h4 className="font-bold mb-2">Save & Compete</h4>
+                 <p className="mb-2">Sign in with Email to:</p>
+                 <ul className="list-inside list-disc space-y-1">
+                    <li>Earn badges & Catch Pokémon</li>
+                    <li>Track your stats</li>
+                    <li>Compete on the high score list and events!</li>
+                 </ul>
+            </div>
+        </div>
+    </>
+    );
+
+    const AboutContent = () => (
+        <div className="p-4 text-sm space-y-4 text-left">
+            <p>
+                PokéGuess is a fan-made trivia game designed for Pokémon enthusiasts who love testing their knowledge of Pokémon cards in a fun, interactive way. Guess the Pokémon from a blurred card image, challenge yourself with limited lives, and climb the leaderboard!
+            </p>
+            <div className="space-y-1">
+                <p>Created by: <strong>Brandon Sassin</strong></p>
+                <p>With support from: <strong>John Pribesh</strong></p>
+            </div>
+            <p>
+                PokéGuess is powered by the <a href="https://pokemontcg.io/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Pokémon TCG API</a>, which provides the official card data and images used in the game.
+            </p>
+            <p className="pt-2 text-muted-foreground">
+                This is a work in progress — new features, cards, and game modes are on the way. Thank you for playing and supporting the project!
+            </p>
+        </div>
+    );
+
   return (
      <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
         <Link href="/" className="flex items-center gap-2">
             <Image src="/images/main-logo.png" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
         </Link>
-
-        {/* This dialog is for the pop-up menu */}
         <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DialogTrigger asChild>
                  <Button variant="ghost" size="icon">
@@ -756,85 +739,67 @@ function PlayPageHeader({
                     <span className="sr-only">Open game menu</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xs">
-                <DialogHeader>
-                    <DialogTitle className="text-center">Menu</DialogTitle>
-                </DialogHeader>
-                <div className="flex flex-col gap-2">
-                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('profile'); }} disabled={!user}>
-                        <User className="mr-2 h-4 w-4" />
-                        <span>Profile</span>
-                    </Button>
-                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('highscores'); }}>
-                        <Trophy className="mr-2 h-4 w-4" />
-                        <span>Highscores</span>
-                    </Button>
-                     {activeEvent && (
-                        <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('competitions'); }}>
-                            <Award className="mr-2 h-4 w-4" />
-                            <span>{activeEvent.name}</span>
-                        </Button>
-                     )}
-                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('how-to-play'); }}>
-                        <Info className="mr-2 h-4 w-4" />
-                        <span>How to Play</span>
-                    </Button>
-                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('about'); }}>
-                        <Info className="mr-2 h-4 w-4" />
-                        <span>About</span>
-                    </Button>
-                     <Separator />
-                      {user ? (
-                        <Button variant="destructive" onClick={() => { setIsMenuOpen(false); onSignOut(); }}>
-                            <LogOut className="mr-2 h-4 w-4" />
-                            <span>Sign Out</span>
-                        </Button>
-                        ) : (
-                        <Button asChild onClick={() => setIsMenuOpen(false)}>
-                            <Link href="/login">
-                                <LogIn className="mr-2 h-4 w-4" />
-                                <span>Sign In / Sign Up</span>
-                            </Link>
-                        </Button>
-                        )}
-                </div>
-            </DialogContent>
-        </Dialog>
-
-        {/* This dialog is for the individual content modals (Profile, Highscores, etc) */}
-        <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
-             <DialogContent>
-                {openDialog === 'profile' && renderProfileContent()}
-                {openDialog === 'highscores' && renderHighScoresContent()}
-                {openDialog === 'competitions' && renderCompetitionsContent()}
-                {openDialog === 'how-to-play' && <HowToPlayContent />}
-                {openDialog === 'about' && (
-                    <>
-                        <DialogHeader>
-                            <DialogTitle>About PokéGuess</DialogTitle>
-                        </DialogHeader>
-                        <div className="py-4 text-sm space-y-4 text-left">
-                           <p>
-                                PokéGuess is a fan-made trivia game designed for Pokémon enthusiasts who love testing their knowledge of Pokémon cards in a fun, interactive way. Guess the Pokémon from a blurred card image, challenge yourself with limited lives, and climb the leaderboard!
-                           </p>
-                           <div className="space-y-1">
-                                <p>Created by: <strong>Brandon Sassin</strong></p>
-                                <p>With support from: <strong>John Pribesh</strong></p>
-                           </div>
-                           <p>
-                                PokéGuess is powered by the <a href="https://pokemontcg.io/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Pokémon TCG API</a>, which provides the official card data and images used in the game.
-                           </p>
-                            <p className="pt-2 text-muted-foreground">
-                                This is a work in progress — new features, cards, and game modes are on the way. Thank you for playing and supporting the project!
-                            </p>
+            <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
+                <div className="relative overflow-hidden h-full">
+                    <div className="transition-transform duration-300 ease-in-out h-full"
+                         style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
+                        {/* Main Menu View */}
+                         <div className="w-full absolute inset-0">
+                             <DialogHeader>
+                                <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
+                            </DialogHeader>
+                            <div className="p-4 flex flex-col gap-2">
+                                <Button variant="outline" onClick={() => handleViewChange('profile')} disabled={!user}>
+                                    <User className="mr-2 h-4 w-4" />
+                                    <span>Profile</span>
+                                </Button>
+                                <Button variant="outline" onClick={() => handleViewChange('highscores')}>
+                                    <Trophy className="mr-2 h-4 w-4" />
+                                    <span>Highscores</span>
+                                </Button>
+                                 {activeEvent && (
+                                    <Button variant="outline" onClick={() => handleViewChange('competitions')}>
+                                        <Award className="mr-2 h-4 w-4" />
+                                        <span>{activeEvent.name}</span>
+                                    </Button>
+                                 )}
+                                <Button variant="outline" onClick={() => handleViewChange('how-to-play')}>
+                                    <Info className="mr-2 h-4 w-4" />
+                                    <span>How to Play</span>
+                                </Button>
+                                <Button variant="outline" onClick={() => handleViewChange('about')}>
+                                    <Info className="mr-2 h-4 w-4" />
+                                    <span>About</span>
+                                </Button>
+                                 <Separator className="my-2"/>
+                                  {user ? (
+                                    <Button variant="destructive" onClick={() => { setIsMenuOpen(false); onSignOut(); }}>
+                                        <LogOut className="mr-2 h-4 w-4" />
+                                        <span>Sign Out</span>
+                                    </Button>
+                                    ) : (
+                                    <Button asChild onClick={() => setIsMenuOpen(false)}>
+                                        <Link href="/login">
+                                            <LogIn className="mr-2 h-4 w-4" />
+                                            <span>Sign In / Sign Up</span>
+                                        </Link>
+                                    </Button>
+                                    )}
+                            </div>
                         </div>
-                        <DialogFooter>
-                            <DialogClose asChild>
-                                <Button>Close</Button>
-                            </DialogClose>
-                        </DialogFooter>
-                    </>
-                )}
+
+                         {/* Sub-views container */}
+                        <div className="absolute top-0 left-full w-full h-full bg-background transition-transform duration-300 ease-in-out">
+                             <div className="h-full flex flex-col">
+                                {activeView === 'profile' && <><ViewHeader title="Profile" /><div className="flex-grow overflow-y-auto">{renderProfileContent()}</div></>}
+                                {activeView === 'highscores' && <><ViewHeader title="High Scores" /><div className="flex-grow overflow-y-auto">{renderHighScoresContent()}</div></>}
+                                {activeView === 'competitions' && <><ViewHeader title={activeEvent?.name || 'Event'} /><div className="flex-grow overflow-y-auto">{renderCompetitionsContent()}</div></>}
+                                {activeView === 'how-to-play' && <><ViewHeader title="How To Play" /><div className="flex-grow overflow-y-auto"><HowToPlayContent/></div></>}
+                                {activeView === 'about' && <><ViewHeader title="About" /><div className="flex-grow overflow-y-auto"><AboutContent/></div></>}
+                             </div>
+                        </div>
+                    </div>
+                </div>
             </DialogContent>
         </Dialog>
       </header>
