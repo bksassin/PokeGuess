@@ -6,13 +6,6 @@ import PokemonGameMobile from './game-mobile'; // Import the new mobile componen
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -20,10 +13,11 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon, PlusSquare } from 'lucide-react';
+import { Menu, Trophy, Info, LogIn, LogOut, User, Loader2, Award, Star, CalendarDays, BarChart, Edit, Check, XIcon, PlusSquare, Home } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsMobile } from '@/hooks/use-mobile'; // Import the new hook
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -241,6 +235,7 @@ function PlayPageHeader({
 }) {
     const { user, loading } = useAuth();
     const [openDialog, setOpenDialog] = useState<string | null>(null);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [highScores, setHighScores] = useState<UserProfileWithBadges[]>([]);
     const [highScoresLoading, setHighScoresLoading] = useState(false);
     const [competitionScores, setCompetitionScores] = useState<EventScore[]>([]);
@@ -710,7 +705,7 @@ function PlayPageHeader({
                     >
                       <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
                       <div className="flex items-center gap-2 min-w-0">
-                           <Avatar className="h-10 w-auto aspect-[63/88]">
+                           <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
                                <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                            </Avatar>
@@ -752,63 +747,62 @@ function PlayPageHeader({
         <Link href="/" className="flex items-center gap-2">
             <Image src="/images/main-logo.png" alt="PokéGuess Logo" width={140} height={40} className="object-contain" />
         </Link>
-        <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
-            <div className="flex items-center gap-2">
-                 {user && (
-                     <button onClick={() => setOpenDialog('profile')}>
-                        <Avatar className="h-8 w-auto aspect-[63/88]">
-                            {userProfile?.photoURL && <AvatarImage src={userProfile.photoURL} alt={userProfile.displayName || 'User'} className="object-cover" />}
-                            <AvatarFallback>{userProfile?.displayName?.[0] || user.email?.[0] || 'U'}</AvatarFallback>
-                        </Avatar>
-                     </button>
-                 )}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                        {loading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Menu className="h-6 w-6 text-white" />}
-                            <span className="sr-only">Open user menu</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuItem onSelect={() => setOpenDialog('profile')} disabled={!user}>
-                            <User className="mr-2 h-4 w-4" />
-                            <span>Profile</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setOpenDialog('highscores')}>
-                            <Trophy className="mr-2 h-4 w-4" />
-                            <span>Highscores</span>
-                        </DropdownMenuItem>
-                        {activeEvent && (
-                          <DropdownMenuItem onSelect={() => setOpenDialog('competitions')}>
+
+        {/* This dialog is for the pop-up menu */}
+        <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+            <DialogTrigger asChild>
+                 <Button variant="ghost" size="icon">
+                    {loading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Menu className="h-6 w-6 text-white" />}
+                    <span className="sr-only">Open game menu</span>
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-xs">
+                <DialogHeader>
+                    <DialogTitle className="text-center">Menu</DialogTitle>
+                </DialogHeader>
+                <div className="flex flex-col gap-2">
+                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('profile'); }} disabled={!user}>
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                    </Button>
+                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('highscores'); }}>
+                        <Trophy className="mr-2 h-4 w-4" />
+                        <span>Highscores</span>
+                    </Button>
+                     {activeEvent && (
+                        <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('competitions'); }}>
                             <Award className="mr-2 h-4 w-4" />
                             <span>{activeEvent.name}</span>
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onSelect={() => setOpenDialog('how-to-play')}>
-                            <Info className="mr-2 h-4 w-4" />
-                            <span>How to Play</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setOpenDialog('about')}>
-                            <Info className="mr-2 h-4 w-4" />
-                            <span>About</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        {user ? (
-                        <DropdownMenuItem onSelect={onSignOut}>
+                        </Button>
+                     )}
+                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('how-to-play'); }}>
+                        <Info className="mr-2 h-4 w-4" />
+                        <span>How to Play</span>
+                    </Button>
+                    <Button variant="outline" onClick={() => { setIsMenuOpen(false); setOpenDialog('about'); }}>
+                        <Info className="mr-2 h-4 w-4" />
+                        <span>About</span>
+                    </Button>
+                     <Separator />
+                      {user ? (
+                        <Button variant="destructive" onClick={() => { setIsMenuOpen(false); onSignOut(); }}>
                             <LogOut className="mr-2 h-4 w-4" />
                             <span>Sign Out</span>
-                        </DropdownMenuItem>
+                        </Button>
                         ) : (
-                        <Link href="/login">
-                            <DropdownMenuItem>
+                        <Button asChild onClick={() => setIsMenuOpen(false)}>
+                            <Link href="/login">
                                 <LogIn className="mr-2 h-4 w-4" />
                                 <span>Sign In / Sign Up</span>
-                            </DropdownMenuItem>
-                        </Link>
+                            </Link>
+                        </Button>
                         )}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+
+        {/* This dialog is for the individual content modals (Profile, Highscores, etc) */}
+        <Dialog open={!!openDialog} onOpenChange={(isOpen) => !isOpen && setOpenDialog(null)}>
              <DialogContent>
                 {openDialog === 'profile' && renderProfileContent()}
                 {openDialog === 'highscores' && renderHighScoresContent()}
@@ -1073,4 +1067,3 @@ export default function PlayPage() {
       </div>
     );
   }
-
