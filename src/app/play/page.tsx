@@ -789,13 +789,13 @@ function PlayPageHeader({
                         </div>
 
                          {/* Sub-views container */}
-                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out">
-                             <div className="flex flex-col h-full">
-                                {activeView === 'profile' && <><ViewHeader title="Profile" /><div className="flex-grow overflow-y-auto">{renderProfileContent()}</div></>}
-                                {activeView === 'highscores' && <><ViewHeader title="High Scores" /><div className="flex-grow overflow-y-auto">{renderHighScoresContent()}</div></>}
-                                {activeView === 'competitions' && <><ViewHeader title={activeEvent?.name || 'Event'} /><div className="flex-grow overflow-y-auto">{renderCompetitionsContent()}</div></>}
-                                {activeView === 'how-to-play' && <><ViewHeader title="How To Play" /><div className="flex-grow overflow-y-auto"><HowToPlayContent/></div></>}
-                                {activeView === 'about' && <><ViewHeader title="About" /><div className="flex-grow overflow-y-auto"><AboutContent/></div></>}
+                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out h-full flex flex-col">
+                             <div className="flex-grow overflow-y-auto">
+                                {activeView === 'profile' && <><ViewHeader title="Profile" />{renderProfileContent()}</>}
+                                {activeView === 'highscores' && <><ViewHeader title="High Scores" />{renderHighScoresContent()}</>}
+                                {activeView === 'competitions' && <><ViewHeader title={activeEvent?.name || 'Event'} />{renderCompetitionsContent()}</>}
+                                {activeView === 'how-to-play' && <><ViewHeader title="How To Play" /><HowToPlayContent/></>}
+                                {activeView === 'about' && <><ViewHeader title="About" /><AboutContent/></>}
                              </div>
                         </div>
                     </div>
@@ -1032,3 +1032,5 @@ export default function PlayPage() {
       </div>
     );
   }
+
+    
