@@ -582,7 +582,7 @@ function PlayPageHeader({
              </div>
           ) : highScores.length > 0 ? (
              <div className="w-full">
-                <div className="grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[2rem_1fr_3rem_4rem] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                <div className="grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
                     <div className="text-center">#</div>
                     <div className="">Trainer</div>
                     <div className="text-center">Cards</div>
@@ -593,7 +593,7 @@ function PlayPageHeader({
                     <li 
                       key={scoreUser.uid} 
                       className={cn(
-                          "grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[2rem_1fr_3rem_4rem] items-center gap-x-3 p-2 rounded-lg",
+                          "grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 p-2 rounded-lg",
                           index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
                           index === 1 && "bg-slate-400/10 border border-slate-400/20",
                           index === 2 && "bg-orange-500/10 border border-orange-500/20"
@@ -740,11 +740,11 @@ function PlayPageHeader({
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
-                <div className="relative overflow-hidden h-full">
-                    <div className="transition-transform duration-300 ease-in-out h-full"
+                <div className="relative overflow-hidden">
+                    <div className="transition-transform duration-300 ease-in-out"
                          style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
                         {/* Main Menu View */}
-                         <div className="w-full absolute inset-0">
+                         <div className="w-full">
                              <DialogHeader>
                                 <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
                             </DialogHeader>
