@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import PokemonGame from './game';
@@ -165,6 +166,7 @@ function PlayPageHeader({
     const [newAvatar, setNewAvatar] = useState('');
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
     const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
+    const [selectedProfile, setSelectedProfile] = useState<UserProfileWithBadges | null>(null);
 
     const viewTitles: { [key: string]: string } = {
         main: 'Menu',
@@ -582,10 +584,12 @@ function PlayPageHeader({
                     >
                         <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
                         <div className="flex items-center gap-2 min-w-0">
-                        <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
-                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
-                            <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                        </Avatar>
+                        <button type="button" onClick={() => setSelectedProfile(scoreUser)} className="contents">
+                            <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
+                                <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
+                                <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                            </Avatar>
+                        </button>
                         <div className="flex-1 min-w-0">
                             <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
                             <div className="flex flex-wrap gap-1">
@@ -704,6 +708,33 @@ function PlayPageHeader({
             </p>
         </div>
     );
+    
+  const ViewProfileDialog = () => {
+    if (!selectedProfile) return null;
+    return (
+      <Dialog open={!!selectedProfile} onOpenChange={(isOpen) => !isOpen && setSelectedProfile(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-center">{selectedProfile.displayName}</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 flex flex-col items-center gap-4">
+            <Image src={selectedProfile.photoURL || ''} alt="Selected Pokémon" width={240} height={330} className="rounded-lg" />
+            <div className="text-center">
+              <p className="text-lg font-bold">{selectedProfile.highScore} <span className="text-sm font-normal text-muted-foreground">pts</span></p>
+            </div>
+            {selectedProfile.badges.length > 0 && (
+                <div className="relative overflow-hidden rounded-full">
+                    <Badge variant="outline" className={cn("w-32 py-2 text-lg justify-center", selectedProfile.badges[0].color)}>
+                        {selectedProfile.badges[0].name}
+                    </Badge>
+                    <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  };
 
   return (
      <header className="top-0 left-0 right-0 z-50 flex items-center justify-between px-2 bg-gray-900/50 backdrop-blur-sm h-12">
@@ -792,6 +823,7 @@ function PlayPageHeader({
                 </div>
             </DialogContent>
         </Dialog>
+        <ViewProfileDialog />
       </header>
   );
 }
