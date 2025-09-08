@@ -574,71 +574,71 @@ function PlayPageHeader({
       };
 
     return (
-      <div className="flex flex-col h-full">
-        <ViewHeader title="High Scores" />
-        <div className="flex-grow overflow-y-auto p-4">
-          {highScoresLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-4 p-2">
-                  <Skeleton className="h-10 w-10 rounded-full" />
-                  <div className="flex-1 space-y-1">
-                    <Skeleton className="h-4 w-2/3" />
-                  </div>
-                  <Skeleton className="h-4 w-12" />
-                </div>
-              ))}
-            </div>
-          ) : highScores.length > 0 ? (
-            <div className="w-full">
-              <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
-                <div className="text-center">#</div>
-                <div className="">Trainer</div>
-                <div className="text-center">Cards</div>
-                <div className="text-right">Score</div>
-              </div>
-              <ul className="space-y-2">
-                {highScores.map((scoreUser, index) => (
-                  <li 
-                    key={scoreUser.uid} 
-                    className={cn(
-                      "grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 p-2 rounded-lg",
-                      index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
-                      index === 1 && "bg-slate-400/10 border border-slate-400/20",
-                      index === 2 && "bg-orange-500/10 border border-orange-500/20"
-                    )}
-                  >
-                    <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
-                        <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
-                        <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
-                        <div className="flex flex-wrap gap-1">
-                          {scoreUser.badges?.map(badge => (
-                            <div key={badge.name} className="relative overflow-hidden rounded-full">
-                              <Badge variant="outline" className={cn(badge.color, "text-xs px-1.5 py-0.5")}>{badge.name}</Badge>
-                              <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+        <div className="flex flex-col h-full">
+            <ViewHeader title="High Scores" />
+            <div className="flex-grow overflow-y-auto p-4">
+            {highScoresLoading ? (
+                <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-4 p-2">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="flex-1 space-y-1">
+                        <Skeleton className="h-4 w-2/3" />
                     </div>
-                    <div className="text-center text-sm text-muted-foreground">{scoreUser.roundsPlayed}</div>
-                    <div className="text-right">
-                      <p className="font-bold text-lg">{scoreUser.highScore}</p>
+                    <Skeleton className="h-4 w-12" />
                     </div>
-                  </li>
                 ))}
-              </ul>
+                </div>
+            ) : highScores.length > 0 ? (
+                <div className="w-full">
+                <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                    <div className="text-center">#</div>
+                    <div className="">Trainer</div>
+                    <div className="text-center">Cards</div>
+                    <div className="text-right">Score</div>
+                </div>
+                <ul className="space-y-2">
+                    {highScores.map((scoreUser, index) => (
+                    <li 
+                        key={scoreUser.uid} 
+                        className={cn(
+                        "grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 p-2 rounded-lg",
+                        index === 0 && "bg-yellow-400/10 border border-yellow-400/20",
+                        index === 1 && "bg-slate-400/10 border border-slate-400/20",
+                        index === 2 && "bg-orange-500/10 border border-orange-500/20"
+                        )}
+                    >
+                        <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
+                        <div className="flex items-center gap-2 min-w-0">
+                        <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
+                            <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
+                            <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
+                            <div className="flex flex-wrap gap-1">
+                            {scoreUser.badges?.map(badge => (
+                                <div key={badge.name} className="relative overflow-hidden rounded-full">
+                                <Badge variant="outline" className={cn(badge.color, "text-xs px-1.5 py-0.5")}>{badge.name}</Badge>
+                                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+                        </div>
+                        <div className="text-center text-sm text-muted-foreground">{scoreUser.roundsPlayed}</div>
+                        <div className="text-right">
+                        <p className="font-bold text-lg">{scoreUser.highScore}</p>
+                        </div>
+                    </li>
+                    ))}
+                </ul>
+                </div>
+            ) : (
+                <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
+            )}
             </div>
-          ) : (
-            <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
-          )}
         </div>
-      </div>
     );
   };
 
@@ -747,11 +747,11 @@ function PlayPageHeader({
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
-                <div className="relative overflow-x-hidden">
-                    <div className="transition-transform duration-300 ease-in-out"
-                         style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
+                 <div className="relative overflow-hidden">
+                    <div className="flex transition-transform duration-300 ease-in-out" style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
+                        
                         {/* Main Menu View */}
-                         <div className="w-full flex flex-col">
+                         <div className="w-full shrink-0 flex flex-col">
                              <DialogHeader>
                                 <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
                             </DialogHeader>
@@ -796,7 +796,7 @@ function PlayPageHeader({
                         </div>
 
                          {/* Sub-views container */}
-                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out flex flex-col">
+                        <div className="w-full shrink-0 bg-background flex flex-col">
                             {activeView === 'profile' && <div className="flex flex-col"><ViewHeader title="Profile" /><div className="overflow-y-auto">{renderProfileContent()}</div></div>}
                             {activeView === 'highscores' && renderHighScoresContent()}
                             {activeView === 'competitions' && renderCompetitionsContent()}
@@ -1040,3 +1040,6 @@ export default function PlayPage() {
 
     
 
+
+
+    
