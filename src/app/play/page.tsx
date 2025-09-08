@@ -715,10 +715,10 @@ function PlayPageHeader({
       <Dialog open={!!selectedProfile} onOpenChange={(isOpen) => !isOpen && setSelectedProfile(null)}>
         <DialogContent>
             <DialogHeader>
-                 <DialogTitle>View Profile</DialogTitle>
+                 <DialogTitle>Profile</DialogTitle>
             </DialogHeader>
           <div className="p-4 flex flex-col items-center gap-4">
-             <div className="w-full space-y-4 text-left">
+             <div className="w-full space-y-4 text-left px-4">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Trainer Name:</span> 
                   <span className="truncate">{selectedProfile.displayName}</span>
@@ -755,7 +755,7 @@ function PlayPageHeader({
                     <span className="sr-only">Open game menu</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xs p-0 gap-0 sm:rounded-2xl" data-view={activeView}>
+            <DialogContent className="max-w-xs p-0 gap-0 sm:rounded-lg" data-view={activeView}>
                 <div className="relative overflow-x-hidden">
                     <DialogHeader className="relative flex shrink-0 items-center justify-center border-b bg-background/80 p-4 backdrop-blur-sm z-10">
                         <Button 
@@ -1071,5 +1071,6 @@ export default function PlayPage() {
 
 
     
+
 
 
