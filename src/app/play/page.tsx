@@ -584,8 +584,8 @@ function PlayPageHeader({
                     >
                         <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
                         <div className="flex items-center gap-2 min-w-0">
-                         <button type="button" onClick={() => setSelectedProfile(scoreUser)} className="group relative">
-                           <Avatar className="h-10 w-auto aspect-[63/88] rounded-md transition-transform group-hover:scale-105">
+                         <button type="button" onClick={() => setSelectedProfile(scoreUser)} className="group relative transition-transform hover:scale-105">
+                           <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
                                 <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                 <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                             </Avatar>
@@ -717,7 +717,7 @@ function PlayPageHeader({
             <DialogHeader>
                  <DialogTitle>View Profile</DialogTitle>
             </DialogHeader>
-          <div className="py-4 flex flex-col items-center gap-4">
+          <div className="p-4 flex flex-col items-center gap-4">
              <div className="w-full space-y-4 text-left">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Trainer Name:</span> 
@@ -1071,4 +1071,5 @@ export default function PlayPage() {
 
 
     
+
 
