@@ -33,6 +33,7 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const AVATAR_OPTIONS = [
     'https://images.pokemontcg.io/base1/58.png',
@@ -164,15 +165,21 @@ function PlayPageHeader({
     const [newAvatar, setNewAvatar] = useState('');
     const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
     const [selectedCaughtPokemon, setSelectedCaughtPokemon] = useState<string | null>(null);
-    const [previousView, setPreviousView] = useState<string | null>(null);
 
+    const viewTitles: { [key: string]: string } = {
+        main: 'Menu',
+        profile: 'Profile',
+        highscores: 'High Scores',
+        competitions: activeEvent?.name || 'Event',
+        'how-to-play': 'How to Play',
+        about: 'About',
+    };
 
     useEffect(() => {
         if (!isMenuOpen) {
            // Reset to main view after a delay to allow the closing animation to finish
            setTimeout(() => {
                 setActiveView('main');
-                setPreviousView(null);
            }, 200);
         }
     }, [isMenuOpen]);
@@ -185,20 +192,6 @@ function PlayPageHeader({
             setNewAvatar(userProfile.photoURL);
         }
     }, [userProfile]);
-
-    const navigateToView = (view: string) => {
-        setPreviousView(activeView);
-        setActiveView(view);
-    };
-
-    const navigateBack = () => {
-        if (previousView) {
-            setActiveView(previousView);
-            setPreviousView(null);
-        } else {
-            setActiveView('main');
-        }
-    };
 
     const handleViewChange = async (view: string) => {
         if (view === 'profile' && user) {
@@ -226,7 +219,7 @@ function PlayPageHeader({
             }
             setCompetitionLoading(false);
         }
-        navigateToView(view);
+        setActiveView(view);
     }
   
   const handleDisplayNameSave = async () => {
@@ -272,20 +265,6 @@ function PlayPageHeader({
     }
     setIsUpdatingAvatar(false);
   };
-
-  const ViewHeader = ({ title }: { title: string }) => (
-    <div className="relative flex shrink-0 items-center justify-center border-b bg-background/80 p-4 backdrop-blur-sm z-10">
-        <Button 
-            variant="ghost" 
-            size="icon" 
-            className="absolute left-2 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full border-2 border-primary/50 bg-background/50 text-primary transition-all hover:scale-110 hover:border-primary hover:shadow-[0_0_15px_theme(colors.primary)] active:scale-100 flex items-center justify-center"
-            style={{ animation: 'pop-in 0.3s ease-out, neon-glow 2s infinite' }}
-            onClick={navigateBack}>
-            <ChevronLeft className="h-6 w-6"/>
-        </Button>
-        <h2 className="text-lg font-semibold">{title}</h2>
-    </div>
-  );
 
   const renderProfileContent = () => {
     if (loading || (user && !userProfile)) {
@@ -471,33 +450,29 @@ function PlayPageHeader({
     ];
     
     return (
-      <div className="flex flex-col h-full">
-         <ViewHeader title={activeEvent?.name || 'Event'} />
-         <div className="flex-grow overflow-y-auto">
-            <div className="p-4">
-                <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
-                <div className="space-y-2">
-                    {prizes.map(({rank, text}) => (
-                        <Card key={rank} className={cn(
-                            "transition-colors text-sm",
-                            rank === 1 && "bg-yellow-400/10 border-yellow-400/20",
-                            rank === 2 && "bg-slate-400/10 border-slate-400/20",
-                            rank === 3 && "bg-orange-500/10 border-orange-500/20"
-                        )}>
-                            <CardContent className="p-2">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex items-center justify-center w-5">{getRankIcon(rank)}</div>
-                                    <p>{text}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+        <div className="p-4">
+            <h3 className="font-bold text-lg mb-2 text-center">Prizes</h3>
+            <div className="space-y-2">
+                {prizes.map(({rank, text}) => (
+                    <Card key={rank} className={cn(
+                        "transition-colors text-sm",
+                        rank === 1 && "bg-yellow-400/10 border-yellow-400/20",
+                        rank === 2 && "bg-slate-400/10 border-slate-400/20",
+                        rank === 3 && "bg-orange-500/10 border-orange-500/20"
+                    )}>
+                        <CardContent className="p-2">
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-center w-5">{getRankIcon(rank)}</div>
+                                <p>{text}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
             </div>
 
             {activeEvent?.endDate && <EventCountdown endDate={activeEvent.endDate} />}
             
-            <div className="p-4">
+            <div className="mt-4">
                 <h3 className="font-bold text-lg mb-2 text-center">Leaderboard</h3>
                 {competitionLoading ? (
                     <div className="space-y-2">
@@ -561,7 +536,6 @@ function PlayPageHeader({
                 <p>If you are unable to attend, we will contact you via your registered email address to arrange for your prizes to be mailed.</p>
             </div>
          </div>
-      </div>
     );
   };
 
@@ -574,9 +548,7 @@ function PlayPageHeader({
       };
 
     return (
-        <div className="flex flex-col h-full">
-            <ViewHeader title="High Scores" />
-            <div className="flex-grow overflow-y-auto p-4">
+        <div className="flex-grow p-4">
             {highScoresLoading ? (
                 <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -637,7 +609,6 @@ function PlayPageHeader({
             ) : (
                 <p className="text-center text-muted-foreground">No high scores yet. Be the first!</p>
             )}
-            </div>
         </div>
     );
   };
@@ -746,16 +717,28 @@ function PlayPageHeader({
                     <span className="sr-only">Open game menu</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
-                 <div className="relative overflow-hidden">
+            <DialogContent className="max-w-xs p-0 gap-0 sm:rounded-2xl" data-view={activeView}>
+                <div className="relative overflow-x-hidden">
+                    <DialogHeader className="relative flex shrink-0 items-center justify-center border-b bg-background/80 p-4 backdrop-blur-sm z-10">
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className={cn(
+                                "absolute left-2 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full border-2 border-primary/50 bg-background/50 text-primary transition-all hover:scale-110 hover:border-primary hover:shadow-[0_0_15px_theme(colors.primary)] active:scale-100 flex items-center justify-center",
+                                activeView === 'main' && 'invisible'
+                            )}
+                            style={{ animation: 'pop-in 0.3s ease-out, neon-glow 2s infinite' }}
+                            onClick={() => setActiveView('main')}>
+                            <ChevronLeft className="h-6 w-6"/>
+                        </Button>
+                        <DialogTitle className="text-lg font-semibold">{viewTitles[activeView]}</DialogTitle>
+                    </DialogHeader>
+
                     <div className="flex transition-transform duration-300 ease-in-out" style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
                         
                         {/* Main Menu View */}
-                         <div className="w-full shrink-0 flex flex-col">
-                             <DialogHeader>
-                                <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
-                            </DialogHeader>
-                            <div className="p-4 flex flex-col gap-2 overflow-y-auto">
+                         <div className="w-full shrink-0">
+                            <div className="p-4 flex flex-col gap-2">
                                 <Button variant="secondary" onClick={() => handleViewChange('profile')} disabled={!user}>
                                     <User className="mr-2 h-4 w-4" />
                                     <span>Profile</span>
@@ -797,11 +780,13 @@ function PlayPageHeader({
 
                          {/* Sub-views container */}
                         <div className="absolute top-0 left-full w-full h-full bg-background flex flex-col transition-transform duration-300 ease-in-out">
-                            {activeView === 'profile' && <div className="flex flex-col h-full"><ViewHeader title="Profile" /><div className="overflow-y-auto flex-grow">{renderProfileContent()}</div></div>}
-                            {activeView === 'highscores' && renderHighScoresContent()}
-                            {activeView === 'competitions' && renderCompetitionsContent()}
-                            {activeView === 'how-to-play' && <div className="flex flex-col h-full"><ViewHeader title="How To Play" /><div className="overflow-y-auto flex-grow"><HowToPlayContent/></div></div>}
-                            {activeView === 'about' && <div className="flex flex-col h-full"><ViewHeader title="About" /><div className="overflow-y-auto flex-grow"><AboutContent/></div></div>}
+                            <ScrollArea className="flex-grow">
+                                {activeView === 'profile' && renderProfileContent()}
+                                {activeView === 'highscores' && renderHighScoresContent()}
+                                {activeView === 'competitions' && renderCompetitionsContent()}
+                                {activeView === 'how-to-play' && <HowToPlayContent/>}
+                                {activeView === 'about' && <AboutContent/>}
+                            </ScrollArea>
                         </div>
                     </div>
                 </div>
@@ -1044,3 +1029,6 @@ export default function PlayPage() {
 
     
 
+
+
+    
