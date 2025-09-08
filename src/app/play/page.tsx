@@ -275,8 +275,12 @@ function PlayPageHeader({
 
   const ViewHeader = ({ title }: { title: string }) => (
     <div className="relative flex items-center justify-center p-4 border-b bg-background/80 backdrop-blur-sm z-10 shrink-0">
-        <Button variant="ghost" size="icon" className="absolute left-2 top-1/2 -translate-y-1/2 text-primary h-8 w-8" onClick={navigateBack}>
-            <ChevronLeft className="h-6 w-6"/>
+        <Button 
+            variant="ghost" 
+            size="icon" 
+            className="absolute left-2 top-1/2 -translate-y-1/2 text-primary h-10 w-10 bg-red-600 hover:bg-red-500 rounded-full border-b-4 border-red-800 active:border-b-0" 
+            onClick={navigateBack}>
+            <ChevronLeft className="h-6 w-6 text-white"/>
         </Button>
         <h2 className="text-lg font-semibold">{title}</h2>
     </div>
