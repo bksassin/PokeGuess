@@ -278,7 +278,7 @@ function PlayPageHeader({
         <Button 
             variant="ghost" 
             size="icon" 
-            className="absolute left-2 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full border-2 border-primary/50 bg-background/50 text-primary transition-all hover:scale-110 hover:border-primary hover:shadow-[0_0_15px_theme(colors.primary)] active:scale-100"
+            className="absolute left-2 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full border-2 border-primary/50 bg-background/50 text-primary transition-all hover:scale-110 hover:border-primary hover:shadow-[0_0_15px_theme(colors.primary)] active:scale-100 flex items-center justify-center"
             style={{ animation: 'pop-in 0.3s ease-out, neon-glow 2s infinite' }}
             onClick={navigateBack}>
             <ChevronLeft className="h-6 w-6"/>
@@ -747,15 +747,15 @@ function PlayPageHeader({
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
-                <div className="relative overflow-hidden">
-                    <div className="transition-transform duration-300 ease-in-out"
+                <div className="relative overflow-hidden h-full">
+                    <div className="transition-transform duration-300 ease-in-out h-full"
                          style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
                         {/* Main Menu View */}
-                         <div className="w-full">
+                         <div className="w-full h-full flex flex-col">
                              <DialogHeader>
                                 <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
                             </DialogHeader>
-                            <div className="p-4 flex flex-col gap-2">
+                            <div className="p-4 flex flex-col gap-2 overflow-y-auto flex-grow">
                                 <Button variant="secondary" onClick={() => handleViewChange('profile')} disabled={!user}>
                                     <User className="mr-2 h-4 w-4" />
                                     <span>Profile</span>
