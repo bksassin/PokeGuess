@@ -584,12 +584,12 @@ function PlayPageHeader({
                     >
                         <div className="text-center font-bold">{getRankIcon(index + 1)}</div>
                         <div className="flex items-center gap-2 min-w-0">
-                        <button type="button" onClick={() => setSelectedProfile(scoreUser)} className="contents">
-                            <Avatar className="h-10 w-auto aspect-[63/88] rounded-md">
+                         <button type="button" onClick={() => setSelectedProfile(scoreUser)} className="group relative">
+                           <Avatar className="h-10 w-auto aspect-[63/88] rounded-md transition-transform group-hover:scale-105">
                                 <AvatarImage src={scoreUser.photoURL || ''} alt={scoreUser.displayName || 'User'} className="object-cover" />
                                 <AvatarFallback>{scoreUser.displayName?.[0] || 'U'}</AvatarFallback>
                             </Avatar>
-                        </button>
+                         </button>
                         <div className="flex-1 min-w-0">
                             <p className="font-semibold text-base break-words">{scoreUser.displayName}</p>
                             <div className="flex flex-wrap gap-1">
@@ -714,22 +714,29 @@ function PlayPageHeader({
     return (
       <Dialog open={!!selectedProfile} onOpenChange={(isOpen) => !isOpen && setSelectedProfile(null)}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-center">{selectedProfile.displayName}</DialogTitle>
-          </DialogHeader>
+            <DialogHeader>
+                 <DialogTitle>View Profile</DialogTitle>
+            </DialogHeader>
           <div className="py-4 flex flex-col items-center gap-4">
-            <Image src={selectedProfile.photoURL || ''} alt="Selected Pokémon" width={240} height={330} className="rounded-lg" />
-            <div className="text-center">
-              <p className="text-lg font-bold">{selectedProfile.highScore} <span className="text-sm font-normal text-muted-foreground">pts</span></p>
-            </div>
-            {selectedProfile.badges.length > 0 && (
-                <div className="relative overflow-hidden rounded-full">
-                    <Badge variant="outline" className={cn("w-32 py-2 text-lg justify-center", selectedProfile.badges[0].color)}>
-                        {selectedProfile.badges[0].name}
-                    </Badge>
-                    <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+             <div className="w-full space-y-4 text-left">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">Trainer Name:</span> 
+                  <span className="truncate">{selectedProfile.displayName}</span>
+                   {selectedProfile.badges.length > 0 && (
+                        <div className="relative overflow-hidden rounded-full ml-auto">
+                            <Badge variant="outline" className={cn("w-24 justify-center", selectedProfile.badges[0].color)}>
+                                {selectedProfile.badges[0].name}
+                            </Badge>
+                            <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+                        </div>
+                    )}
                 </div>
-            )}
+                <div className="flex items-center gap-2">
+                    <span className="font-semibold">High Score:</span>
+                    <span>{selectedProfile.highScore}</span>
+                </div>
+            </div>
+             <Image src={selectedProfile.photoURL || ''} alt="Selected Pokémon" width={240} height={330} className="rounded-lg" />
           </div>
         </DialogContent>
       </Dialog>
@@ -1064,3 +1071,4 @@ export default function PlayPage() {
 
 
     
+
