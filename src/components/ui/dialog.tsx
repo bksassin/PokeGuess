@@ -46,7 +46,10 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-2 top-2 h-10 w-10 bg-red-600 hover:bg-red-500 rounded-full border-b-4 border-red-800 active:border-b-0 text-white flex items-center justify-center ring-offset-background transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+      <DialogPrimitive.Close 
+        className="absolute right-2 top-2 h-11 w-11 rounded-full border-2 border-primary/50 bg-background/50 text-primary transition-all hover:scale-110 hover:border-primary hover:shadow-[0_0_15px_theme(colors.primary)] active:scale-100"
+        style={{ animation: 'pop-in 0.3s ease-out, neon-glow 2s infinite' }}
+      >
         <X className="h-6 w-6" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -122,5 +125,3 @@ export {
   DialogTitle,
   DialogDescription,
 }
-
-    
