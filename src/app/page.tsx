@@ -48,90 +48,90 @@ const PokeballIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 
 const HowToPlayContent = () => (
-    <>
-        <DialogHeader>
-            <DialogTitle>How to Play</DialogTitle>
-            <DialogDescription>
-                Become the ultimate Pokémon Master by testing your knowledge!
-            </DialogDescription>
-        </DialogHeader>
-        <div className="py-4 text-left text-sm space-y-4">
-            <div>
-                <h4 className="font-bold mb-2">The Goal</h4>
-                <p>Identify the Pokémon from its blurred card image. You get two guesses per card!</p>
+  <>
+    <DialogHeader className="p-6 pb-0">
+      <DialogTitle>How to Play</DialogTitle>
+      <DialogDescription>
+        Become the ultimate Pokémon Master by testing your knowledge!
+      </DialogDescription>
+    </DialogHeader>
+    <div className="flex-1 overflow-y-auto p-6 text-sm space-y-4">
+      <div>
+        <h4 className="font-bold mb-2">The Goal</h4>
+        <p>Identify the Pokémon from its blurred card image. You get two guesses per card!</p>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2">Scoring</h4>
+        <ul className="list-inside list-disc space-y-1">
+          <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
+          <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
+          <li className="flex items-center gap-1.5">Two misses: Lose one of your three lives <div className="flex items-center gap-0.5"><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /></div></li>
+        </ul>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
+        <ul className="list-inside list-disc space-y-1">
+          <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
+          <li><strong>Skip</strong> – Swap for a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
+        </ul>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2">Earn Badges</h4>
+        <p className="mb-2 text-muted-foreground">Earn badges to show how many Pokémon you've made it through!</p>
+        <div className="flex flex-col gap-2">
+          {BADGE_TIERS.map(badge => (
+            <div key={badge.name} className="flex items-center gap-2">
+              <div className="relative overflow-hidden rounded-full">
+                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
+                  {badge.name}
+                </Badge>
+                <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
+              </div>
+              <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
             </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Scoring</h4>
-                <ul className="list-inside list-disc space-y-1">
-                    <li>Correct on 1st try: <span className="font-bold text-green-500">+50 points</span></li>
-                    <li>Correct on 2nd try: <span className="font-bold text-green-500">+25 points</span></li>
-                    <li className="flex items-center gap-1.5">Two misses: Lose one of your three lives <div className="flex items-center gap-0.5"><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /><PokeballIcon className="h-3.5 w-3.5" /></div></li>
-                </ul>
-            </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Stuck? Use Power-ups!</h4>
-                 <ul className="list-inside list-disc space-y-1">
-                    <li><strong>Hint:</strong> Reveal the Pokémon's type for <span className="font-bold text-yellow-500">-20 points</span>.</li>
-                    <li><strong>Skip</strong> – Swap for a new card for <span className="font-bold text-yellow-500">-100 points</span>.</li>
-                </ul>
-            </div>
-            <Separator />
-            <div>
-                <h4 className="font-bold mb-2">Earn Badges</h4>
-                <p className="mb-2 text-muted-foreground">Earn badges to show how many Pokémon you've made it through!</p>
-                <div className="flex flex-col gap-2">
-                    {BADGE_TIERS.map(badge => (
-                        <div key={badge.name} className="flex items-center gap-2">
-                            <div className="relative overflow-hidden rounded-full">
-                                <Badge variant="outline" className={cn("w-28 justify-center", badge.color)}>
-                                    {badge.name}
-                                </Badge>
-                                 <div className="pointer-events-none absolute inset-0 animate-background-shimmer bg-[linear-gradient(110deg,transparent,45%,rgba(255,255,255,0.5),55%,transparent)] bg-[length:250%_100%]" />
-                            </div>
-                            <span className="text-xs text-muted-foreground">= {badge.rounds} Cards</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-             <Separator />
-              <div>
-                <h4 className="font-bold mb-2 flex items-center gap-2"><PlusSquare className="w-4 h-4" /> Catch Pokémon</h4>
-                <p>After a correct guess, you might have the option to "Catch" the Pokémon!</p>
-                 <ul className="list-inside list-disc space-y-1 mt-2">
-                    <li>Catching Pokémon is unlocked by earning badges.</li>
-                    <li>Higher badges increase your Pokémon storage limit.</li>
-                    <li>View caught Pokémon in your Profile and set them as your avatar!</li>
-                 </ul>
-            </div>
-             <Separator />
-             <div>
-                <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
-                <ul className="list-inside list-disc space-y-1">
-                    <li>Compete in special events held throughout the year!</li>
-                    <li>Leaderboards reset for each event.</li>
-                    <li>The Top 3 players win exclusive prizes.</li>
-                    <li>Stay tuned for announcements on upcoming competitions.</li>
-                </ul>
-            </div>
-             <Separator />
-             <div>
-                <h4 className="font-bold mb-2">Save & Compete</h4>
-                 <p className="mb-2">Sign in with email to:</p>
-                 <ul className="list-inside list-disc space-y-1">
-                    <li>Earn badges & Catch Pokémon</li>
-                    <li>Track your stats</li>
-                    <li>Compete on the high score list and events!</li>
-                 </ul>
-            </div>
+          ))}
         </div>
-        <DialogFooter>
-            <DialogClose asChild>
-                <Button>Got it!</Button>
-            </DialogClose>
-        </DialogFooter>
-    </>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2 flex items-center gap-2"><PlusSquare className="w-4 h-4" /> Catch Pokémon</h4>
+        <p>After a correct guess, you might have the option to "Catch" the Pokémon!</p>
+        <ul className="list-inside list-disc space-y-1 mt-2">
+          <li>Catching Pokémon is unlocked by earning badges.</li>
+          <li>Higher badges increase your Pokémon storage limit.</li>
+          <li>View caught Pokémon in your Profile and set them as your avatar!</li>
+        </ul>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" /> Events</h4>
+        <ul className="list-inside list-disc space-y-1">
+          <li>Compete in special events held throughout the year!</li>
+          <li>Leaderboards reset for each event.</li>
+          <li>The Top 3 players win exclusive prizes.</li>
+          <li>Stay tuned for announcements on upcoming competitions.</li>
+        </ul>
+      </div>
+      <Separator />
+      <div>
+        <h4 className="font-bold mb-2">Save & Compete</h4>
+        <p className="mb-2">Sign in with email to:</p>
+        <ul className="list-inside list-disc space-y-1">
+          <li>Earn badges & Catch Pokémon</li>
+          <li>Track your stats</li>
+          <li>Compete on the high score list and events!</li>
+        </ul>
+      </div>
+    </div>
+    <DialogFooter className="p-6 pt-0">
+      <DialogClose asChild>
+        <Button>Got it!</Button>
+      </DialogClose>
+    </DialogFooter>
+  </>
 );
 
 
