@@ -715,9 +715,8 @@ function PlayPageHeader({
       <Dialog open={!!selectedProfile} onOpenChange={(isOpen) => !isOpen && setSelectedProfile(null)}>
         <DialogContent>
             <DialogHeader>
-                 <DialogTitle>Profile</DialogTitle>
             </DialogHeader>
-          <div className="p-4 flex flex-col items-center gap-4">
+          <div className="p-4 flex flex-col items-center gap-4 pt-12">
              <div className="w-full space-y-4 text-left px-4">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Trainer Name:</span> 
@@ -1071,6 +1070,7 @@ export default function PlayPage() {
 
 
     
+
 
 
 
