@@ -747,15 +747,15 @@ function PlayPageHeader({
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-xs p-0 gap-0" data-view={activeView}>
-                <div className="relative overflow-hidden h-full">
-                    <div className="transition-transform duration-300 ease-in-out h-full"
+                <div className="relative overflow-x-hidden">
+                    <div className="transition-transform duration-300 ease-in-out"
                          style={{ transform: activeView !== 'main' ? 'translateX(-100%)' : 'translateX(0%)' }}>
                         {/* Main Menu View */}
-                         <div className="w-full h-full flex flex-col">
+                         <div className="w-full flex flex-col">
                              <DialogHeader>
                                 <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
                             </DialogHeader>
-                            <div className="p-4 flex flex-col gap-2 overflow-y-auto flex-grow">
+                            <div className="p-4 flex flex-col gap-2 overflow-y-auto">
                                 <Button variant="secondary" onClick={() => handleViewChange('profile')} disabled={!user}>
                                     <User className="mr-2 h-4 w-4" />
                                     <span>Profile</span>
@@ -796,12 +796,12 @@ function PlayPageHeader({
                         </div>
 
                          {/* Sub-views container */}
-                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out h-full flex flex-col">
-                            {activeView === 'profile' && <div className="flex flex-col h-full"><ViewHeader title="Profile" /><div className="flex-grow overflow-y-auto">{renderProfileContent()}</div></div>}
+                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out flex flex-col">
+                            {activeView === 'profile' && <div className="flex flex-col"><ViewHeader title="Profile" /><div className="overflow-y-auto">{renderProfileContent()}</div></div>}
                             {activeView === 'highscores' && renderHighScoresContent()}
                             {activeView === 'competitions' && renderCompetitionsContent()}
-                            {activeView === 'how-to-play' && <div className="flex flex-col h-full"><ViewHeader title="How To Play" /><div className="flex-grow overflow-y-auto"><HowToPlayContent/></div></div>}
-                            {activeView === 'about' && <div className="flex flex-col h-full"><ViewHeader title="About" /><div className="flex-grow overflow-y-auto"><AboutContent/></div></div>}
+                            {activeView === 'how-to-play' && <div className="flex flex-col"><ViewHeader title="How To Play" /><div className="overflow-y-auto"><HowToPlayContent/></div></div>}
+                            {activeView === 'about' && <div className="flex flex-col"><ViewHeader title="About" /><div className="overflow-y-auto"><AboutContent/></div></div>}
                         </div>
                     </div>
                 </div>
@@ -1039,3 +1039,4 @@ export default function PlayPage() {
   }
 
     
+
