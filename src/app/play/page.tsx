@@ -796,12 +796,12 @@ function PlayPageHeader({
                         </div>
 
                          {/* Sub-views container */}
-                        <div className="w-full shrink-0 bg-background flex flex-col">
-                            {activeView === 'profile' && <div className="flex flex-col"><ViewHeader title="Profile" /><div className="overflow-y-auto">{renderProfileContent()}</div></div>}
+                        <div className="absolute top-0 left-full w-full h-full bg-background flex flex-col transition-transform duration-300 ease-in-out">
+                            {activeView === 'profile' && <div className="flex flex-col h-full"><ViewHeader title="Profile" /><div className="overflow-y-auto flex-grow">{renderProfileContent()}</div></div>}
                             {activeView === 'highscores' && renderHighScoresContent()}
                             {activeView === 'competitions' && renderCompetitionsContent()}
-                            {activeView === 'how-to-play' && <div className="flex flex-col"><ViewHeader title="How To Play" /><div className="overflow-y-auto"><HowToPlayContent/></div></div>}
-                            {activeView === 'about' && <div className="flex flex-col"><ViewHeader title="About" /><div className="overflow-y-auto"><AboutContent/></div></div>}
+                            {activeView === 'how-to-play' && <div className="flex flex-col h-full"><ViewHeader title="How To Play" /><div className="overflow-y-auto flex-grow"><HowToPlayContent/></div></div>}
+                            {activeView === 'about' && <div className="flex flex-col h-full"><ViewHeader title="About" /><div className="overflow-y-auto flex-grow"><AboutContent/></div></div>}
                         </div>
                     </div>
                 </div>
@@ -978,7 +978,7 @@ export default function PlayPage() {
   
   
     return (
-      <div className="relative h-screen overflow-auto bg-gray-900">
+      <div className="relative h-screen overflow-hidden bg-gray-900">
         <PlayPageHeader 
           userProfile={userProfile} 
           onSignOut={handleSignOut}
@@ -1043,3 +1043,4 @@ export default function PlayPage() {
 
 
     
+
