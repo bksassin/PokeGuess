@@ -275,7 +275,7 @@ function PlayPageHeader({
 
   const ViewHeader = ({ title }: { title: string }) => (
     <div className="relative flex items-center justify-center p-4 border-b">
-        <Button variant="ghost" size="icon" className="absolute left-2 top-1/2 -translate-y-1/2" onClick={navigateBack}>
+        <Button variant="ghost" size="icon" className="absolute left-2 top-1/2 -translate-y-1/2 text-primary" onClick={navigateBack}>
             <ChevronLeft />
         </Button>
         <h2 className="text-lg font-semibold">{title}</h2>
@@ -582,7 +582,7 @@ function PlayPageHeader({
              </div>
           ) : highScores.length > 0 ? (
              <div className="w-full">
-                <div className="grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 px-2 pb-2 text-xs font-semibold text-muted-foreground">
                     <div className="text-center">#</div>
                     <div className="">Trainer</div>
                     <div className="text-center">Cards</div>
@@ -749,25 +749,25 @@ function PlayPageHeader({
                                 <DialogTitle className="text-center py-4 border-b">Menu</DialogTitle>
                             </DialogHeader>
                             <div className="p-4 flex flex-col gap-2">
-                                <Button variant="outline" onClick={() => handleViewChange('profile')} disabled={!user}>
+                                <Button variant="secondary" onClick={() => handleViewChange('profile')} disabled={!user}>
                                     <User className="mr-2 h-4 w-4" />
                                     <span>Profile</span>
                                 </Button>
-                                <Button variant="outline" onClick={() => handleViewChange('highscores')}>
+                                <Button variant="secondary" onClick={() => handleViewChange('highscores')}>
                                     <Trophy className="mr-2 h-4 w-4" />
                                     <span>Highscores</span>
                                 </Button>
                                  {activeEvent && (
-                                    <Button variant="outline" onClick={() => handleViewChange('competitions')}>
+                                    <Button variant="secondary" onClick={() => handleViewChange('competitions')}>
                                         <Award className="mr-2 h-4 w-4" />
                                         <span>{activeEvent.name}</span>
                                     </Button>
                                  )}
-                                <Button variant="outline" onClick={() => handleViewChange('how-to-play')}>
+                                <Button variant="secondary" onClick={() => handleViewChange('how-to-play')}>
                                     <Info className="mr-2 h-4 w-4" />
                                     <span>How to Play</span>
                                 </Button>
-                                <Button variant="outline" onClick={() => handleViewChange('about')}>
+                                <Button variant="secondary" onClick={() => handleViewChange('about')}>
                                     <Info className="mr-2 h-4 w-4" />
                                     <span>About</span>
                                 </Button>
@@ -789,8 +789,8 @@ function PlayPageHeader({
                         </div>
 
                          {/* Sub-views container */}
-                        <div className="absolute top-0 left-full w-full h-full bg-background transition-transform duration-300 ease-in-out">
-                             <div className="h-full flex flex-col">
+                        <div className="absolute top-0 left-full w-full bg-background transition-transform duration-300 ease-in-out">
+                             <div className="flex flex-col h-full">
                                 {activeView === 'profile' && <><ViewHeader title="Profile" /><div className="flex-grow overflow-y-auto">{renderProfileContent()}</div></>}
                                 {activeView === 'highscores' && <><ViewHeader title="High Scores" /><div className="flex-grow overflow-y-auto">{renderHighScoresContent()}</div></>}
                                 {activeView === 'competitions' && <><ViewHeader title={activeEvent?.name || 'Event'} /><div className="flex-grow overflow-y-auto">{renderCompetitionsContent()}</div></>}
