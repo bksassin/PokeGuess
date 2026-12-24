@@ -1,0 +1,274 @@
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { nextQuestion, warmUp } from './game/cards';
+import { AVATARS, createAccount, currentAccount, leaderboard, loadSave, signIn, signOut, storeSave, updateAccount, type Account } from './game/accounts';
+import { BADGES, badgeFor, reduce, type Action, type Save } from './game/rules';
+import { play, setMusic, setSound, unlock } from './sound';
+import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, type Draft, type Step } from './ui/Account';
+import { Dex, type Light } from './ui/Dex';
+import { Close, SoundOff, SoundOn } from './ui/icons';
+import { BootScreen, useBoot } from './ui/boot';
+import { BadgeWon, Confetti } from './ui/celebrate';
+import { useLayout } from './ui/layout';
+import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
+import { HelpMain, HelpSide, PlayMain, PlaySide, isRecord } from './ui/Play';
+
+type Page = 'play' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks';
+
+const TINTS: Record<string, string> = {
+  Fire: '#f0b08a', Water: '#93c6e8', Grass: '#a9d59a', Lightning: '#f2dd86', Psychic: '#cdb2e0', Fighting: '#d9b093',
+  Darkness: '#9aa3b5', Metal: '#bcc8cf', Fairy: '#f0b9d0', Dragon: '#d8c37c', Colorless: '#d5d3c8',
+};
+
+const blankDraft = (): Draft => ({ name: '', avatar: AVATARS[0], method: 'google', email: '' });
+
+export default function App() {
+  const [save, dispatch] = useReducer(reduce, null, () => loadSave(currentAccount()?.uid ?? null));
+  const [account, setAccount] = useState<Account | null>(currentAccount);
+  const [draft, setDraft] = useState<Draft>(() => account ?? blankDraft());
+  const [step, setStep] = useState<Step>('start');
+  const [busy, setBusy] = useState(false);
+  /** Where signing in leads: back to a card to catch, or to the leaderboard. */
+  const [after, setAfter] = useState<Page>('ranks');
+  const [page, setPage] = useState<Page>('play');
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  /** Where the sound settings hang, while they are open. */
+  const [soundAt, setSoundAt] = useState<{ top: number; right: number } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const room = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const layout = useLayout(room);
+  const boot = useBoot();
+
+  const { run } = save;
+  const active = !!run && !run.over;
+  const card = run?.question?.card;
+
+  useEffect(() => storeSave(save), [save]);
+  const { musicOff, effectsOff } = save;
+  useEffect(() => setSound({ musicOff, effectsOff }), [musicOff, effectsOff]);
+  useEffect(() => setMusic(open && page === 'play' ? 'play' : 'home'), [open, page]);
+  useEffect(() => {
+    // Kept for good: phones can switch sound off again after a call or a locked screen.
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerup', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  const needsCard = open && page === 'play' && active && !run.question && !failed;
+  useEffect(() => {
+    if (!needsCard) return;
+    let live = true;
+    nextQuestion().then(
+      (question) => { if (live) { dispatch({ type: 'load', question }); warmUp(); } },
+      () => { if (live) setFailed(true); },
+    );
+    return () => { live = false; };
+  }, [needsCard]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!soundAt) return;
+    const away = (e: Event) => { if (!(e.target as Element).closest?.('[data-sound]')) setSoundAt(null); };
+    const close = () => setSoundAt(null);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('resize', close);
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('resize', close); };
+  }, [soundAt]);
+
+  const badge = badgeFor(save.bestCards)?.name;
+  const [won, setWon] = useState<string | null>(null);
+  const shown = useRef({ badge, owner: save.owner });
+  useEffect(() => {
+    // Only a badge won in play is news, not one that arrives by switching account.
+    if (badge && badge !== shown.current.badge && save.owner === shown.current.owner) setWon(badge);
+    shown.current = { badge, owner: save.owner };
+  }, [badge, save.owner]);
+  useEffect(() => {
+    if (!won) return;
+    // Let the "correct" sound finish first.
+    const fanfare = setTimeout(() => play('badge'), 1100);
+    const timer = setTimeout(() => setWon(null), 4200);
+    return () => { clearTimeout(fanfare); clearTimeout(timer); };
+  }, [won]);
+
+  /** Sends an action to the rules, with the matching sound. */
+  const act = useCallback((action: Action) => {
+    if (action.type === 'answer' && run?.question) {
+      if (action.name === run.question.card.name) play('right', run.streak + 1);
+      else play(!run.wrong.length ? 'miss' : run.lives > 1 ? 'lifeLost' : 'gameOver');
+    } else if (action.type === 'start') play('restart');
+    else if (action.type === 'hint' || action.type === 'catch') play(action.type);
+    else play('tap');
+    dispatch(action);
+  }, [run]);
+
+  const welcome = (who: Account, theirs: Save, greeting: string) => {
+    dispatch({ type: 'switch', save: theirs });
+    setAccount(who);
+    setDraft(who);
+    setStep('start');
+    setPicked(null);
+    setPage(after);
+    setToast(`${greeting}, ${who.name}`);
+    play('hint');
+  };
+  const enter = async (who: Account) => {
+    setBusy(true);
+    welcome(who, await signIn(who, save), 'Welcome back');
+    setBusy(false);
+  };
+  const submitProfile = async () => {
+    setBusy(true);
+    if (account) {
+      const changed = { ...account, name: draft.name, avatar: draft.avatar };
+      await updateAccount(changed);
+      setAccount(changed);
+      setToast('Trainer card saved');
+    } else {
+      const made = await createAccount(draft, save);
+      welcome(made.account, made.save, 'Welcome');
+    }
+    setBusy(false);
+  };
+  const leave = () => {
+    storeSave(save);
+    dispatch({ type: 'switch', save: signOut(save) });
+    setAccount(null);
+    setDraft(blankDraft());
+    setStep('start');
+    setPicked(null);
+    setToast('Signed out');
+    play('tap');
+  };
+  const join = (then: Page) => { setAfter(then); setStep('start'); setPage('account'); play('tap'); };
+
+  const openTo = (to: Page, fresh = false) => {
+    if (to === 'account') { setAfter('ranks'); setStep('start'); setDraft(account ?? blankDraft()); }
+    if (to === 'play' && !active) dispatch({ type: 'start', date: new Date().toISOString() });
+    setFailed(false);
+    setPage(to);
+    setOpen(true);
+    play(fresh ? 'restart' : 'open');
+    sideRef.current?.removeAttribute('inert');
+    sideRef.current?.focus({ preventScroll: true });
+  };
+  const restart = () => { setFailed(false); act({ type: 'start', date: new Date().toISOString() }); };
+  const shut = useCallback(() => {
+    setOpen(false);
+    play('close');
+    menuRef.current?.removeAttribute('inert');
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && soundAt) return setSoundAt(null);
+      if (!open) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        const items = [...(menuRef.current?.querySelectorAll('button') ?? [])];
+        const at = items.indexOf(document.activeElement as HTMLButtonElement);
+        items.at((at + step) % items.length)?.focus();
+        return e.preventDefault();
+      }
+      if (e.key === 'Escape') return shut();
+      if (page !== 'play' || !run?.question || run.over) return;
+      const name = run.question.choices[Number(e.key) - 1];
+      if (name && !run.result && !run.wrong.includes(name)) act({ type: 'answer', name, date: new Date().toISOString() });
+      else if (e.key === 'h' && !run.hint && !run.result && run.score >= 20) act({ type: 'hint' });
+      else if (e.key === 's' && !run.result && run.score >= 100) act({ type: 'skip' });
+      else if (e.key === 'Enter' && run.result && !(e.target as Element).closest('button')) act({ type: 'next' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, page, run, act, shut, soundAt]);
+
+  const light: Light = !open || page !== 'play' || !run ? 'idle'
+    : !run.question ? 'busy' : run.result ?? (run.hint ? 'hint' : 'idle');
+  const tint = open && page === 'play' && run?.result && card ? TINTS[card.types[0]] : undefined;
+  const chosen = save.caught.find((c) => c.id === picked) ?? save.caught.at(-1) ?? null;
+
+  const ranks = open || run?.over ? leaderboard(save) : [];
+  const rank = ranks.findIndex((r) => r.id === account?.uid) + 1;
+
+  const controls = (
+    <>
+      {!open && (
+        <button className="chip" onClick={() => openTo('account')} aria-label={account ? `Account: ${account.name}` : 'Sign in'}>
+          {account && <Avatar src={account.avatar} />}<span>{account?.name ?? 'Sign in'}</span>
+        </button>
+      )}
+      <button className="knob" data-sound aria-expanded={!!soundAt} aria-label="Sound settings"
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSoundAt(soundAt ? null : { top: r.bottom + 6, right: Math.max(8, innerWidth - r.right - 40) }); }}>
+        {musicOff && effectsOff ? <SoundOff /> : <SoundOn />}
+      </button>
+      {open && <button className="knob" onClick={shut} aria-label="Close the Pokédex"><Close /></button>}
+    </>
+  );
+
+  const menu = (
+    <>
+      {boot.on ? <BootScreen progress={boot.progress} /> : <nav className={`menu ${active ? 'has-run' : ''}`}>
+        <button className="menu-main" onClick={() => openTo('play')}>
+          <span>{active ? 'Continue' : 'Play'}</span>
+          <small>{active ? `${run.score} points, ${run.lives} ${run.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
+        </button>
+        {active && <button className="menu-new" onClick={() => { dispatch({ type: 'start', date: new Date().toISOString() }); openTo('play', true); }}><span>New run</span></button>}
+        <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
+        <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
+        <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>{badge}</small></button>
+        <button onClick={() => openTo('help')}><span>How to play</span></button>
+      </nav>}
+    </>
+  );
+
+  const main = {
+    play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
+    cards: <CardsMain card={chosen} />,
+    trainer: <TrainerMain save={save} />,
+    help: <HelpMain />,
+    account: <AccountMain {...{ save, draft, step, account }} />,
+    ranks: <RanksMain ranks={ranks} me={account?.uid ?? null} />,
+  }[page];
+  const side = {
+    play: <PlaySide save={save} dispatch={act} restart={restart} close={shut} rank={rank} join={() => join(run?.over ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} />,
+    cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} />,
+    trainer: <TrainerSide save={save} />,
+    help: <HelpSide />,
+    account: <AccountSide {...{ save, account, draft, setDraft, step, setStep, busy, enter, leave }} submit={submitProfile} />,
+    ranks: <RanksSide ranks={ranks} me={account?.uid ?? null} save={save} join={() => join('ranks')} />,
+  }[page];
+
+  return (
+    <main className="room" ref={room} style={tint ? { backgroundColor: tint } : undefined}>
+      {layout && (
+        <h1 className="title" data-hidden={open} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
+          <img src="/logo.png" alt="PokéGuess" />
+        </h1>
+      )}
+      {layout && <Dex {...{ layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {soundAt && (
+        <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">
+          {([['musicOff', 'Music'], ['effectsOff', 'Sound effects']] as const).map(([what, label]) => (
+            <button key={what} role="switch" aria-checked={!save[what]} onClick={() => dispatch({ type: 'toggle', what })}><span>{label}</span><i /></button>
+          ))}
+        </div>
+      )}
+      {open && page === 'play' && isRecord(save) && <Confetti />}
+      {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
+      <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
+    </main>
+  );
+}

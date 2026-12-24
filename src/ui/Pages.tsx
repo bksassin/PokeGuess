@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { Ball, Lock } from './icons';
+import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
+
+export function CardsMain({ card }: { card: Card | null }) {
+  if (!card) return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>Cards you catch show up here.</p></div>;
+  return (
+    <div className="screen">
+      <div className="screen-row">
+        <figure className="card card-shown" key={card.id}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /></figure>
+        <dl className="readout">
+          {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
+            <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <div className="message"><strong>{card.name}</strong><span>{card.flavor || (card.artist && `Illustrated by ${card.artist}`)}</span></div>
+    </div>
+  );
+}
+
+export function CardsSide({ save, card, pick, release }: { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void }) {
+  const [asking, setAsking] = useState<string | null>(null);
+  const slots = slotsFor(save.bestCards);
+  const next = nextBadge(save.bestCards);
+  const sure = !!card && asking === card.id;
+  return (
+    <div className="panel">
+      <h2>My cards {slots > 0 && <small>{save.caught.length} / {slots}</small>}</h2>
+      {slots === 0 ? (
+        <>
+          <div className="goal">
+            <div className="goal-text"><strong>Fan badge</strong><span>{save.bestCards} of {BADGES[0].cards} cards</span></div>
+            <div className="goal-bar" role="progressbar" aria-label="Progress to the Fan badge" aria-valuenow={save.bestCards} aria-valuemin={0} aria-valuemax={BADGES[0].cards}>
+              {Array.from({ length: BADGES[0].cards }, (_, i) => <i key={i} className={i < save.bestCards ? 'on' : ''} />)}
+            </div>
+          </div>
+          <p>Get through {BADGES[0].cards} cards in one run to unlock these {BADGES[0].slots} slots{save.owner ? '' : ', then sign in to start catching'}.</p>
+          <div className="grid">
+            {Array.from({ length: BADGES[0].slots }, (_, i) => <span key={i} className="slot slot-empty slot-locked"><Lock /></span>)}
+          </div>
+        </>
+      ) : (
+        <div className="grid scroll">
+          {save.caught.map((c) => (
+            <button key={c.id} className="slot" aria-pressed={c.id === card?.id} onClick={() => { pick(c.id); setAsking(null); }}>
+              <img src={c.image} alt={c.name} loading="lazy" />
+            </button>
+          ))}
+          {Array.from({ length: Math.max(0, slots - save.caught.length) }, (_, i) => <span key={i} className="slot slot-empty" />)}
+        </div>
+      )}
+      {card ? (
+        <div className="actions">
+          {sure && <button className="key key-white" onClick={() => setAsking(null)}>Keep it</button>}
+          <button className={`key ${sure ? 'key-yellow' : 'key-white'}`} onClick={() => { if (sure) release(card.id); setAsking(sure ? null : card.id); }}>
+            {sure ? `Release ${card.name}` : 'Release this card'}
+          </button>
+        </div>
+      ) : next && slots > 0 && <p>{save.owner ? 'Name a card correctly, then tap Catch card.' : 'Sign in, name a card correctly, then tap Catch card.'}</p>}
+    </div>
+  );
+}
+
+export function TrainerMain({ save }: { save: Save }) {
+  return (
+    <div className="screen screen-text scroll" tabIndex={0}>
+      <h2>Badges</h2>
+      <ul className="badges">
+        {BADGES.map((b) => {
+          const got = save.bestCards >= b.cards;
+          return (
+            <li key={b.name} className={got ? 'got' : ''} style={{ '--badge': b.color } as React.CSSProperties}>
+              <i />
+              <span>{b.name}</span>
+              <small>{got ? `${b.slots} card slots` : `${save.bestCards} / ${b.cards} cards`}</small>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function TrainerSide({ save }: { save: Save }) {
+  const accuracy = save.answered ? Math.round((save.correct / save.answered) * 100) : 0;
+  return (
+    <div className="panel">
+      <h2>Trainer record</h2>
+      <div className="stats">
+        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`]].map(([k, v]) => (
+          <div className="lcd" key={k}><span>{k}</span><b>{v}</b></div>
+        ))}
+      </div>
+      {save.history.length ? (
+        <ol className="history scroll" tabIndex={0} aria-label="Top runs">
+          {save.history.map((h, i) => (
+            <li key={h.date + i}><b>{h.score}</b><span>{h.cards} {h.cards === 1 ? 'card' : 'cards'}</span><time>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time></li>
+          ))}
+        </ol>
+      ) : <p>Your top ten runs will be listed here.</p>}
+    </div>
+  );
+}

@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'react';
+import { GUESSES, POINTS, START_LIVES, badgeFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
+import { useCountUp } from './celebrate';
+import { Ball } from './icons';
+
+const dexNo = (n: number) => String(n).padStart(4, '0');
+
+export function PlayMain({ run, failed, retry }: { run: Run | null; failed: boolean; retry: () => void }) {
+  const q = run?.question;
+  if (!run || !q) {
+    return (
+      <div className="screen screen-wait" role="status">
+        {failed ? (
+          <>
+            <p>The card database isn't answering.</p>
+            <button className="key key-yellow" onClick={retry}>Try again</button>
+          </>
+        ) : (
+          <><Ball /><p>Finding a card…</p></>
+        )}
+      </div>
+    );
+  }
+  const { card } = q;
+  const shown = run.result !== null;
+  const typeKnown = shown || run.hint;
+  const rows: [string, string | null][] = [
+    ['No.', shown ? dexNo(card.dex) : null],
+    ['Type', typeKnown ? card.types.join(' / ') : null],
+    ['Stage', typeKnown ? card.stage : null],
+    ['HP', shown ? card.hp : null],
+    ['Set', shown ? card.set : null],
+    ['Year', shown ? card.year : null],
+  ];
+  const message = run.result === 'right' ? `Correct! It's ${card.name}.`
+    : run.result === 'wrong' ? `It was ${card.name}.`
+    : run.wrong.length ? 'Not that one. The picture is clearer now: one more try.'
+    : "Who's that Pokémon?";
+
+  return (
+    <div className="screen">
+      <div className="screen-row">
+        <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-miss={run.wrong.length} key={card.id}>
+          <img className="card-under" src={card.image} alt="" draggable={false} />
+          <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
+          <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
+        </figure>
+        <dl className="readout">
+          {rows.map(([label, value]) => (
+            <div key={label} className={value ? 'known' : ''}><dt>{label}</dt><dd>{value ?? '???'}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <div className="message" role="status">
+        <strong>{message}</strong>
+        {shown && card.flavor && <span>{card.flavor}</span>}
+      </div>
+    </div>
+  );
+}
+
+interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void }
+
+export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks }: SideProps) {
+  const run = save.run;
+  const [swapping, setSwapping] = useState(false);
+  const cardId = run?.question?.card.id;
+  useEffect(() => setSwapping(false), [cardId]);
+  if (!run) return null;
+  const q = run.question;
+  const slots = slotsFor(save.bestCards);
+  const caught = !!q && save.caught.some((c) => c.id === q.card.id);
+  const full = save.caught.length >= slots;
+
+  if (run.over) return <Results save={save} run={run} {...{ restart, close, rank, join, showRanks }} />;
+
+  if (swapping && q) {
+    return (
+      <div className="panel">
+        <h2>Storage is full</h2>
+        <p>Pick a card to release and make room for {q.card.name}.</p>
+        <div className="grid scroll">
+          {save.caught.map((c) => (
+            <button key={c.id} className="slot" onClick={() => { dispatch({ type: 'catch', release: c.id }); setSwapping(false); }}>
+              <img src={c.image} alt={`Release ${c.name}`} loading="lazy" />
+            </button>
+          ))}
+        </div>
+        <button className="key key-white" onClick={() => setSwapping(false)}>Keep my cards</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="panel play">
+      <div className="status">
+        <div className="lcd"><span>Score</span><b key={run.score}>{run.score}</b></div>
+        <div className="lcd"><span>Card</span><b>{run.cards + (run.result ? 0 : 1)}</b></div>
+        <div className="lcd streak" data-heat={run.streak >= 10 ? 3 : run.streak >= 5 ? 2 : run.streak >= 3 ? 1 : 0}><span>Streak</span><b key={run.streak}>{run.streak}</b></div>
+        <div className="lives" role="img" aria-label={`${run.lives} of ${START_LIVES} lives left`}>
+          {Array.from({ length: START_LIVES }, (_, i) => <Ball key={i} empty={i >= run.lives} />)}
+        </div>
+      </div>
+
+      <div className="answers">
+        {(q?.choices ?? ['', '', '', '']).map((name, i) => {
+          const right = !!run.result && name === q?.card.name;
+          const wrong = run.wrong.includes(name);
+          return (
+            <button
+              key={name || i}
+              className={`key key-blue answer ${right ? 'is-right' : ''} ${wrong ? 'is-wrong' : ''}`}
+              disabled={!q || !!run.result || wrong}
+              onClick={() => dispatch({ type: 'answer', name, date: new Date().toISOString() })}
+            >
+              <kbd>{i + 1}</kbd><span>{name || '\u00a0'}</span>
+              {right && <em>Right</em>}{wrong && <em>Miss</em>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="actions">
+        {run.result ? (
+          <>
+            {run.result === 'right' && (
+              <button className="key key-white" disabled={caught || !slots} onClick={() => (!save.owner ? join() : full ? setSwapping(true) : dispatch({ type: 'catch' }))}>
+                {caught ? 'Caught' : slots ? (save.owner ? 'Catch card' : 'Sign in to catch') : 'Catch at 10 cards'}
+              </button>
+            )}
+            <button className="key key-yellow" onClick={() => dispatch({ type: 'next' })}>Next card</button>
+          </>
+        ) : (
+          <>
+            <button className="key key-white" disabled={!q || run.hint || run.score < POINTS.hint} onClick={() => dispatch({ type: 'hint' })}>
+              {run.hint ? 'Hint shown' : 'Hint'}<small>−{POINTS.hint}</small>
+            </button>
+            <button className="key key-white" disabled={!q || run.score < POINTS.skip} onClick={() => dispatch({ type: 'skip' })}>
+              Skip<small>−{POINTS.skip}</small>
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export const isRecord = (save: Save) => !!save.run?.over && save.run.score > 0 && save.run.score >= save.best;
+
+function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch'> & { run: Run }) {
+  const badge = badgeFor(save.bestCards);
+  const next = nextBadge(save.bestCards);
+  const record = isRecord(save);
+  const counted = useCountUp(run.score);
+  return (
+    <div className={`panel results ${record ? 'is-record' : ''}`}>
+      <h2>{record ? 'New best score!' : 'Out of lives'}</h2>
+      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${save.best}`}</span></div>
+      <p>{run.cards} {run.cards === 1 ? 'card' : 'cards'} · best streak {run.bestStreak}</p>
+      <p>{badge ? `Badge: ${badge.name}. ` : ''}{next ? `Reach ${next.cards} cards in one run for ${next.name}.` : 'Every badge earned.'}</p>
+      {save.owner
+        ? rank > 0 && <button className="key key-white" onClick={showRanks}>You're #{rank} on the leaderboard</button>
+        : run.score > 0 && <button className="key key-white" onClick={join}>Sign in to post this score</button>}
+      <div className="actions">
+        <button className="key key-white" onClick={close}>Menu</button>
+        <button className="key key-yellow" onClick={restart}>Play again</button>
+      </div>
+    </div>
+  );
+}
+
+export function HelpMain() {
+  return (
+    <div className="screen screen-text scroll" tabIndex={0}>
+      <h2>How to play</h2>
+      <p>A real Pokémon card appears out of focus. Pick its name from four answers.</p>
+      <p>You get {GUESSES} guesses per card. A miss sharpens the picture; a second miss costs a life. You have {START_LIVES} lives.</p>
+      <table><tbody>
+        <tr><th>Right first try</th><td>+{POINTS.first}</td></tr>
+        <tr><th>Right second try</th><td>+{POINTS.second}</td></tr>
+        <tr><th>Hint: type and stage</th><td>−{POINTS.hint}</td></tr>
+        <tr><th>Skip the card</th><td>−{POINTS.skip}</td></tr>
+      </tbody></table>
+    </div>
+  );
+}
+
+export function HelpSide() {
+  return (
+    <div className="panel scroll" tabIndex={0}>
+      <h2>Badges and catching</h2>
+      <p>Badges come from how many cards you get through in a single run. Each one gives you more room to catch cards you named.</p>
+      <p>Closing the Pokédex pauses your run. Your progress is saved on this device.</p>
+      <p className="keys-note">Keyboard: 1–4 to answer, H for a hint, S to skip, Enter for the next card, Esc to close.</p>
+      <p className="fine">A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. Card data and pictures: Pokémon TCG API.</p>
+    </div>
+  );
+}
