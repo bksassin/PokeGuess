@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeFor, bestFor, emptySave, makeQuestion, reduce, slotsFor, type Action, type Card, type Save } from './rules';
+import { askAbout, badgeFor, bestFor, emptySave, makeQuestion, reduce, slotsFor, type Action, type Card, type Save } from './rules';
 
 const card = (n: number, type = 'Fire', extra: Partial<Card> = {}): Card => ({
   id: `c${n}`, name: `Mon ${n}`, dex: n, types: [type], stage: 'Basic', hp: '50', set: 'Base', year: '1999',
@@ -72,7 +72,7 @@ describe('modes', () => {
     const kanto = play({ ...emptySave, best: 30 }, { type: 'start', date, region: 0 }, { type: 'load', question }, guess(1), { type: 'start', date });
     expect(kanto).toMatchObject({ best: 30, regionBests: { 0: 50 }, history: [{ score: 50, cards: 1, date, region: 0 }] });
     expect(kanto.run!.region).toBeUndefined();
-    expect([bestFor(kanto), bestFor(kanto, 0), bestFor(kanto, 1)]).toEqual([30, 50, 0]);
+    expect([bestFor(kanto), bestFor(kanto, { region: 0 }), bestFor(kanto, { region: 1 })]).toEqual([30, 50, 0]);
     expect(play(start(), guess(1))).toMatchObject({ best: 50, regionBests: {} });
   });
 });
@@ -99,5 +99,44 @@ describe('makeQuestion', () => {
   it('gives up rather than repeat a card or run short', () => {
     expect(makeQuestion(pool, new Set(pool.map((c) => c.id)))).toBeNull();
     expect(makeQuestion(pool.slice(0, 2))).toBeNull();
+  });
+});
+
+describe('sets and the Daily', () => {
+  it('keeps a best score per set', () => {
+    const s = play(emptySave, { type: 'start', date, set: 'base1' }, { type: 'load', question }, guess(1), { type: 'start', date });
+    expect(s).toMatchObject({ best: 0, setBests: { base1: 50 }, history: [{ set: 'base1' }] });
+    expect(bestFor(s, { set: 'base1' })).toBe(50);
+  });
+  it('still asks when a set has only one type', () => {
+    const q = askAbout(card(1), [2, 3, 4, 5].map((n) => card(n)))!;
+    expect(new Set(q.choices).size).toBe(4);
+    expect(askAbout(card(1), [card(2), card(3)])).toBeNull();
+  });
+
+  const right: Action[] = [{ type: 'load', question }, guess(1), { type: 'next' }];
+  const missed: Action[] = [{ type: 'load', question }, guess(2), guess(3), { type: 'next' }];
+  const tenWith = (first: Action[]) => [first, ...Array.from({ length: 9 }, () => right)].flat();
+  it('plays ten cards without lives, once, and leaves the other run alone', () => {
+    const paused = play(start(), guess(1));
+    const s = play(paused, { type: 'daily', day: 5 }, ...tenWith(missed));
+    expect(s.daily).toMatchObject({ over: true, score: 450, lives: 3, day: 5 });
+    expect(s.daily!.marks).toEqual(['miss', ...Array(9).fill('first')]);
+    expect(s.run).toEqual(paused.run);
+    expect(s).toMatchObject({ best: paused.best, bestCards: paused.bestCards, history: [] });
+    const again = play(s, { type: 'daily', day: 5 }, { type: 'load', question }, { type: 'next' });
+    expect(again.daily).toEqual(s.daily);
+    expect(play(s, { type: 'daily', day: 6 }).daily).toMatchObject({ score: 0, marks: [], over: false });
+  });
+  it('counts days in a row and starts again after a gap', () => {
+    const on = (save: Save, day: number) => play(save, { type: 'daily', day }, ...tenWith(right));
+    const three = [1, 2, 3].reduce(on, emptySave);
+    expect(three.dailyRecord).toEqual({ last: 3, streak: 3, bestStreak: 3 });
+    expect(on(three, 5).dailyRecord).toEqual({ last: 5, streak: 1, bestStreak: 3 });
+  });
+  it('can be paused for another run and picked up again', () => {
+    const s = play(emptySave, { type: 'daily', day: 1 }, ...right, { type: 'start', date }, { type: 'load', question }, guess(1), { type: 'daily', day: 1 });
+    expect(s.daily).toMatchObject({ marks: ['first'], score: 50 });
+    expect(s.run).toMatchObject({ score: 50, result: 'right' });
   });
 });

@@ -81,14 +81,27 @@ export function nameProblem(name: string, taken: string[]): string | null {
 export const takenNames = (except?: string) =>
   [...listAccounts().filter((a) => a.uid !== except), ...SAMPLES].map((a) => a.name);
 
+const highest = (a: Record<string, number>, b: Record<string, number>) =>
+  Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, Math.max(a[k] ?? 0, b[k] ?? 0)]));
+
 /** Adds what a guest did to an account, keeping the best of both. */
 export function mergeSaves(account: Save, guest: Save): Save {
+  // One try a day: a Daily the account already started is the one that counts.
+  const daily = (guest.daily?.day ?? 0) > (account.daily?.day ?? 0) ? guest.daily : account.daily;
   const known = new Set(account.caught.map((c) => c.id));
   return {
     owner: account.owner,
     run: guest.run ?? account.run,
     best: Math.max(account.best, guest.best),
-    regionBests: Object.fromEntries([...Object.keys(account.regionBests), ...Object.keys(guest.regionBests)].map((r) => [r, Math.max(account.regionBests[+r] ?? 0, guest.regionBests[+r] ?? 0)])),
+    regionBests: highest(account.regionBests, guest.regionBests),
+    setBests: highest(account.setBests, guest.setBests),
+    daily,
+    // Someone who signs in halfway through a Daily goes on with it.
+    inDaily: guest.inDaily && daily === guest.daily,
+    dailyRecord: {
+      ...(guest.dailyRecord.last > account.dailyRecord.last ? guest.dailyRecord : account.dailyRecord),
+      bestStreak: Math.max(account.dailyRecord.bestStreak, guest.dailyRecord.bestStreak),
+    },
     bestCards: Math.max(account.bestCards, guest.bestCards),
     bestStreak: Math.max(account.bestStreak, guest.bestStreak),
     answered: account.answered + guest.answered,

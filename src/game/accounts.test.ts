@@ -27,3 +27,9 @@ it('puts cards caught before the Pokédex existed into it', () => {
   expect(upgrade({ ...emptySave, caught }, true).found).toEqual({ 25: ['base1-58'] });
   expect(upgrade({ ...emptySave, caught }, false).found).toEqual({});
 });
+
+it('gives an account one try at a Daily, even after playing it signed out', () => {
+  const daily = (day: number, score: number) => ({ ...emptySave, daily: { day, score } as Save['daily'], inDaily: true });
+  expect(mergeSaves(daily(4, 300), daily(4, 500))).toMatchObject({ daily: { score: 300 }, inDaily: false });
+  expect(mergeSaves(daily(3, 300), daily(4, 500))).toMatchObject({ daily: { score: 500 }, inDaily: true });
+});

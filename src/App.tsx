@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, createAccount, currentAccount, leaderboard, loadSave, signIn, signOut, storeSave, updateAccount, type Account } from './game/accounts';
-import { BADGES, badgeFor, reduce, type Action, type Save } from './game/rules';
+import { BADGES, badgeFor, playing, reduce, type Action, type Card, type Save, type Where } from './game/rules';
+import { dayNumber } from './game/daily';
+import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, type Draft, type Step } from './ui/Account';
 import { Dex, type Light } from './ui/Dex';
-import { Close, SoundOff, SoundOn } from './ui/icons';
+import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
 import { useLayout } from './ui/layout';
 import { ModesMain, ModesSide, type Mode } from './ui/Modes';
-import { PokedexMain, PokedexSide } from './ui/Pokedex';
-import { countFound, REGIONS, SPECIES } from './game/dex';
+import { SetsMain, SetsSide } from './ui/Sets';
+import { streakNow } from './ui/Daily';
+import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
+import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
 import { HelpMain, HelpSide, PlayMain, PlaySide, isRecord } from './ui/Play';
 
@@ -24,7 +28,17 @@ const TINTS: Record<string, string> = {
 
 const blankDraft = (): Draft => ({ name: '', avatar: AVATARS[0], method: 'google', email: '' });
 
-const modeOf = (save: Save): Mode => (save.run?.region === undefined ? 'classic' : 'generation');
+/** The name of the region or set that naming this card finishes, if it does. */
+function completes(save: Save, card: Card): string | null {
+  const found = addFound(save.found, card);
+  if (found === save.found) return null;
+  const set = setById(setIdOf(card.id));
+  if (set && foundBySet(found).get(set.id)!.size === set.cards) return set.name;
+  const region = REGIONS[regionOf(card.dex)];
+  return !save.found[card.dex] && countFound(found, region.from, region.to) === region.to - region.from + 1 ? region.name : null;
+}
+
+const modeOf = (save: Save): Mode => (save.run?.set !== undefined ? 'sets' : save.run?.region !== undefined ? 'generation' : 'classic');
 
 export default function App() {
   const [save, dispatch] = useReducer(reduce, null, () => loadSave(currentAccount()?.uid ?? null));
@@ -41,6 +55,12 @@ export default function App() {
   const [mode, setMode] = useState<Mode>(() => modeOf(save));
   /** The region being looked at or chosen to play, and the Pokémon open in the Pokédex. */
   const [region, setRegion] = useState(save.run?.region ?? 0);
+  const [set, setSet] = useState(save.run?.set ?? 'base1');
+  const [book, setBook] = useState<Book>('pokemon');
+  /** The set opened in the Pokédex, and the card looked at in it. */
+  const [openedSet, setOpenedSet] = useState<string | null>(null);
+  const [setCard, setSetCard] = useState<string | null>(null);
+  const [party, setParty] = useState(0);
   const [species, setSpecies] = useState<number | null>(null);
   /** Where the sound settings hang, while they are open. */
   const [soundAt, setSoundAt] = useState<{ top: number; right: number } | null>(null);
@@ -51,8 +71,13 @@ export default function App() {
   const layout = useLayout(room);
   const boot = useBoot();
 
-  const { run } = save;
+  /** `paused` is the run Continue goes back to; `run` is the one on the play page, which may be the Daily. */
+  const paused = save.run;
+  const canContinue = !!paused && !paused.over;
+  const view = playing(save);
+  const { run } = view;
   const active = !!run && !run.over;
+  const day = dayNumber();
   const card = run?.question?.card;
 
   useEffect(() => storeSave(save), [save]);
@@ -73,13 +98,13 @@ export default function App() {
   useEffect(() => {
     if (!needsCard) return;
     let live = true;
-    nextQuestion(run.region, save.found).then(
-      (question) => { if (live) { dispatch({ type: 'load', question }); void warmUp(run.region, save.found).catch(() => {}); } },
+    nextQuestion(run, save.found).then(
+      (question) => { if (live) { dispatch({ type: 'load', question }); void warmUp(run, save.found).catch(() => {}); } },
       () => { if (live) setFailed(true); },
     );
     return () => { live = false; };
     // Only a new card or another mode asks again; what has been found is read along the way.
-  }, [needsCard, run?.region]);
+  }, [needsCard, run?.region, run?.set, run?.day]);
 
   useEffect(() => {
     if (!toast) return;
@@ -112,6 +137,12 @@ export default function App() {
     return () => { clearTimeout(fanfare); clearTimeout(timer); };
   }, [won]);
 
+  useEffect(() => {
+    if (!party) return;
+    const timer = setTimeout(() => setParty(0), 4500);
+    return () => clearTimeout(timer);
+  }, [party]);
+
   const wear = useCallback((avatar: string, note = 'Avatar changed') => {
     if (!account) return;
     const changed = { ...account, avatar };
@@ -125,9 +156,13 @@ export default function App() {
   /** Sends an action to the rules, with the matching sound. */
   const act = useCallback((action: Action) => {
     if (action.type === 'answer' && run?.question) {
-      if (action.name === run.question.card.name) play('right', run.streak + 1);
-      else play(!run.wrong.length ? 'miss' : run.lives > 1 ? 'lifeLost' : 'gameOver');
+      if (action.name === run.question.card.name) {
+        play('right', run.streak + 1);
+        const done = completes(save, run.question.card);
+        if (done) { setToast(`${done} complete!`); setParty(Date.now()); setTimeout(() => play('badge'), 1100); }
+      } else play(!run.wrong.length ? 'miss' : run.lives > 1 || run.day ? 'lifeLost' : 'gameOver');
     } else if (action.type === 'start') play('restart');
+    else if (action.type === 'daily') play('restart');
     else if (action.type === 'hint' || action.type === 'catch') play(action.type);
     else play('tap');
     dispatch(action);
@@ -135,7 +170,7 @@ export default function App() {
     const gone = action.type === 'release' ? action.id : action.type === 'catch' ? action.release : undefined;
     const lost = gone && save.caught.find((c) => c.id === gone)?.image;
     if (lost && lost === account?.avatar && !AVATARS.includes(lost)) wear(AVATARS[0], 'Back to a starter avatar');
-  }, [run, save.caught, account, wear]);
+  }, [run, save, account, wear]);
 
   const welcome = (who: Account, theirs: Save, greeting: string) => {
     dispatch({ type: 'switch', save: theirs });
@@ -179,7 +214,7 @@ export default function App() {
 
   const openTo = (to: Page) => {
     if (to === 'account') { setAfter('ranks'); setStep('start'); setDraft(account ?? blankDraft()); }
-    if (to === 'dex') setSpecies(null);
+    if (to === 'dex') { setSpecies(null); setSetCard(null); }
     setFailed(false);
     setPage(to);
     setOpen(true);
@@ -187,7 +222,9 @@ export default function App() {
     sideRef.current?.removeAttribute('inert');
     sideRef.current?.focus({ preventScroll: true });
   };
-  const begin = (inRegion?: number) => { setFailed(false); act({ type: 'start', date: new Date().toISOString(), region: inRegion }); setPage('play'); };
+  const begin = (where: Where) => { setFailed(false); act({ type: 'start', date: new Date().toISOString(), region: where.region, set: where.set }); setPage('play'); };
+  const beginDaily = () => { setFailed(false); act({ type: 'daily', day }); setPage('play'); };
+  const openMode = (to: Mode) => { setMode(to); openTo('modes'); };
   const shut = useCallback(() => {
     setOpen(false);
     play('close');
@@ -214,7 +251,7 @@ export default function App() {
       const name = run.question.choices[Number(e.key) - 1];
       if (name && !run.result && !run.wrong.includes(name)) act({ type: 'answer', name, date: new Date().toISOString() });
       else if (e.key === 'h' && !run.hint && !run.result && run.score >= 20) act({ type: 'hint' });
-      else if (e.key === 's' && !run.result && run.score >= 100) act({ type: 'skip' });
+      else if (e.key === 's' && !run.result && !run.day && run.score >= 100) act({ type: 'skip' });
       else if (e.key === 'Enter' && run.result && !(e.target as Element).closest('button')) act({ type: 'next' });
     };
     window.addEventListener('keydown', onKey);
@@ -227,7 +264,7 @@ export default function App() {
   const tint = open && page === 'play' && run?.result && card ? TINTS[card.types[0]] : undefined;
   const chosen = save.caught.find((c) => c.id === picked) ?? save.caught.at(-1) ?? null;
 
-  const ranks = open || run?.over ? leaderboard(save) : [];
+  const ranks = open || paused?.over ? leaderboard(save) : [];
   const rank = ranks.findIndex((r) => r.id === account?.uid) + 1;
 
   const controls = (
@@ -237,6 +274,7 @@ export default function App() {
           {account && <Avatar src={account.avatar} />}<span>{account?.name ?? 'Sign in'}</span>
         </button>
       )}
+      {!open && <button className="knob" onClick={() => openTo('help')} aria-label="How to play"><Help /></button>}
       <button className="knob" data-sound aria-expanded={!!soundAt} aria-label="Sound settings"
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSoundAt(soundAt ? null : { top: r.bottom + 6, right: Math.max(8, innerWidth - r.right - 40) }); }}>
         {musicOff && effectsOff ? <SoundOff /> : <SoundOn />}
@@ -245,27 +283,37 @@ export default function App() {
     </>
   );
 
+  const today = save.daily?.day === day ? save.daily : null;
+  const inARow = streakNow(save, day);
+  const dailyNote = today?.marks!.length === 10 ? `${today.score} points` : today ? `${today.marks!.length} of 10` : inARow > 1 ? `${inARow} in a row` : `#${day}`;
+
   const menu = (
     <>
-      {boot.on ? <BootScreen fed={boot.fed} progress={boot.progress} /> : <nav className={`menu ${active ? 'has-run' : ''}`}>
-        <button className="menu-main" onClick={() => openTo(active ? 'play' : 'modes')}>
-          <span>{active ? 'Continue' : 'Play'}</span>
-          <small>{active ? `${run.region === undefined ? '' : `${REGIONS[run.region].name}: `}${run.score} points, ${run.lives} ${run.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
+      {boot.on ? <BootScreen fed={boot.fed} progress={boot.progress} /> : <nav className={`menu ${canContinue ? 'has-run' : ''}`}>
+        <button className="menu-main" onClick={() => { if (!canContinue) return openTo('modes'); dispatch({ type: 'enter' }); openTo('play'); }}>
+          <span>{canContinue ? 'Continue' : 'Play'}</span>
+          <small>{canContinue ? `${paused.region !== undefined ? `${REGIONS[paused.region].name}: ` : paused.set ? 'Set: ' : ''}${paused.score} points, ${paused.lives} ${paused.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
         </button>
-        {active && <button className="menu-new" onClick={() => openTo('modes')}><span>New run</span></button>}
+        {canContinue && <button className="menu-new" onClick={() => openMode(mode === 'daily' ? modeOf(save) : mode)}><span>New run</span></button>}
+        <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily Challenge</span><small>{dailyNote}</small></button>
         <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
         <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
         <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
         <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>{badge}</small></button>
-        <button onClick={() => openTo('help')}><span>How to play</span></button>
       </nav>}
     </>
   );
 
   const main = {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
-    modes: <ModesMain {...{ save, mode, setMode }} />,
-    dex: <PokedexMain {...{ found: save.found, region, chosen: species, setRegion }} />,
+    modes: <ModesMain {...{ mode, setMode }} />,
+    dex: (book === 'pokemon' && species) || (book === 'sets' && openedSet)
+      ? book === 'sets' ? <SetsMain found={save.found} set={openedSet} cardId={setCard} /> : <PokedexMain {...{ found: save.found, region, chosen: species, setRegion }} />
+      : (
+        <Books {...{ found: save.found, book, setBook }}>
+          {book === 'sets' ? <SetsMain found={save.found} set={null} cardId={null} /> : <PokedexMain {...{ found: save.found, region, chosen: null, setRegion }} />}
+        </Books>
+      ),
     cards: <CardsMain card={chosen} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain />,
@@ -273,9 +321,10 @@ export default function App() {
     ranks: <RanksMain ranks={ranks} me={account?.uid ?? null} />,
   }[page];
   const side = {
-    play: <PlaySide save={save} dispatch={act} restart={() => begin(run?.region)} close={shut} rank={rank} join={() => join(run?.over ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} avatar={account?.avatar ?? null} wear={wear} />,
-    modes: <ModesSide {...{ save, mode, region, setRegion, begin }} />,
-    dex: <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); setPage('modes'); play('tap'); }} />,
+    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} rank={rank} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} avatar={account?.avatar ?? null} wear={wear} />,
+    modes: <ModesSide {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
+    dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
+      hunt={() => { setSet(openedSet!); setMode('sets'); setPage('modes'); play('tap'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); setPage('modes'); play('tap'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
@@ -300,7 +349,8 @@ export default function App() {
           ))}
         </div>
       )}
-      {open && page === 'play' && isRecord(save) && <Confetti />}
+      {open && page === 'play' && isRecord(view) && <Confetti />}
+      {party > 0 && <Confetti key={party} />}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>

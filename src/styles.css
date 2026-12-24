@@ -392,8 +392,6 @@ p { line-height: 1.35; }
 
 /* ---------- Filling the Pokédex ---------- */
 .readout mark { background: var(--yellow); color: var(--ink); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 0.9em; }
-.dex-home h2 { display: flex; justify-content: space-between; align-items: baseline; }
-.dex-home h2 small { font: 700 0.9em 'Barlow Semi Condensed', sans-serif; color: #fff; }
 .regions { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
 .regions button { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 2px calc(var(--u) * 2.5); border-radius: 6px; background: #23454a; text-align: left; line-height: 1.1; }
 .regions button:last-child { border-bottom-right-radius: 6px; }
@@ -405,16 +403,56 @@ p { line-height: 1.35; }
 .regions [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--yellow); }
 .slot-number { display: grid; place-items: center; color: #ffb9b9; font-weight: 700; font-size: max(14px, 0.9em); }
 .slot-avatar { box-shadow: 0 0 0 3px #fff; }
-.portrait .menu .menu-dex, .compact .menu .menu-dex { grid-column: 1 / -1; }
-.portrait .menu .menu-dex small, .compact .menu .menu-dex:not(.menu-main) small { display: block; }
+.portrait .menu .menu-daily, .compact .menu .menu-daily { grid-column: 1 / -1; }
+.portrait .menu .menu-daily small, .compact .menu .menu-daily:not(.menu-main) small { display: block; }
 @media (max-width: 340px) { .portrait .menu button:not(.menu-main) span { font-size: 21px; } }
 
 /* ---------- Choosing a mode ---------- */
-.modes button { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 4px calc(var(--u) * 4); border-radius: 6px; background: #23454a; text-align: left; line-height: 1.15; }
-.modes button:last-child { border-bottom-left-radius: calc(var(--u) * 6); }
-.modes strong { font: 400 max(23px, calc(var(--u) * 7)) / 1 'Jersey 15', monospace; color: #fff; }
-.modes small { font-weight: 700; }
+.modes { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 2.5); }
+.modes button { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 4px calc(var(--u) * 3); border-radius: 6px; background: #23454a; text-align: left; line-height: 1.12; font-size: max(13px, 0.92em); }
+.modes button:nth-child(3) { border-bottom-left-radius: calc(var(--u) * 6); padding-left: calc(var(--u) * 4); }
+.modes strong { font: 400 max(22px, calc(var(--u) * 6.4)) / 1 'Jersey 15', monospace; color: #fff; }
 .modes [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }
 .panel .regions { max-height: calc(var(--u) * 70); }
 .panel .regions button { background: var(--screen); color: var(--glow); border-radius: 6px; padding: 2px calc(var(--u) * 2.5); }
 .panel .regions [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }
+
+/* ---------- Card sets ---------- */
+.books { flex: none; display: flex; gap: 6px; }
+.books button { flex: 1; min-height: 40px; border-radius: 6px; background: #23454a; color: #fff; font-weight: 700; }
+.books [aria-pressed='true'] { background: var(--glow); color: var(--screen); }
+.sets-home { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; }
+.sets-home .lcd { flex: none; background: #0f1f23; }
+.sets-home .lcd b { font-size: 1.4em; }
+.set-search { flex: none; width: 100%; height: 42px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--screen); color: #fff; font: 500 17px 'Barlow Semi Condensed', sans-serif; box-shadow: inset 0 2px 4px #0008; user-select: text; -webkit-user-select: text; }
+.set-search::placeholder { color: #bff0dcb0; }
+.sets { flex: 1; min-height: 0; }
+.sets h3 { font: 700 0.95em 'Barlow Semi Condensed', sans-serif; margin: 8px 0 4px; color: #ffd9d9; }
+.sets h3:first-child, .sets section:first-child h3 { margin-top: 0; }
+.sets button { position: relative; width: 100%; min-height: 44px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; border-radius: 6px; background: var(--red-deep); color: #fff; text-align: left; line-height: 1.1; overflow: hidden; }
+.sets button small { opacity: 0.8; } .sets button b { flex: none; }
+.sets button i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--yellow); }
+.sets [aria-pressed='true'] { background: var(--screen); box-shadow: inset 0 0 0 2px var(--yellow); }
+.set-title { gap: 10px; align-items: baseline; }
+.set-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-title small { flex: none; }
+.set-wait { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; } .set-wait .key { padding-inline: 20px; }
+.set-cover { align-items: center; justify-content: center; text-align: center; }
+.set-cover img { min-height: 0; flex: 0 1 auto; max-width: 78%; max-height: 42%; object-fit: contain; }
+.set-cover h2 { color: #fff; }
+.set-bar { flex: none; width: 82%; height: 10px; border-radius: 5px; background: #0c1a1e; overflow: hidden; } .set-bar i { display: block; height: 100%; background: var(--yellow); }
+
+/* ---------- Daily Challenge ---------- */
+.marks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.marks li { aspect-ratio: 1; max-height: 44px; border-radius: 5px; background: var(--red-deep); box-shadow: inset 0 2px 3px var(--red-dark); }
+.marks .first, .marks .second, .marks .miss { display: grid; place-items: center; color: var(--ink); font-weight: 700; box-shadow: none; }
+.marks .first { background: #54e06a; } .marks .first::before { content: '✓'; }
+.marks .second { background: var(--yellow); } .marks .second::before { content: '2'; }
+.marks .miss { background: #fff; } .marks .miss::before { content: '✕'; color: #8f0d18; }
+.compact .daily .big-lcd b { font-size: calc(var(--u) * 11); }
+.start { min-width: 0; padding-inline: 12px; } .start span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paused-note { font-size: max(13px, 0.86em); }
+/* A long trainer name gives way to the lens and the buttons. */
+.lens, .leds, .controls .knob { flex: none; }
+.controls, .chip { min-width: 0; }
+.chip span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

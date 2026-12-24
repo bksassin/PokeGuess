@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { REGIONS } from '../game/dex';
+import { setById } from '../game/sets';
 import { Ball, Lock } from './icons';
 import { Story } from './Play';
 import { Zoom } from './Zoom';
@@ -98,14 +99,14 @@ export function TrainerSide({ save }: { save: Save }) {
     <div className="panel">
       <h2>Trainer record</h2>
       <div className="stats">
-        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`]].map(([k, v]) => (
+        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`], ['Dailies in a row', save.dailyRecord.bestStreak]].map(([k, v]) => (
           <div className="lcd" key={k}><span>{k}</span><b>{v}</b></div>
         ))}
       </div>
       {save.history.length ? (
         <ol className="history scroll" tabIndex={0} aria-label="Top runs">
           {save.history.map((h, i) => (
-            <li key={h.date + i}><b>{h.score}</b><span>{h.cards} {h.cards === 1 ? 'card' : 'cards'}{h.region !== undefined && ` · ${REGIONS[h.region].name}`}</span><time>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time></li>
+            <li key={h.date + i}><b>{h.score}</b><span>{h.cards} {h.cards === 1 ? 'card' : 'cards'}{h.region !== undefined && ` · ${REGIONS[h.region].name}`}{h.set !== undefined && ` · ${setById(h.set)?.name}`}</span><time>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time></li>
           ))}
         </ol>
       ) : <p>Your top ten runs will be listed here.</p>}

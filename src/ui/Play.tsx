@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countFound, REGIONS } from '../game/dex';
 import { GUESSES, POINTS, START_LIVES, badgeFor, bestFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
+import { DAILY_CARDS } from '../game/daily';
+import { foundBySet, setById } from '../game/sets';
+import { DailyDone } from './Daily';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
 
@@ -83,9 +86,9 @@ export function Story({ text, open, toggle }: { text: string; open: boolean; tog
   );
 }
 
-interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void; avatar: string | null; wear: (image: string) => void }
+interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void; avatar: string | null; wear: (image: string) => void; day: number; say: (text: string) => void }
 
-export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks, avatar, wear }: SideProps) {
+export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks, avatar, wear, day, say }: SideProps) {
   const run = save.run;
   const [swapping, setSwapping] = useState(false);
   const cardId = run?.question?.card.id;
@@ -96,6 +99,14 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
   const caught = !!q && save.caught.some((c) => c.id === q.card.id);
   const full = save.caught.length >= slots;
 
+  if (run.over && run.day) {
+    return (
+      <div className="panel daily">
+        <h2>Daily #{run.day} done!</h2>
+        <DailyDone {...{ save, run, day, say }}><button className="key key-white" onClick={close}>Menu</button></DailyDone>
+      </div>
+    );
+  }
   if (run.over) return <Results save={save} run={run} {...{ restart, close, rank, join, showRanks }} />;
 
   if (swapping && q) {
@@ -119,11 +130,11 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
     <div className="panel play">
       <div className="status">
         <div className="lcd"><span>Score</span><b key={run.score}>{run.score}</b></div>
-        <div className="lcd"><span>Card</span><b>{run.cards + (run.result ? 0 : 1)}</b></div>
+        <div className="lcd"><span>Card</span><b>{run.cards + (run.result ? 0 : 1)}{run.day && ` / ${DAILY_CARDS}`}</b></div>
         <div className="lcd streak" data-heat={run.streak >= 10 ? 3 : run.streak >= 5 ? 2 : run.streak >= 3 ? 1 : 0}><span>Streak</span><b key={run.streak}>{run.streak}</b></div>
-        <div className="lives" role="img" aria-label={`${run.lives} of ${START_LIVES} lives left`}>
+        {!run.day && <div className="lives" role="img" aria-label={`${run.lives} of ${START_LIVES} lives left`}>
           {Array.from({ length: START_LIVES }, (_, i) => <Ball key={i} empty={i >= run.lives} />)}
-        </div>
+        </div>}
       </div>
 
       <div className="answers">
@@ -154,16 +165,16 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
                 {slots ? (save.owner ? 'Catch card' : 'Sign in to catch') : 'Catch at 10 cards'}
               </button>
             ))}
-            <button className="key key-yellow" onClick={() => dispatch({ type: 'next' })}>Next card</button>
+            <button className="key key-yellow" onClick={() => dispatch({ type: 'next' })}>{run.marks?.length === DAILY_CARDS ? 'See result' : 'Next card'}</button>
           </>
         ) : (
           <>
             <button className="key key-white" disabled={!q || run.hint || run.score < POINTS.hint} onClick={() => dispatch({ type: 'hint' })}>
               {run.hint ? 'Hint shown' : 'Hint'}<small>−{POINTS.hint}</small>
             </button>
-            <button className="key key-white" disabled={!q || run.score < POINTS.skip} onClick={() => dispatch({ type: 'skip' })}>
+            {!run.day && <button className="key key-white" disabled={!q || run.score < POINTS.skip} onClick={() => dispatch({ type: 'skip' })}>
               Skip<small>−{POINTS.skip}</small>
-            </button>
+            </button>}
           </>
         )}
       </div>
@@ -171,21 +182,25 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
   );
 }
 
-export const isRecord = (save: Save) => !!save.run?.over && save.run.score > 0 && save.run.score >= bestFor(save, save.run.region);
+export const isRecord = (save: Save) => !!save.run?.over && !save.run.day && save.run.score > 0 && save.run.score >= bestFor(save, save.run);
 
-function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear'> & { run: Run }) {
+function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear' | 'day' | 'say'> & { run: Run }) {
   const badge = badgeFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const record = isRecord(save);
   const counted = useCountUp(run.score);
   const region = run.region === undefined ? null : REGIONS[run.region];
+  const set = run.set === undefined ? null : setById(run.set);
+  const place = region ?? set;
   return (
     <div className={`panel results ${record ? 'is-record' : ''}`}>
-      <h2>{record ? `New ${region ? `${region.name} best` : 'best score'}!` : 'Out of lives'}</h2>
-      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${bestFor(save, run.region)}`}</span></div>
+      <h2>{record ? `New ${region ? `${region.name} best` : set ? 'best for this set' : 'best score'}!` : 'Out of lives'}</h2>
+      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${bestFor(save, run)}`}</span></div>
       <p>{run.cards} {run.cards === 1 ? 'card' : 'cards'} · best streak {run.bestStreak}</p>
       <p>{badge ? `Badge: ${badge.name}. ` : ''}{next ? `Reach ${next.cards} cards in one run for ${next.name}.` : 'Every badge earned.'}</p>
-      {region ? <p>{region.name} Pokémon found: {countFound(save.found, region.from, region.to)} of {region.to - region.from + 1}.</p> : save.owner
+      {region && <p>{region.name} Pokémon found: {countFound(save.found, region.from, region.to)} of {region.to - region.from + 1}.</p>}
+      {set && <p>{set.name}: {Math.min(set.cards, foundBySet(save.found).get(set.id)?.size ?? 0)} of {set.cards} cards found.</p>}
+      {place ? null : save.owner
         ? rank > 0 && <button className="key key-white" onClick={showRanks}>You're #{rank} on the leaderboard</button>
         : run.score > 0 && <button className="key key-white" onClick={join}>Sign in to post this score</button>}
       <div className="actions">
@@ -218,7 +233,7 @@ export function HelpSide() {
       <h2>Collecting</h2>
       <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
       <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
-      <p>Generation mode keeps to one region and brings up more of the Pokémon you haven't found.</p>
+      <p>Generation and Sets help you find what's missing. The Daily is ten cards, the same for everyone, one try a day.</p>
       <p>Closing the Pokédex pauses your run. Your progress is saved on this device.</p>
       <p className="keys-note">Keyboard: 1–4 to answer, H for a hint, S to skip, Enter for the next card, Esc to close.</p>
       <p className="fine">A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. Card data and pictures: Pokémon TCG API.</p>

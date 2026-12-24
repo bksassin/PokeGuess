@@ -1,9 +1,24 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { countFound, pictures, REGIONS, regionOf, SPECIES, type Found } from '../game/dex';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
 
 const number = (dex: number) => String(dex).padStart(4, '0');
+
+export type Book = 'pokemon' | 'sets';
+
+/** The start of the Pokédex, with a tab for each collection. */
+export function Books({ found, book, setBook, children }: { found: Found; book: Book; setBook: (b: Book) => void; children: ReactNode }) {
+  return (
+    <div className="screen dex-home">
+      <div className="books" role="group" aria-label="Collection">
+        <button aria-pressed={book === 'pokemon'} onClick={() => setBook('pokemon')}>Pokémon <small>{countFound(found)} / {SPECIES.length}</small></button>
+        <button aria-pressed={book === 'sets'} onClick={() => setBook('sets')}>Sets</button>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 interface Props { found: Found; region: number; chosen: number | null }
 
@@ -11,8 +26,6 @@ interface Props { found: Found; region: number; chosen: number | null }
 export function PokedexMain({ found, region, chosen, setRegion }: Props & { setRegion: (i: number) => void }) {
   if (chosen) return <Entry key={chosen} dex={chosen} entries={found[chosen] ?? []} />;
   return (
-    <div className="screen dex-home">
-      <h2>Pokédex <small>{countFound(found)} / {SPECIES.length}</small></h2>
       <div className="regions">
         {REGIONS.map((r, i) => {
           const got = countFound(found, r.from, r.to);
@@ -25,7 +38,6 @@ export function PokedexMain({ found, region, chosen, setRegion }: Props & { setR
           );
         })}
       </div>
-    </div>
   );
 }
 

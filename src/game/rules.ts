@@ -40,9 +40,18 @@ export const badgeFor = (cards: number) => BADGES.filter((b) => cards >= b.cards
 export const nextBadge = (cards: number) => BADGES.find((b) => cards < b.cards) ?? null;
 export const slotsFor = (cards: number) => badgeFor(cards)?.slots ?? 0;
 
+export type Mark = 'first' | 'second' | 'miss';
+/** Where a run is played: one region, one set, or neither for Classic. */
+export interface Where { region?: number; set?: string }
+
 export interface Run {
   /** Index in REGIONS for a Generation run; missing for Classic. */
   region?: number;
+  /** The set being collected in a Sets run. */
+  set?: string;
+  /** The day of a Daily Challenge, and how each of its cards went. */
+  day?: number;
+  marks?: Mark[];
   score: number;
   lives: number;
   cards: number;
@@ -65,6 +74,12 @@ export interface Save {
   best: number;
   /** Best Generation score in each region. */
   regionBests: Record<number, number>;
+  setBests: Record<string, number>;
+  /** The latest Daily Challenge. It has its own place so other runs can't end it. */
+  daily: Run | null;
+  /** Whether the Daily is what's being played, rather than `run`. */
+  inDaily: boolean;
+  dailyRecord: { last: number; streak: number; bestStreak: number };
   bestCards: number;
   bestStreak: number;
   answered: number;
@@ -72,13 +87,15 @@ export interface Save {
   caught: Card[];
   /** Every card ever named correctly. */
   found: Found;
-  history: { score: number; cards: number; date: string; region?: number }[];
+  history: { score: number; cards: number; date: string; region?: number; set?: string }[];
   musicOff: boolean;
   effectsOff: boolean;
 }
 
 export type Action =
-  | { type: 'start'; date: string; region?: number }
+  | { type: 'start'; date: string; region?: number; set?: string }
+  | { type: 'daily'; day: number }
+  | { type: 'enter' }
   | { type: 'load'; question: Question }
   | { type: 'answer'; name: string; date: string }
   | { type: 'hint' }
@@ -91,7 +108,8 @@ export type Action =
 
 export const emptySave: Save = {
   owner: null,
-  run: null, best: 0, regionBests: {}, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
+  run: null, best: 0, regionBests: {}, setBests: {},
+  daily: null, inDaily: false, dailyRecord: { last: 0, streak: 0, bestStreak: 0 }, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
 };
 
@@ -104,10 +122,14 @@ const cleared = { question: null, wrong: [], hint: false, result: null } as cons
 
 /** Keeps the personal bests in step with a run. */
 function withRun(save: Save, run: Run): Save {
+  // A Daily can't be lost, so it doesn't count towards scores or badges.
+  if (run.day) return { ...save, run, bestStreak: Math.max(save.bestStreak, run.bestStreak) };
   return {
     ...save,
     run,
-    ...(run.region === undefined
+    ...(run.set !== undefined
+      ? { setBests: { ...save.setBests, [run.set]: Math.max(save.setBests[run.set] ?? 0, run.score) } }
+      : run.region === undefined
       ? { best: Math.max(save.best, run.score) }
       : { regionBests: { ...save.regionBests, [run.region]: Math.max(save.regionBests[run.region] ?? 0, run.score) } }),
     bestCards: Math.max(save.bestCards, run.cards),
@@ -116,17 +138,42 @@ function withRun(save: Save, run: Run): Save {
 }
 
 /** The best score in the mode a run is played in. */
-export const bestFor = (save: Save, region?: number) => (region === undefined ? save.best : save.regionBests[region] ?? 0);
+export const bestFor = (save: Save, { region, set }: Where = {}) =>
+  (set !== undefined ? save.setBests[set] ?? 0 : region !== undefined ? save.regionBests[region] ?? 0 : save.best);
+
+/** The save as the play screen sees it, with the run being played as `run`. */
+export const playing = (save: Save): Save => (save.inDaily ? { ...save, run: save.daily } : save);
+
+const DAILY_LENGTH = 10;
+/** Notes how a card went in a Daily, and keeps the day streak once all ten are done. */
+function mark(save: Save, how: Mark): Save {
+  const run = save.run!;
+  if (!run.day) return save;
+  const marks = [...(run.marks ?? []), how];
+  const { last, streak: had, bestStreak } = save.dailyRecord;
+  const streak = last === run.day - 1 ? had + 1 : 1;
+  return {
+    ...save,
+    run: { ...run, marks },
+    ...(marks.length === DAILY_LENGTH && last < run.day && { dailyRecord: { last: run.day, streak, bestStreak: Math.max(bestStreak, streak) } }),
+  };
+}
 
 function record(save: Save, run: Run, date: string): Save {
   if (run.cards === 0) return save;
-  const history = [...save.history, { score: run.score, cards: run.cards, date, ...(run.region !== undefined && { region: run.region }) }]
+  const history = [...save.history, { score: run.score, cards: run.cards, date, ...(run.region !== undefined && { region: run.region }), ...(run.set !== undefined && { set: run.set }) }]
     .sort((a, b) => b.score - a.score || b.cards - a.cards)
     .slice(0, 10);
   return { ...save, history };
 }
 
 export function reduce(save: Save, action: Action): Save {
+  if (!save.inDaily || !['load', 'answer', 'hint', 'skip', 'next', 'catch'].includes(action.type)) return apply(save, action);
+  const after = apply(playing(save), action);
+  return { ...after, run: save.run, daily: after.run };
+}
+
+function apply(save: Save, action: Action): Save {
   const run = save.run;
   switch (action.type) {
     case 'switch':
@@ -138,8 +185,12 @@ export function reduce(save: Save, action: Action): Save {
     case 'start': {
       // An unfinished run still counts towards the record list.
       const base = run && !run.over ? record(save, run, action.date) : save;
-      return { ...base, run: action.region === undefined ? newRun : { ...newRun, region: action.region } };
+      return { ...base, inDaily: false, run: { ...newRun, ...(action.region !== undefined && { region: action.region }), ...(action.set !== undefined && { set: action.set }) } };
     }
+    case 'daily':
+      return { ...save, inDaily: true, daily: save.daily?.day === action.day ? save.daily : { ...newRun, day: action.day, marks: [] } };
+    case 'enter':
+      return { ...save, inDaily: false };
   }
   if (!run) return save;
   const q = run.question;
@@ -161,14 +212,14 @@ export function reduce(save: Save, action: Action): Save {
           streak,
           bestStreak: Math.max(run.bestStreak, streak),
         });
-        return { ...next, found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
+        return { ...mark(next, run.wrong.length ? 'second' : 'first'), found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
       }
       const wrong = [...run.wrong, action.name];
       if (wrong.length < GUESSES) return { ...save, run: { ...run, wrong } };
-      const lives = run.lives - 1;
+      const lives = run.day ? run.lives : run.lives - 1;
       const done: Run = { ...run, wrong, lives, result: 'wrong', streak: 0, cards: run.cards + 1, over: lives <= 0 };
       const next = { ...withRun(save, done), answered: save.answered + 1 };
-      return done.over ? record(next, done, action.date) : next;
+      return done.over ? record(next, done, action.date) : mark(next, 'miss');
     }
 
     case 'hint':
@@ -176,10 +227,11 @@ export function reduce(save: Save, action: Action): Save {
       return { ...save, run: { ...run, hint: true, score: run.score - POINTS.hint } };
 
     case 'skip':
-      if (!q || run.result || run.score < POINTS.skip) return save;
+      if (!q || run.result || run.day || run.score < POINTS.skip) return save;
       return withRun(save, { ...run, ...cleared, wrong: [], score: run.score - POINTS.skip, cards: run.cards + 1 });
 
     case 'next':
+      if (run.result && run.marks?.length === DAILY_LENGTH) return { ...save, run: { ...run, over: true } };
       return !run.result || run.over ? save : { ...save, run: { ...run, ...cleared, wrong: [] } };
 
     case 'catch': {
@@ -211,6 +263,11 @@ export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng =
   const fresh = mixed.filter((c) => !avoid.has(c.id));
   const card = (wanted && rng() < 0.75 && fresh.find(wanted)) || fresh[0];
   if (!card) return null;
+  return askAbout(card, mixed, rng);
+}
+
+/** A question about one card, with wrong names taken from cards in the order given. */
+export function askAbout(card: Card, mixed: Card[], rng = Math.random): Question | null {
   const picks: Card[] = [];
   let sameType = 0;
   for (const c of mixed) {
@@ -219,6 +276,11 @@ export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng =
     if (picks.some((p) => p.dex === c.dex || p.name === c.name)) continue;
     if (c.types[0] === card.types[0] && ++sameType > 1) continue;
     picks.push(c);
+  }
+  // A set can be nearly all one type; then any other species will do.
+  for (const c of mixed) {
+    if (picks.length === 3) break;
+    if (![card, ...picks].some((p) => p.dex === c.dex || p.name === c.name)) picks.push(c);
   }
   if (picks.length < 3) return null;
   return { card, choices: shuffle([card, ...picks].map((c) => c.name), rng) };

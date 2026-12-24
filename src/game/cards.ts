@@ -6,7 +6,9 @@
  * If the API stays down, cards come from the same project's data files on GitHub.
  */
 import { REGIONS, SPECIES, type Found } from './dex';
-import { makeQuestion, shuffle, type Card, type Question } from './rules';
+import { dailyQuestions } from './daily';
+import { askAbout, makeQuestion, shuffle, type Card, type Question, type Run } from './rules';
+import { foundBySet, NO_PICTURE, setById } from './sets';
 
 const API = 'https://api.pokemontcg.io/v2/cards';
 const RAW = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/cards/en';
@@ -203,10 +205,104 @@ function makeDeck(region?: number) {
   return { warm, next };
 }
 
-const decks = new Map<number | undefined, ReturnType<typeof makeDeck>>();
-function deck(region?: number) {
-  if (!decks.has(region)) decks.set(region, makeDeck(region));
-  return decks.get(region)!;
+const setCards = new Map<string, Promise<Card[]>>();
+async function fetchSet(id: string): Promise<Card[]> {
+  const info = setById(id);
+  const usable = (list: unknown[]) => list.map((c) => toCard(c, info)).filter((c) => c !== null && !NO_PICTURE.has(c.id)) as Card[];
+  const byNumber = (a: Card, b: Card) => a.id.localeCompare(b.id, 'en', { numeric: true });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await wait(250 * attempt);
+    try {
+      const page = async (n: number) => getJson(`${API}?${new URLSearchParams({ q: `supertype:pokemon set.id:${id}`, page: `${n}`, pageSize: '250', select: FIELDS })}`);
+      const first = await page(1);
+      const rest = first.totalCount > 250 ? (await page(2)).data : [];
+      const cards = usable([...first.data, ...rest]);
+      // A short answer would leave holes in the set: better ask again.
+      if (cards.length >= (info?.cards ?? 1)) return cards.sort(byNumber);
+    } catch {
+      // Try again.
+    }
+  }
+  const all = (await getJson(`${RAW}/${id}.json`)) as { supertype: string }[];
+  return usable(all.filter((c) => c.supertype === 'Pokémon')).sort(byNumber);
 }
-export const warmUp = (region?: number, found: Found = {}) => deck(region).warm(found);
-export const nextQuestion = (region?: number, found: Found = {}) => deck(region).next(found);
+/** Every card in a set, in printed order. */
+export function cardsOf(id: string): Promise<Card[]> {
+  if (!setCards.has(id)) {
+    const cards = fetchSet(id);
+    setCards.set(id, cards);
+    cards.catch(() => setCards.delete(id));
+  }
+  return setCards.get(id)!;
+}
+
+/** A Sets run: only cards still missing from the set, until there are none left. */
+function makeSetDeck(id: string) {
+  const used = new Set<string>();
+  let last = '';
+  let upcoming: Promise<Question> | null = null;
+
+  async function prepare(found: Found): Promise<Question> {
+    const all = await cardsOf(id);
+    const have = foundBySet(found).get(id) ?? new Set();
+    const missing = all.filter((c) => !have.has(c.id));
+    const from = missing.length ? missing : all;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let left = from.filter((c) => !used.has(c.id));
+      if (!left.length) {
+        // Missed cards come round again.
+        from.forEach((c) => used.delete(c.id));
+        left = from.length > 1 ? from.filter((c) => c.id !== last) : from;
+      }
+      const card = shuffle(left)[0];
+      used.add(card.id);
+      last = card.id;
+      const question = askAbout(card, shuffle(all));
+      if (!question) break;
+      try {
+        await loadImage(card.image);
+        return question;
+      } catch {
+        // Try another card.
+      }
+    }
+    throw new Error('Could not load a card.');
+  }
+  function warm(found: Found): Promise<unknown> {
+    if (!upcoming) {
+      upcoming = prepare(found);
+      upcoming.catch(() => (upcoming = null));
+    }
+    return upcoming;
+  }
+  async function next(found: Found): Promise<Question> {
+    void warm(found);
+    let question = await upcoming!;
+    // It was picked before the last answer, which may have found that very card.
+    const have = foundBySet(found).get(id);
+    if (have?.has(question.card.id)) question = await prepare(found);
+    upcoming = null;
+    return question;
+  }
+  return { warm, next };
+}
+
+/** The Daily deals by position, so coming back later goes on with the same card. */
+async function dailyCard(day: number, at: number): Promise<Question> {
+  const question = (await dailyQuestions(day))[at];
+  if (question) await loadImage(question.card.image);
+  return question;
+}
+
+const decks = new Map<string, { warm: (found: Found) => Promise<unknown>; next: (found: Found) => Promise<Question> }>();
+function deck({ region, set }: Partial<Run>) {
+  const key = set !== undefined ? `set ${set}` : region !== undefined ? `region ${region}` : 'classic';
+  if (!decks.has(key)) decks.set(key, set !== undefined ? makeSetDeck(set) : makeDeck(region));
+  return decks.get(key)!;
+}
+
+/** Gets the card after the one in play ready. */
+export const warmUp = (run: Partial<Run> = {}, found: Found = {}): Promise<unknown> =>
+  (run.day ? dailyCard(run.day, run.marks!.length + 1) : deck(run).warm(found));
+export const nextQuestion = (run: Partial<Run>, found: Found): Promise<Question> =>
+  (run.day ? dailyCard(run.day, run.marks!.length) : deck(run).next(found));
