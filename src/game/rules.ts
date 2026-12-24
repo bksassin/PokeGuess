@@ -41,6 +41,8 @@ export const nextBadge = (cards: number) => BADGES.find((b) => cards < b.cards) 
 export const slotsFor = (cards: number) => badgeFor(cards)?.slots ?? 0;
 
 export interface Run {
+  /** Index in REGIONS for a Generation run; missing for Classic. */
+  region?: number;
   score: number;
   lives: number;
   cards: number;
@@ -59,7 +61,10 @@ export interface Save {
   /** The account this progress belongs to; null for a guest. */
   owner: string | null;
   run: Run | null;
+  /** Best Classic score, which is the one on the leaderboard. */
   best: number;
+  /** Best Generation score in each region. */
+  regionBests: Record<number, number>;
   bestCards: number;
   bestStreak: number;
   answered: number;
@@ -67,13 +72,13 @@ export interface Save {
   caught: Card[];
   /** Every card ever named correctly. */
   found: Found;
-  history: { score: number; cards: number; date: string }[];
+  history: { score: number; cards: number; date: string; region?: number }[];
   musicOff: boolean;
   effectsOff: boolean;
 }
 
 export type Action =
-  | { type: 'start'; date: string }
+  | { type: 'start'; date: string; region?: number }
   | { type: 'load'; question: Question }
   | { type: 'answer'; name: string; date: string }
   | { type: 'hint' }
@@ -86,7 +91,7 @@ export type Action =
 
 export const emptySave: Save = {
   owner: null,
-  run: null, best: 0, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
+  run: null, best: 0, regionBests: {}, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
 };
 
@@ -102,15 +107,20 @@ function withRun(save: Save, run: Run): Save {
   return {
     ...save,
     run,
-    best: Math.max(save.best, run.score),
+    ...(run.region === undefined
+      ? { best: Math.max(save.best, run.score) }
+      : { regionBests: { ...save.regionBests, [run.region]: Math.max(save.regionBests[run.region] ?? 0, run.score) } }),
     bestCards: Math.max(save.bestCards, run.cards),
     bestStreak: Math.max(save.bestStreak, run.bestStreak),
   };
 }
 
+/** The best score in the mode a run is played in. */
+export const bestFor = (save: Save, region?: number) => (region === undefined ? save.best : save.regionBests[region] ?? 0);
+
 function record(save: Save, run: Run, date: string): Save {
   if (run.cards === 0) return save;
-  const history = [...save.history, { score: run.score, cards: run.cards, date }]
+  const history = [...save.history, { score: run.score, cards: run.cards, date, ...(run.region !== undefined && { region: run.region }) }]
     .sort((a, b) => b.score - a.score || b.cards - a.cards)
     .slice(0, 10);
   return { ...save, history };
@@ -128,7 +138,7 @@ export function reduce(save: Save, action: Action): Save {
     case 'start': {
       // An unfinished run still counts towards the record list.
       const base = run && !run.over ? record(save, run, action.date) : save;
-      return { ...base, run: newRun };
+      return { ...base, run: action.region === undefined ? newRun : { ...newRun, region: action.region } };
     }
   }
   if (!run) return save;
@@ -194,10 +204,12 @@ export function shuffle<T>(items: T[], rng = Math.random): T[] {
 /**
  * One card and three wrong names. All four are different species, and at least two
  * wrong answers have another type, so the type hint is always worth something.
+ * With `wanted`, three cards in four are ones it picks out, as long as there are any.
  */
-export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng = Math.random): Question | null {
+export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng = Math.random, wanted?: (card: Card) => boolean): Question | null {
   const mixed = shuffle(pool, rng);
-  const card = mixed.find((c) => !avoid.has(c.id));
+  const fresh = mixed.filter((c) => !avoid.has(c.id));
+  const card = (wanted && rng() < 0.75 && fresh.find(wanted)) || fresh[0];
   if (!card) return null;
   const picks: Card[] = [];
   let sameType = 0;

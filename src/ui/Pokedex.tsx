@@ -50,7 +50,7 @@ function Entry({ dex, entries }: { dex: number; entries: string[] }) {
 }
 
 /** Right page: every slot in one region. */
-export function PokedexSide({ found, region, chosen, choose }: Props & { choose: (dex: number | null) => void }) {
+export function PokedexSide({ found, region, chosen, choose, hunt }: Props & { choose: (dex: number | null) => void; hunt: () => void }) {
   const r = REGIONS[region];
   return (
     <div className="panel">
@@ -67,7 +67,10 @@ export function PokedexSide({ found, region, chosen, choose }: Props & { choose:
           );
         })}
       </div>
-      {chosen && <div className="actions"><button className="key key-white" onClick={() => choose(null)}>All regions</button></div>}
+      <div className="actions">
+        {chosen && <button className="key key-white" onClick={() => choose(null)}>All regions</button>}
+        <button className="key key-yellow" onClick={hunt}>Play {r.name}</button>
+      </div>
     </div>
   );
 }

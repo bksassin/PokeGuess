@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { GUESSES, POINTS, START_LIVES, badgeFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
+import { countFound, REGIONS } from '../game/dex';
+import { GUESSES, POINTS, START_LIVES, badgeFor, bestFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
@@ -38,7 +39,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
   const message = run.result === 'right' ? `Correct! It's ${card.name}.`
     : run.result === 'wrong' ? `It was ${card.name}.`
     : run.wrong.length ? 'Not that one. One more try!'
-    : "Who's that Pokémon?";
+    : `Who's that ${run.region === undefined ? '' : `${REGIONS[run.region].name} `}Pokémon?`;
 
   return (
     <div className={`screen screen-card ${shown ? 'is-shown' : ''} ${reading ? 'is-reading' : ''}`}>
@@ -170,20 +171,21 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
   );
 }
 
-export const isRecord = (save: Save) => !!save.run?.over && save.run.score > 0 && save.run.score >= save.best;
+export const isRecord = (save: Save) => !!save.run?.over && save.run.score > 0 && save.run.score >= bestFor(save, save.run.region);
 
 function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear'> & { run: Run }) {
   const badge = badgeFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const record = isRecord(save);
   const counted = useCountUp(run.score);
+  const region = run.region === undefined ? null : REGIONS[run.region];
   return (
     <div className={`panel results ${record ? 'is-record' : ''}`}>
-      <h2>{record ? 'New best score!' : 'Out of lives'}</h2>
-      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${save.best}`}</span></div>
+      <h2>{record ? `New ${region ? `${region.name} best` : 'best score'}!` : 'Out of lives'}</h2>
+      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${bestFor(save, run.region)}`}</span></div>
       <p>{run.cards} {run.cards === 1 ? 'card' : 'cards'} · best streak {run.bestStreak}</p>
       <p>{badge ? `Badge: ${badge.name}. ` : ''}{next ? `Reach ${next.cards} cards in one run for ${next.name}.` : 'Every badge earned.'}</p>
-      {save.owner
+      {region ? <p>{region.name} Pokémon found: {countFound(save.found, region.from, region.to)} of {region.to - region.from + 1}.</p> : save.owner
         ? rank > 0 && <button className="key key-white" onClick={showRanks}>You're #{rank} on the leaderboard</button>
         : run.score > 0 && <button className="key key-white" onClick={join}>Sign in to post this score</button>}
       <div className="actions">
@@ -216,6 +218,7 @@ export function HelpSide() {
       <h2>Collecting</h2>
       <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
       <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
+      <p>Generation mode keeps to one region and brings up more of the Pokémon you haven't found.</p>
       <p>Closing the Pokédex pauses your run. Your progress is saved on this device.</p>
       <p className="keys-note">Keyboard: 1–4 to answer, H for a hint, S to skip, Enter for the next card, Esc to close.</p>
       <p className="fine">A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. Card data and pictures: Pokémon TCG API.</p>

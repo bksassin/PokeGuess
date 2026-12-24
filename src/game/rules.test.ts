@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeFor, emptySave, makeQuestion, reduce, slotsFor, type Action, type Card, type Save } from './rules';
+import { badgeFor, bestFor, emptySave, makeQuestion, reduce, slotsFor, type Action, type Card, type Save } from './rules';
 
 const card = (n: number, type = 'Fire', extra: Partial<Card> = {}): Card => ({
   id: `c${n}`, name: `Mon ${n}`, dex: n, types: [type], stage: 'Basic', hp: '50', set: 'Base', year: '1999',
@@ -67,6 +67,16 @@ describe('catching', () => {
   });
 });
 
+describe('modes', () => {
+  it('keeps Classic and each region apart, and remembers where a run was played', () => {
+    const kanto = play({ ...emptySave, best: 30 }, { type: 'start', date, region: 0 }, { type: 'load', question }, guess(1), { type: 'start', date });
+    expect(kanto).toMatchObject({ best: 30, regionBests: { 0: 50 }, history: [{ score: 50, cards: 1, date, region: 0 }] });
+    expect(kanto.run!.region).toBeUndefined();
+    expect([bestFor(kanto), bestFor(kanto, 0), bestFor(kanto, 1)]).toEqual([30, 50, 0]);
+    expect(play(start(), guess(1))).toMatchObject({ best: 50, regionBests: {} });
+  });
+});
+
 describe('makeQuestion', () => {
   // Each species keeps one type here, so a name tells its type.
   const pool = Array.from({ length: 60 }, (_, i) => card(i % 20, (i % 20) % 3 ? 'Fire' : 'Water', { id: `x${i}` }));
@@ -78,6 +88,13 @@ describe('makeQuestion', () => {
       const otherTypes = q.choices.map((name) => pool.find((c) => c.name === name && c.types[0] !== q.card.types[0]));
       expect(otherTypes.filter(Boolean).length).toBeGreaterThanOrEqual(2);
     }
+  });
+  it('mostly asks for wanted cards, but still works when there are none', () => {
+    const asked = Array.from({ length: 400 }, () => makeQuestion(pool, new Set(), Math.random, (c) => c.dex === 5)!.card.dex);
+    const share = asked.filter((d) => d === 5).length / 400;
+    expect(share).toBeGreaterThan(0.65);
+    expect(share).toBeLessThan(0.87);
+    expect(makeQuestion(pool, new Set(), Math.random, () => false)).not.toBeNull();
   });
   it('gives up rather than repeat a card or run short', () => {
     expect(makeQuestion(pool, new Set(pool.map((c) => c.id)))).toBeNull();

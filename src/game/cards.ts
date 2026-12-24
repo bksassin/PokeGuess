@@ -5,6 +5,7 @@
  * requests are retried, each one brings a big page, and a reserve is kept on the device.
  * If the API stays down, cards come from the same project's data files on GitHub.
  */
+import { REGIONS, SPECIES, type Found } from './dex';
 import { makeQuestion, shuffle, type Card, type Question } from './rules';
 
 const API = 'https://api.pokemontcg.io/v2/cards';
@@ -20,12 +21,6 @@ const FALLBACK_SETS: [id: string, name: string, year: string][] = [
   ['dp1', 'Diamond & Pearl', '2007'], ['bw1', 'Black & White', '2011'], ['xy1', 'XY', '2014'],
   ['sm1', 'Sun & Moon', '2017'], ['swsh1', 'Sword & Shield', '2020'], ['sv1', 'Scarlet & Violet', '2023'],
 ];
-
-let lastPage = 290;
-let pool: Card[] = readPool();
-let refilling: Promise<void> | null = null;
-let upcoming: Promise<Question> | null = null;
-const used = new Set<string>();
 
 function readPool(): Card[] {
   try {
@@ -67,62 +62,6 @@ async function getJson(url: string) {
   return res.json();
 }
 
-async function fromApi(): Promise<Card[]> {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    if (attempt) await wait(250 * attempt);
-    try {
-      const page = 1 + Math.floor(Math.random() * lastPage);
-      const params = new URLSearchParams({ q: 'supertype:pokemon', page: `${page}`, pageSize: `${PAGE}`, select: FIELDS });
-      const body = await getJson(`${API}?${params}`);
-      if (body.totalCount) lastPage = Math.max(1, Math.floor(body.totalCount / PAGE));
-      const cards = (body.data as unknown[]).map((c) => toCard(c)).filter((c) => c !== null);
-      if (cards.length) return cards;
-    } catch {
-      // Try again with another page.
-    }
-  }
-  throw new Error('The Pokémon TCG API is not answering.');
-}
-
-/** Many pages hold a single set, so a few are mixed. Slow ones are not waited for. */
-async function mixedPages(): Promise<Card[]> {
-  const pages = [fromApi(), fromApi(), fromApi()];
-  const got: Card[][] = [];
-  const all = Promise.allSettled(pages.map((p) => p.then((cards) => got.push(cards))));
-  await Promise.any(pages);
-  await Promise.race([all, wait(1500)]);
-  return got.flat();
-}
-
-async function fromGitHub(): Promise<Card[]> {
-  const picks = shuffle(FALLBACK_SETS).slice(0, 3);
-  const sets = await Promise.all(
-    picks.map(async ([id, name, year]) =>
-      ((await getJson(`${RAW}/${id}.json`)) as { supertype: string }[])
-        .filter((c) => c.supertype === 'Pokémon')
-        .map((c) => toCard(c, { name, year }))
-        .filter((c) => c !== null)),
-  );
-  return shuffle(sets.flat()).slice(0, 90);
-}
-
-function refill(): Promise<void> {
-  refilling ??= mixedPages()
-    .catch(fromGitHub)
-    .then((cards) => {
-      const byId = new Map([...cards, ...pool].map((c) => [c.id, c]));
-      const unused = [...byId.values()].filter((c) => !used.has(c.id));
-      pool = unused.slice(0, RESERVE);
-      try {
-        localStorage.setItem(STORE, JSON.stringify(pool));
-      } catch {
-        // Storage is full or blocked: play on without a reserve.
-      }
-    })
-    .finally(() => (refilling = null));
-  return refilling;
-}
-
 function loadImage(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -138,39 +77,136 @@ function loadImage(src: string): Promise<void> {
   });
 }
 
-async function prepare(): Promise<Question> {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    if (pool.length < 12) await refill();
-    else if (pool.length < LOW) refill().catch(() => {});
-    const question = makeQuestion(pool, used);
-    if (!question) {
-      await refill();
-      continue;
+/**
+ * The cards waiting to be played in one mode: every card for Classic, or one region's for
+ * Generation, which also goes looking for species the player hasn't found.
+ */
+function makeDeck(region?: number) {
+  const span = region === undefined ? null : REGIONS[region];
+  const belongs = (c: Card) => !span || (c.dex >= span.from && c.dex <= span.to);
+  const query = 'supertype:pokemon' + (span ? ` nationalPokedexNumbers:[${span.from} TO ${span.to}]` : '');
+  /** A low first guess for regions; the API's first answer corrects it. */
+  let lastPage = span ? Math.floor((span.to - span.from) / 10) : 290;
+  let pool: Card[] = span ? [] : readPool();
+  let found: Found = {};
+  let refilling: Promise<void> | null = null;
+  let upcoming: Promise<Question> | null = null;
+  const used = new Set<string>();
+
+  async function ask(q: string, pageSize: number, pick: () => number, total?: (count: number) => void): Promise<Card[]> {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (attempt) await wait(250 * attempt);
+      try {
+        const params = new URLSearchParams({ q, page: `${pick()}`, pageSize: `${pageSize}`, select: FIELDS });
+        const body = await getJson(`${API}?${params}`);
+        if (body.totalCount) total?.(body.totalCount);
+        const cards = (body.data as unknown[]).map((c) => toCard(c)).filter((c) => c !== null).filter(belongs);
+        if (cards.length) return cards;
+      } catch {
+        // Try again with another page.
+      }
     }
-    used.add(question.card.id);
-    pool = pool.filter((c) => c.id !== question.card.id);
-    try {
-      await loadImage(question.card.image);
-      return question;
-    } catch {
-      // A card without a working picture is no use: take another.
-    }
+    throw new Error('The Pokémon TCG API is not answering.');
   }
-  throw new Error('Could not load a card.');
+  const anyPage = () => ask(query, PAGE, () => 1 + Math.floor(Math.random() * lastPage), (count) => (lastPage = Math.max(1, Math.floor(count / PAGE))));
+
+  /** Cards of a dozen species still missing, so the last few in a region do turn up. */
+  async function missing(): Promise<Card[]> {
+    const left = SPECIES.map((_, i) => i + 1).filter((dex) => dex >= span!.from && dex <= span!.to && !found[dex]);
+    if (!left.length) return anyPage();
+    const some = shuffle(left).slice(0, 12).map((dex) => `nationalPokedexNumbers:${dex}`);
+    const cards = shuffle(await ask(`supertype:pokemon (${some.join(' OR ')})`, PAGE * 2, () => 1));
+    // Three of each, or the same few would keep coming back once found.
+    return cards.filter((c, i) => cards.slice(0, i).filter((o) => o.dex === c.dex).length < 3);
+  }
+
+  /** Many pages hold a single set, so a few are mixed. Slow ones are not waited for. */
+  async function mixedPages(): Promise<Card[]> {
+    const pages = [anyPage(), anyPage(), span ? missing() : anyPage()];
+    const got: Card[][] = [];
+    const all = Promise.allSettled(pages.map((p) => p.then((cards) => got.push(cards))));
+    await Promise.any(pages);
+    await Promise.race([all, wait(1500)]);
+    return got.flat();
+  }
+
+  async function fromGitHub(): Promise<Card[]> {
+    // One region is spread thin over the sets, so look through all of them.
+    const picks = span ? FALLBACK_SETS : shuffle(FALLBACK_SETS).slice(0, 3);
+    const sets = await Promise.all(
+      picks.map(async ([id, name, year]) =>
+        ((await getJson(`${RAW}/${id}.json`)) as { supertype: string }[])
+          .filter((c) => c.supertype === 'Pokémon')
+          .map((c) => toCard(c, { name, year }))
+          .filter((c) => c !== null)
+          .filter(belongs)),
+    );
+    return shuffle(sets.flat()).slice(0, 90);
+  }
+
+  function refill(): Promise<void> {
+    refilling ??= mixedPages()
+      .catch(fromGitHub)
+      .then((cards) => {
+        const byId = new Map([...cards, ...pool].map((c) => [c.id, c]));
+        const unused = [...byId.values()].filter((c) => !used.has(c.id));
+        // Everything here has been played: let the cards come round again.
+        if (span && unused.length < 12) used.clear();
+        pool = (unused.length < 12 && span ? [...byId.values()] : shuffle(unused)).slice(0, RESERVE);
+        if (span) return;
+        try {
+          localStorage.setItem(STORE, JSON.stringify(pool));
+        } catch {
+          // Storage is full or blocked: play on without a reserve.
+        }
+      })
+      .finally(() => (refilling = null));
+    return refilling;
+  }
+
+  async function prepare(): Promise<Question> {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      if (pool.length < 12) await refill();
+      else if (pool.length < LOW) refill().catch(() => {});
+      const question = makeQuestion(pool, used, Math.random, span ? (c) => !found[c.dex] : undefined);
+      if (!question) {
+        await refill();
+        continue;
+      }
+      used.add(question.card.id);
+      pool = pool.filter((c) => c.id !== question.card.id);
+      try {
+        await loadImage(question.card.image);
+        return question;
+      } catch {
+        // A card without a working picture is no use: take another.
+      }
+    }
+    throw new Error('Could not load a card.');
+  }
+
+  /** Gets the following card and its picture ready, so it appears at once. */
+  function warm(now: Found): Promise<unknown> {
+    found = now;
+    if (!upcoming) {
+      upcoming = prepare();
+      upcoming.catch(() => (upcoming = null));
+    }
+    return upcoming;
+  }
+  async function next(now: Found): Promise<Question> {
+    void warm(now);
+    const question = await upcoming!;
+    upcoming = null;
+    return question;
+  }
+  return { warm, next };
 }
 
-/** Gets the following card and its picture ready, so it appears at once. */
-export function warmUp(): Promise<unknown> {
-  if (!upcoming) {
-    upcoming = prepare();
-    upcoming.catch(() => (upcoming = null));
-  }
-  return upcoming;
+const decks = new Map<number | undefined, ReturnType<typeof makeDeck>>();
+function deck(region?: number) {
+  if (!decks.has(region)) decks.set(region, makeDeck(region));
+  return decks.get(region)!;
 }
-
-export async function nextQuestion(): Promise<Question> {
-  void warmUp();
-  const question = await upcoming!;
-  upcoming = null;
-  return question;
-}
+export const warmUp = (region?: number, found: Found = {}) => deck(region).warm(found);
+export const nextQuestion = (region?: number, found: Found = {}) => deck(region).next(found);

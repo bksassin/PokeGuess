@@ -88,6 +88,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
     owner: account.owner,
     run: guest.run ?? account.run,
     best: Math.max(account.best, guest.best),
+    regionBests: Object.fromEntries([...Object.keys(account.regionBests), ...Object.keys(guest.regionBests)].map((r) => [r, Math.max(account.regionBests[+r] ?? 0, guest.regionBests[+r] ?? 0)])),
     bestCards: Math.max(account.bestCards, guest.bestCards),
     bestStreak: Math.max(account.bestStreak, guest.bestStreak),
     answered: account.answered + guest.answered,

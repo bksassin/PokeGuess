@@ -408,3 +408,13 @@ p { line-height: 1.35; }
 .portrait .menu .menu-dex, .compact .menu .menu-dex { grid-column: 1 / -1; }
 .portrait .menu .menu-dex small, .compact .menu .menu-dex:not(.menu-main) small { display: block; }
 @media (max-width: 340px) { .portrait .menu button:not(.menu-main) span { font-size: 21px; } }
+
+/* ---------- Choosing a mode ---------- */
+.modes button { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 4px calc(var(--u) * 4); border-radius: 6px; background: #23454a; text-align: left; line-height: 1.15; }
+.modes button:last-child { border-bottom-left-radius: calc(var(--u) * 6); }
+.modes strong { font: 400 max(23px, calc(var(--u) * 7)) / 1 'Jersey 15', monospace; color: #fff; }
+.modes small { font-weight: 700; }
+.modes [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }
+.panel .regions { max-height: calc(var(--u) * 70); }
+.panel .regions button { background: var(--screen); color: var(--glow); border-radius: 6px; padding: 2px calc(var(--u) * 2.5); }
+.panel .regions [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }
