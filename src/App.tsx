@@ -6,7 +6,7 @@ import { play, setMusic, setSound, unlock } from './sound';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, type Draft, type Step } from './ui/Account';
 import { Dex, type Light } from './ui/Dex';
 import { Close, SoundOff, SoundOn } from './ui/icons';
-import { BootScreen, useBoot } from './ui/boot';
+import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
 import { useLayout } from './ui/layout';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
@@ -195,7 +195,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, page, run, act, shut, soundAt]);
 
-  const light: Light = !open || page !== 'play' || !run ? 'idle'
+  const light: Light = boot.on ? (['idle', 'wrong', 'hint', 'right'] as const)[boot.fed && (boot.fed % 3) + 1]
+    : !open || page !== 'play' || !run ? 'idle'
     : !run.question ? 'busy' : run.result ?? (run.hint ? 'hint' : 'idle');
   const tint = open && page === 'play' && run?.result && card ? TINTS[card.types[0]] : undefined;
   const chosen = save.caught.find((c) => c.id === picked) ?? save.caught.at(-1) ?? null;
@@ -220,7 +221,7 @@ export default function App() {
 
   const menu = (
     <>
-      {boot.on ? <BootScreen progress={boot.progress} /> : <nav className={`menu ${active ? 'has-run' : ''}`}>
+      {boot.on ? <BootScreen fed={boot.fed} progress={boot.progress} /> : <nav className={`menu ${active ? 'has-run' : ''}`}>
         <button className="menu-main" onClick={() => openTo('play')}>
           <span>{active ? 'Continue' : 'Play'}</span>
           <small>{active ? `${run.score} points, ${run.lives} ${run.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
@@ -252,13 +253,15 @@ export default function App() {
   }[page];
 
   return (
-    <main className="room" ref={room} style={tint ? { backgroundColor: tint } : undefined}>
+    <main className={`room ${boot.on ? 'is-booting' : ''}`} ref={room} style={tint ? { backgroundColor: tint } : undefined}>
       {layout && (
-        <h1 className="title" data-hidden={open} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
+        <h1 className="title" data-hidden={open || boot.on} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
           <img src="/logo.png" alt="PokéGuess" />
         </h1>
       )}
+      {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
       {layout && <Dex {...{ layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">
           {([['musicOff', 'Music'], ['effectsOff', 'Sound effects']] as const).map(([what, label]) => (

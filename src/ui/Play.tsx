@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GUESSES, POINTS, START_LIVES, badgeFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
 import { Ball } from './icons';
@@ -7,6 +7,7 @@ const dexNo = (n: number) => String(n).padStart(4, '0');
 
 export function PlayMain({ run, failed, retry }: { run: Run | null; failed: boolean; retry: () => void }) {
   const q = run?.question;
+  const [readingId, setReadingId] = useState<string | null>(null);
   if (!run || !q) {
     return (
       <div className="screen screen-wait" role="status">
@@ -23,6 +24,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
   }
   const { card } = q;
   const shown = run.result !== null;
+  const reading = shown && readingId === card.id;
   const typeKnown = shown || run.hint;
   const rows: [string, string | null][] = [
     ['No.', shown ? dexNo(card.dex) : null],
@@ -34,27 +36,46 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
   ];
   const message = run.result === 'right' ? `Correct! It's ${card.name}.`
     : run.result === 'wrong' ? `It was ${card.name}.`
-    : run.wrong.length ? 'Not that one. The picture is clearer now: one more try.'
+    : run.wrong.length ? 'Not that one. One more try!'
     : "Who's that Pokémon?";
 
   return (
-    <div className="screen">
-      <div className="screen-row">
-        <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-miss={run.wrong.length} key={card.id}>
-          <img className="card-under" src={card.image} alt="" draggable={false} />
-          <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
-          <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
-        </figure>
-        <dl className="readout">
-          {rows.map(([label, value]) => (
-            <div key={label} className={value ? 'known' : ''}><dt>{label}</dt><dd>{value ?? '???'}</dd></div>
-          ))}
-        </dl>
-      </div>
-      <div className="message" role="status">
-        <strong>{message}</strong>
-        {shown && card.flavor && <span>{card.flavor}</span>}
-      </div>
+    <div className={`screen screen-card ${shown ? 'is-shown' : ''} ${reading ? 'is-reading' : ''}`}>
+      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-miss={run.wrong.length} key={card.id}>
+        <img className="card-under" src={card.image} alt="" draggable={false} />
+        <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
+        <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
+      </figure>
+      <strong className="message" role="status">{message}</strong>
+      <dl className="readout">
+        {rows.map(([label, value]) => (
+          <div key={label} className={value ? 'known' : ''}><dt>{label}</dt><dd>{value ?? '???'}</dd></div>
+        ))}
+      </dl>
+      {shown && card.flavor && <Story key={`story-${card.id}`} text={card.flavor} open={reading} toggle={() => setReadingId(reading ? null : card.id)} />}
+    </div>
+  );
+}
+
+/** The card's description. When it doesn't fit, a button gives it the space the details were using. */
+function Story({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    if (open) return;
+    const el = ref.current!;
+    const box = el.parentElement!;
+    // Measured against the whole space, so the button itself never makes the text "too long".
+    const check = () => setCut(el.scrollHeight > box.clientHeight + 1);
+    check();
+    const watcher = new ResizeObserver(check);
+    watcher.observe(box);
+    return () => watcher.disconnect();
+  }, [open, text]);
+  return (
+    <div className={`story ${cut && !open ? 'is-cut' : ''}`}>
+      <p ref={ref}>{text}</p>
+      {(cut || open) && <button onClick={toggle} aria-expanded={open}>{open ? 'Show details' : 'Read more'}</button>}
     </div>
   );
 }

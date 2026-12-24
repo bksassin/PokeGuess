@@ -16,6 +16,9 @@ export interface Layout {
   title: { top: number; height: number };
 }
 
+/** How large the Pokédex is during the opening scene, leaving room for cards around it. */
+export const bootScale = (portrait: boolean) => (portrait ? 0.74 : 0.66);
+
 const clamp = (min: number, value: number, max: number) => Math.max(min, Math.min(max, value));
 
 export function measure(w: number, h: number): Layout {

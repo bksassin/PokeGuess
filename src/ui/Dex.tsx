@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import { coverPoints, roundedPath, type Layout } from './layout';
+import { bootScale, coverPoints, roundedPath, type Layout } from './layout';
 
 export type Light = 'idle' | 'busy' | 'right' | 'wrong' | 'hint';
 
@@ -42,7 +42,7 @@ export function Dex({ layout, open, booting, light, controls, menu, main, side, 
   const vars = {
     '--w': `${width}px`, '--h': `${height}px`, '--low': `${low}px`, '--high': `${high}px`,
     '--hinge': `${hinge}px`, '--u': `${unit}px`, '--step': `${low - high}px`,
-    '--shift': `${shutShift}px`, '--shut': shutScale,
+    '--shift': `${shutShift}px`, '--shut': shutScale, '--boot': bootScale(portrait),
   } as CSSProperties;
 
   return (
