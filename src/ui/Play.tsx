@@ -51,7 +51,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
       <strong className="message" role="status">{message}</strong>
       <dl className="readout">
         {rows.map(([label, value]) => (
-          <div key={label} className={value ? 'known' : ''}><dt>{label}</dt><dd>{value ?? '???'}</dd></div>
+          <div key={label} className={value ? 'known' : ''}><dt>{label}</dt><dd>{value ?? '???'}{label === 'No.' && run.result === 'right' && run.fresh && <mark>New!</mark>}</dd></div>
         ))}
       </dl>
       {shown && card.flavor && <Story key={`story-${card.id}`} text={card.flavor} open={reading} toggle={() => setReadingId(reading ? null : card.id)} />}
@@ -82,9 +82,9 @@ export function Story({ text, open, toggle }: { text: string; open: boolean; tog
   );
 }
 
-interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void }
+interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void; avatar: string | null; wear: (image: string) => void }
 
-export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks }: SideProps) {
+export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks, avatar, wear }: SideProps) {
   const run = save.run;
   const [swapping, setSwapping] = useState(false);
   const cardId = run?.question?.card.id;
@@ -101,10 +101,10 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
     return (
       <div className="panel">
         <h2>Storage is full</h2>
-        <p>Pick a card to release and make room for {q.card.name}.</p>
+        <p>Pick a card to release and make room for {q.card.name}.{save.caught.some((c) => c.image === avatar) && ' The outlined one is your avatar.'}</p>
         <div className="grid scroll">
           {save.caught.map((c) => (
-            <button key={c.id} className="slot" onClick={() => { dispatch({ type: 'catch', release: c.id }); setSwapping(false); }}>
+            <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} onClick={() => { dispatch({ type: 'catch', release: c.id }); setSwapping(false); }}>
               <img src={c.image} alt={`Release ${c.name}`} loading="lazy" />
             </button>
           ))}
@@ -146,11 +146,13 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
       <div className="actions">
         {run.result ? (
           <>
-            {run.result === 'right' && (
-              <button className="key key-white" disabled={caught || !slots} onClick={() => (!save.owner ? join() : full ? setSwapping(true) : dispatch({ type: 'catch' }))}>
-                {caught ? 'Caught' : slots ? (save.owner ? 'Catch card' : 'Sign in to catch') : 'Catch at 10 cards'}
+            {run.result === 'right' && (caught ? (
+              <button className="key key-white" disabled={avatar === q.card.image} onClick={() => wear(q.card.image)}>{avatar === q.card.image ? 'Your avatar' : 'Use as avatar'}</button>
+            ) : (
+              <button className="key key-white" disabled={!slots} onClick={() => (!save.owner ? join() : full ? setSwapping(true) : dispatch({ type: 'catch' }))}>
+                {slots ? (save.owner ? 'Catch card' : 'Sign in to catch') : 'Catch at 10 cards'}
               </button>
-            )}
+            ))}
             <button className="key key-yellow" onClick={() => dispatch({ type: 'next' })}>Next card</button>
           </>
         ) : (
@@ -170,7 +172,7 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
 
 export const isRecord = (save: Save) => !!save.run?.over && save.run.score > 0 && save.run.score >= save.best;
 
-function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch'> & { run: Run }) {
+function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear'> & { run: Run }) {
   const badge = badgeFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const record = isRecord(save);
@@ -211,8 +213,9 @@ export function HelpMain() {
 export function HelpSide() {
   return (
     <div className="panel scroll" tabIndex={0}>
-      <h2>Badges and catching</h2>
-      <p>Badges come from how many cards you get through in a single run. Each one gives you more room to catch cards you named.</p>
+      <h2>Collecting</h2>
+      <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
+      <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
       <p>Closing the Pokédex pauses your run. Your progress is saved on this device.</p>
       <p className="keys-note">Keyboard: 1–4 to answer, H for a hint, S to skip, Enter for the next card, Esc to close.</p>
       <p className="fine">A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. Card data and pictures: Pokémon TCG API.</p>

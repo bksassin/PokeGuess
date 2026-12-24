@@ -84,6 +84,16 @@ async function fromApi(): Promise<Card[]> {
   throw new Error('The Pokémon TCG API is not answering.');
 }
 
+/** Many pages hold a single set, so a few are mixed. Slow ones are not waited for. */
+async function mixedPages(): Promise<Card[]> {
+  const pages = [fromApi(), fromApi(), fromApi()];
+  const got: Card[][] = [];
+  const all = Promise.allSettled(pages.map((p) => p.then((cards) => got.push(cards))));
+  await Promise.any(pages);
+  await Promise.race([all, wait(1500)]);
+  return got.flat();
+}
+
 async function fromGitHub(): Promise<Card[]> {
   const picks = shuffle(FALLBACK_SETS).slice(0, 3);
   const sets = await Promise.all(
@@ -97,7 +107,7 @@ async function fromGitHub(): Promise<Card[]> {
 }
 
 function refill(): Promise<void> {
-  refilling ??= fromApi()
+  refilling ??= mixedPages()
     .catch(fromGitHub)
     .then((cards) => {
       const byId = new Map([...cards, ...pool].map((c) => [c.id, c]));

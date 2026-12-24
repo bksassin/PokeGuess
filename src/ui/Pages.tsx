@@ -23,11 +23,14 @@ export function CardsMain({ card }: { card: Card | null }) {
   );
 }
 
-export function CardsSide({ save, card, pick, release }: { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void }) {
+interface CardsSideProps { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void; avatar: string | null; wear: (image: string) => void }
+
+export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSideProps) {
   const [asking, setAsking] = useState<string | null>(null);
   const slots = slotsFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const sure = !!card && asking === card.id;
+  const worn = !!card && card.image === avatar;
   return (
     <div className="panel">
       <h2>My cards {slots > 0 && <small>{save.caught.length} / {slots}</small>}</h2>
@@ -47,18 +50,20 @@ export function CardsSide({ save, card, pick, release }: { save: Save; card: Car
       ) : (
         <div className="grid scroll">
           {save.caught.map((c) => (
-            <button key={c.id} className="slot" aria-pressed={c.id === card?.id} onClick={() => { pick(c.id); setAsking(null); }}>
+            <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} aria-pressed={c.id === card?.id} onClick={() => { pick(c.id); setAsking(null); }}>
               <img src={c.image} alt={c.name} loading="lazy" />
             </button>
           ))}
           {Array.from({ length: Math.max(0, slots - save.caught.length) }, (_, i) => <span key={i} className="slot slot-empty" />)}
         </div>
       )}
+      {sure && worn && <p>This is your avatar. Release it and you go back to a starter picture.</p>}
       {card ? (
         <div className="actions">
           {sure && <button className="key key-white" onClick={() => setAsking(null)}>Keep it</button>}
+          {!sure && <button className="key key-yellow" disabled={worn} onClick={() => wear(card.image)}>{worn ? 'Your avatar' : 'Use as avatar'}</button>}
           <button className={`key ${sure ? 'key-yellow' : 'key-white'}`} onClick={() => { if (sure) release(card.id); setAsking(sure ? null : card.id); }}>
-            {sure ? `Release ${card.name}` : 'Release this card'}
+            {sure ? `Release ${card.name}` : 'Release'}
           </button>
         </div>
       ) : next && slots > 0 && <p>{save.owner ? 'Name a card correctly, then tap Catch card.' : 'Sign in, name a card correctly, then tap Catch card.'}</p>}

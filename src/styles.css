@@ -219,7 +219,7 @@ p { line-height: 1.35; }
 .actions { display: flex; gap: calc(var(--u) * 2.6); padding-bottom: 5px; }
 .actions .key { min-height: 46px; }
 
-.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2); align-content: start; padding: 4px; }
+.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: max-content; gap: calc(var(--u) * 2); align-content: start; padding: 4px; }
 .slot { aspect-ratio: 245 / 342; border-radius: 5px; overflow: hidden; }
 .slot img { width: 100%; height: 100%; display: block; }
 .slot-empty { background: var(--red-deep); box-shadow: inset 0 2px 4px var(--red-dark); }
@@ -389,3 +389,22 @@ p { line-height: 1.35; }
 .zoom-card img[data-on='true'] { opacity: 1; }
 .zoom .zoom-close { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); }
 @keyframes zoom-in { from { transform: scale(0.7); opacity: 0; } }
+
+/* ---------- Filling the Pokédex ---------- */
+.readout mark { background: var(--yellow); color: var(--ink); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 0.9em; }
+.dex-home h2 { display: flex; justify-content: space-between; align-items: baseline; }
+.dex-home h2 small { font: 700 0.9em 'Barlow Semi Condensed', sans-serif; color: #fff; }
+.regions { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
+.regions button { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 2px calc(var(--u) * 2.5); border-radius: 6px; background: #23454a; text-align: left; line-height: 1.1; }
+.regions button:last-child { border-bottom-right-radius: 6px; }
+.regions button:nth-child(7) { border-bottom-left-radius: calc(var(--u) * 6); padding-left: calc(var(--u) * 4); }
+.regions strong { color: #fff; }
+.regions span { font-size: max(12px, 0.85em); }
+.regions i { align-self: stretch; height: 5px; margin-top: 2px; border-radius: 3px; background: #0c1a1e; overflow: hidden; }
+.regions b { display: block; height: 100%; background: var(--yellow); }
+.regions [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--yellow); }
+.slot-number { display: grid; place-items: center; color: #ffb9b9; font-weight: 700; font-size: max(14px, 0.9em); }
+.slot-avatar { box-shadow: 0 0 0 3px #fff; }
+.portrait .menu .menu-dex, .compact .menu .menu-dex { grid-column: 1 / -1; }
+.portrait .menu .menu-dex small, .compact .menu .menu-dex:not(.menu-main) small { display: block; }
+@media (max-width: 340px) { .portrait .menu button:not(.menu-main) span { font-size: 21px; } }

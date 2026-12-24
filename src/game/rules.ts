@@ -1,5 +1,7 @@
 /** Game rules and saved progress. Pure functions only, so they can later run on a server too. */
 
+import { addFound, type Found } from './dex';
+
 export interface Card {
   id: string;
   name: string;
@@ -48,6 +50,8 @@ export interface Run {
   wrong: string[];
   hint: boolean;
   result: 'right' | 'wrong' | null;
+  /** The card just named is the first of its species. */
+  fresh?: boolean;
   over: boolean;
 }
 
@@ -61,6 +65,8 @@ export interface Save {
   answered: number;
   correct: number;
   caught: Card[];
+  /** Every card ever named correctly. */
+  found: Found;
   history: { score: number; cards: number; date: string }[];
   musicOff: boolean;
   effectsOff: boolean;
@@ -81,7 +87,7 @@ export type Action =
 export const emptySave: Save = {
   owner: null,
   run: null, best: 0, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
-  caught: [], history: [], musicOff: false, effectsOff: false,
+  caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
 };
 
 const newRun: Run = {
@@ -139,12 +145,13 @@ export function reduce(save: Save, action: Action): Save {
         const next = withRun(save, {
           ...run,
           result: 'right',
+          fresh: !save.found[q.card.dex],
           score: run.score + (run.wrong.length === 0 ? POINTS.first : POINTS.second),
           cards: run.cards + 1,
           streak,
           bestStreak: Math.max(run.bestStreak, streak),
         });
-        return { ...next, answered: save.answered + 1, correct: save.correct + 1 };
+        return { ...next, found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
       }
       const wrong = [...run.wrong, action.name];
       if (wrong.length < GUESSES) return { ...save, run: { ...run, wrong } };

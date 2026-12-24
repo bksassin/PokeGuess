@@ -3,6 +3,7 @@
  * email is sent and no password is ever asked for. The functions are async and shaped
  * like the real thing, so Firebase Auth and Firestore can replace this one file.
  */
+import { addFound, mergeFound } from './dex';
 import { emptySave, type Save } from './rules';
 
 export interface Account {
@@ -57,7 +58,14 @@ export const currentAccount = () => listAccounts().find((a) => a.uid === read<st
 export function loadSave(uid: string | null): Save {
   // Older saves had one switch for all sound.
   const { muted, ...saved } = read<Partial<Save> & { muted?: boolean }>(saveKey(uid), {});
-  return { ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...saved, owner: uid };
+  return upgrade({ ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...saved, owner: uid }, !saved.found);
+}
+
+/** Saves from before the Pokédex: count the cards we still know were named. */
+export function upgrade(save: Save, old: boolean): Save {
+  if (!old) return save;
+  const named = [...save.caught, ...(save.run?.result === 'right' && save.run.question ? [save.run.question.card] : [])];
+  return { ...save, found: named.reduce(addFound, {}) };
 }
 const soundOf = ({ musicOff, effectsOff }: Save) => ({ musicOff, effectsOff });
 export const storeSave = (save: Save) => write(saveKey(save.owner), save);
@@ -85,6 +93,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
     answered: account.answered + guest.answered,
     correct: account.correct + guest.correct,
     caught: [...account.caught, ...guest.caught.filter((c) => !known.has(c.id))],
+    found: mergeFound(account.found, guest.found),
     history: [...account.history, ...guest.history].sort((a, b) => b.score - a.score || b.cards - a.cards).slice(0, 10),
     ...soundOf(guest),
   };

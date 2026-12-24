@@ -9,10 +9,12 @@ import { Close, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
 import { useLayout } from './ui/layout';
+import { PokedexMain, PokedexSide } from './ui/Pokedex';
+import { countFound, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
 import { HelpMain, HelpSide, PlayMain, PlaySide, isRecord } from './ui/Play';
 
-type Page = 'play' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks';
+type Page = 'play' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks';
 
 const TINTS: Record<string, string> = {
   Fire: '#f0b08a', Water: '#93c6e8', Grass: '#a9d59a', Lightning: '#f2dd86', Psychic: '#cdb2e0', Fighting: '#d9b093',
@@ -33,6 +35,9 @@ export default function App() {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  /** The region and Pokémon being looked at in the Pokédex. */
+  const [region, setRegion] = useState(0);
+  const [species, setSpecies] = useState<number | null>(null);
   /** Where the sound settings hang, while they are open. */
   const [soundAt, setSoundAt] = useState<{ top: number; right: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -102,6 +107,16 @@ export default function App() {
     return () => { clearTimeout(fanfare); clearTimeout(timer); };
   }, [won]);
 
+  const wear = useCallback((avatar: string, note = 'Avatar changed') => {
+    if (!account) return;
+    const changed = { ...account, avatar };
+    setAccount(changed);
+    setDraft(changed);
+    void updateAccount(changed);
+    setToast(note);
+    play('hint');
+  }, [account]);
+
   /** Sends an action to the rules, with the matching sound. */
   const act = useCallback((action: Action) => {
     if (action.type === 'answer' && run?.question) {
@@ -111,7 +126,11 @@ export default function App() {
     else if (action.type === 'hint' || action.type === 'catch') play(action.type);
     else play('tap');
     dispatch(action);
-  }, [run]);
+    // An avatar from a caught card lasts as long as the card is kept.
+    const gone = action.type === 'release' ? action.id : action.type === 'catch' ? action.release : undefined;
+    const lost = gone && save.caught.find((c) => c.id === gone)?.image;
+    if (lost && lost === account?.avatar && !AVATARS.includes(lost)) wear(AVATARS[0], 'Back to a starter avatar');
+  }, [run, save.caught, account, wear]);
 
   const welcome = (who: Account, theirs: Save, greeting: string) => {
     dispatch({ type: 'switch', save: theirs });
@@ -155,6 +174,7 @@ export default function App() {
 
   const openTo = (to: Page, fresh = false) => {
     if (to === 'account') { setAfter('ranks'); setStep('start'); setDraft(account ?? blankDraft()); }
+    if (to === 'dex') setSpecies(null);
     if (to === 'play' && !active) dispatch({ type: 'start', date: new Date().toISOString() });
     setFailed(false);
     setPage(to);
@@ -229,6 +249,7 @@ export default function App() {
           <small>{active ? `${run.score} points, ${run.lives} ${run.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
         </button>
         {active && <button className="menu-new" onClick={() => { dispatch({ type: 'start', date: new Date().toISOString() }); openTo('play', true); }}><span>New run</span></button>}
+        <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
         <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
         <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
         <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>{badge}</small></button>
@@ -239,6 +260,7 @@ export default function App() {
 
   const main = {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
+    dex: <PokedexMain {...{ found: save.found, region, chosen: species, setRegion }} />,
     cards: <CardsMain card={chosen} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain />,
@@ -246,8 +268,9 @@ export default function App() {
     ranks: <RanksMain ranks={ranks} me={account?.uid ?? null} />,
   }[page];
   const side = {
-    play: <PlaySide save={save} dispatch={act} restart={restart} close={shut} rank={rank} join={() => join(run?.over ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} />,
-    cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} />,
+    play: <PlaySide save={save} dispatch={act} restart={restart} close={shut} rank={rank} join={() => join(run?.over ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} avatar={account?.avatar ?? null} wear={wear} />,
+    dex: <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} />,
+    cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
     account: <AccountSide {...{ save, account, draft, setDraft, step, setStep, busy, enter, leave }} submit={submitProfile} />,

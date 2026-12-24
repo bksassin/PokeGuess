@@ -4,8 +4,10 @@ import type { Card } from '../game/rules';
 import { play } from '../sound';
 import { Close, Enlarge } from './icons';
 
+type Picture = Pick<Card, 'name' | 'image' | 'imageLarge'>;
+
 /** Covers a card with a button that opens it as large as the screen allows. */
-export function Zoom({ card }: { card: Card }) {
+export function Zoom({ card }: { card: Picture }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -15,7 +17,7 @@ export function Zoom({ card }: { card: Card }) {
   );
 }
 
-function BigCard({ card, done }: { card: Card; done: () => void }) {
+function BigCard({ card, done }: { card: Picture; done: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sharp, setSharp] = useState(false);
   useEffect(() => {
