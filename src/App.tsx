@@ -174,6 +174,8 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      // An enlarged card handles its own keys.
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === 'Escape' && soundAt) return setSoundAt(null);
       if (!open) {
         const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

@@ -146,8 +146,9 @@ p { line-height: 1.35; }
 .card-name { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(#000 9%, transparent 30%); mask-image: linear-gradient(#000 9%, transparent 30%); transition: opacity 0.5s; }
 .card-name img { filter: blur(6cqw); transform: scale(1.2); }
 .card-shown .card-name { opacity: 0; }
-.card-right::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 38%, #fff9 48%, #9fe8ff77 53%, transparent 63%) 220% 0 / 250% 100%; animation: foil 0.9s 0.15s ease-out; }
-@keyframes foil { to { background-position: -60% 0; } }
+.card-enlarge { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; cursor: zoom-in; }
+.card-enlarge:focus-visible { outline-offset: -3px; }
+.card-enlarge svg { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--screen); color: #fff; }
 .card-wrong { animation: shake 0.35s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 
@@ -376,3 +377,15 @@ p { line-height: 1.35; }
 .card-ghost { width: calc(var(--u) * 34); aspect-ratio: 245 / 342; border: 3px dashed #bff0dc66; border-radius: 10px; display: grid; place-items: center; }
 .screen-wait .card-ghost .ball { animation: none; }
 @media (orientation: landscape) { .boot-skip { left: auto; right: calc(env(safe-area-inset-right) + 20px); } }
+
+/* ---------- Enlarged card ---------- */
+.zoom { --tap: 48px; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; cursor: zoom-out; }
+.zoom[open] { display: grid; place-items: center; }
+.zoom::backdrop { background: #071215e6; }
+/* As large as fits while leaving the close button clear, either above the card or beside it. */
+.zoom-card { position: relative; width: min(100vw - 24px, 734px, max((100dvh - 128px) * 0.7164, min((100dvh - 24px) * 0.7164, 100vw - 136px))); aspect-ratio: 245 / 342; border-radius: 4.5% / 3.2%; overflow: hidden; animation: zoom-in 0.2s var(--ease); }
+.zoom-card img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zoom-card img + img { opacity: 0; transition: opacity 0.2s; }
+.zoom-card img[data-on='true'] { opacity: 1; }
+.zoom .zoom-close { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); }
+@keyframes zoom-in { from { transform: scale(0.7); opacity: 0; } }

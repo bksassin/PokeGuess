@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { Ball, Lock } from './icons';
+import { Story } from './Play';
+import { Zoom } from './Zoom';
 import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
 
 export function CardsMain({ card }: { card: Card | null }) {
+  const [readingId, setReadingId] = useState<string | null>(null);
   if (!card) return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>Cards you catch show up here.</p></div>;
+  const reading = readingId === card.id;
+  const text = card.flavor || (card.artist && `Illustrated by ${card.artist}`);
   return (
-    <div className="screen">
-      <div className="screen-row">
-        <figure className="card card-shown" key={card.id}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /></figure>
-        <dl className="readout">
-          {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
-            <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>
-          ))}
-        </dl>
-      </div>
-      <div className="message"><strong>{card.name}</strong><span>{card.flavor || (card.artist && `Illustrated by ${card.artist}`)}</span></div>
+    <div className={`screen screen-card is-shown ${reading ? 'is-reading' : ''}`}>
+      <figure className="card card-shown" key={card.id}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} /></figure>
+      <strong className="message">{card.name}</strong>
+      <dl className="readout">
+        {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
+          <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      {text && <Story key={`story-${card.id}`} text={text} open={reading} toggle={() => setReadingId(reading ? null : card.id)} />}
     </div>
   );
 }

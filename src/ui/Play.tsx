@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GUESSES, POINTS, START_LIVES, badgeFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
 import { Ball } from './icons';
+import { Zoom } from './Zoom';
 
 const dexNo = (n: number) => String(n).padStart(4, '0');
 
@@ -45,6 +46,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
         <img className="card-under" src={card.image} alt="" draggable={false} />
         <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
         <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
+        {shown && <Zoom card={card} />}
       </figure>
       <strong className="message" role="status">{message}</strong>
       <dl className="readout">
@@ -58,7 +60,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
 }
 
 /** The card's description. When it doesn't fit, a button gives it the space the details were using. */
-function Story({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }) {
+export function Story({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
