@@ -108,7 +108,15 @@ const base = import.meta.env.DEV
   ? 'http://127.0.0.1:8085/v1/projects/demo-pokeguess/databases/(default)/documents'
   : 'https://firestore.googleapis.com/v1/projects/pokeguess-601ax/databases/(default)/documents';
 
-/** The events players may see. */
+/** Makes a proper event out of whatever is stored: one added by hand in the Firebase console may lack anything. */
+export function complete(id: string, d: Record<string, unknown>): GameEvent {
+  const text = (v: unknown) => (typeof v === 'string' ? v : ''), day = (v: unknown) => (Number.isInteger(v) ? v as number : NaN);
+  const three = (v: unknown) => [0, 1, 2].map((i) => text(Array.isArray(v) ? v[i] : ''));
+  const winners = (Array.isArray(d.winners) ? d.winners : []).filter((w) => text(w?.uid) && text(w?.name)) as Winner[];
+  return { id, title: text(d.title), from: day(d.from), to: day(d.to), prizes: three(d.prizes), gifts: three(d.gifts), ships: d.ships !== false, rules: text(d.rules), shown: d.shown === true, winners };
+}
+
+/** The events players may see, leaving out any that aren't finished. */
 export async function fetchEvents(): Promise<GameEvent[]> {
   const answer = await fetch(`${base}:runQuery`, {
     method: 'POST',
@@ -119,7 +127,7 @@ export async function fetchEvents(): Promise<GameEvent[]> {
   });
   if (!answer.ok) throw new Error(`events: ${answer.status}`);
   const rows = await answer.json() as { document?: { name: string; fields: Fields } }[];
-  return rows.flatMap(({ document: d }) => (d ? [{ ...fields(d.fields), id: d.name.split('/').at(-1)! } as unknown as GameEvent] : []));
+  return rows.flatMap(({ document: d }) => (d ? [complete(d.name.split('/').at(-1)!, fields(d.fields ?? {}))] : [])).filter((e) => !eventProblem(e));
 }
 
 export async function fetchPhotos(id: string): Promise<Photos> {

@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore/lite';
 import { completeSave, rememberEmail, type Account } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
-import { fetchEvents, total, type GameEvent, type Photos } from './events';
+import { complete, fetchEvents, total, type GameEvent, type Photos } from './events';
 import { MAX_PER_CARD, type Save } from './rules';
 
 const TEST = import.meta.env.DEV;
@@ -175,7 +175,7 @@ export const isAdmin = async (uid: string) => (await getDoc(doc(db, 'admins', ui
 /** All events, the hidden ones too. Only for whoever manages them. */
 export async function fetchAllEvents(): Promise<GameEvent[]> {
   const found = await getDocs(query(collection(db, 'events'), limit(100)));
-  return found.docs.map((d) => ({ ...d.data(), id: d.id }) as GameEvent).sort((a, b) => b.from - a.from);
+  return found.docs.map((d) => complete(d.id, d.data())).sort((a, b) => (b.from || 0) - (a.from || 0));
 }
 export async function fetchAllPhotos(id: string): Promise<Photos> {
   return (await getDoc(doc(db, 'photos', id))).data()?.photos ?? [];

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { dayNumber } from './daily';
 import { reconcile } from './accounts';
-import { eventProblem, featured, fromField, giftsFor, nameGifts, onlyGifts, past, phaseOf, plain, rarestGifts, showDay, toField, total, unclaimed, whenText, withGifts, type GameEvent } from './events';
+import { complete, eventProblem, featured, fromField, giftsFor, nameGifts, onlyGifts, past, phaseOf, plain, rarestGifts, showDay, toField, total, unclaimed, whenText, withGifts, type GameEvent } from './events';
 import { emptySave, reduce } from './rules';
 
 const event = (extra: Partial<GameEvent> = {}): GameEvent => ({ id: 'a', title: 'January', from: 9, to: 39, prizes: ['Card', 'Box', 'Plush'], rules: '', shown: true, winners: [], ...extra });
@@ -85,4 +85,16 @@ it('names prizes after their gifts, but never over a real prize', () => {
   const real = withGifts(event({ prizes: ['Graded card', '', ''] }), rarestGifts());
   expect(real.prizes[0]).toBe('Graded card');
   expect(onlyGifts(real)).toBe(false);
+});
+
+it('copes with events that were added by hand', () => {
+  for (const odd of [{}, { on: true }, { title: 3, prizes: 'x', from: '2027', winners: [null, {}], gifts: [1] }, { shown: true, title: 'Half' }]) {
+    const e = complete('a', odd);
+    expect(e).toMatchObject({ prizes: ['', '', ''], gifts: ['', '', ''], winners: [] });
+    expect(eventProblem(e)).not.toBeNull();
+    expect(e).not.toHaveProperty('on');
+  }
+  const whole = event({ gifts: ['', '', ''], ships: true, winners });
+  const { id, ...stored } = whole;
+  expect(complete(id, stored)).toEqual(whole);
 });

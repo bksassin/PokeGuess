@@ -42,7 +42,7 @@ async function shrink(file: File): Promise<string> {
 export interface Making { event: GameEvent; photos: Photos }
 const blank = (day: number): Making => ({ event: { id: '', title: '', from: day + 1, to: day + 30, prizes: ['', '', ''], gifts: ['', '', ''], ships: true, rules: '', shown: false, winners: [] }, photos: [] });
 
-const stateOf = (e: GameEvent, day: number) => (!e.shown ? 'Draft' : e.winners.length ? 'Winners announced' : { soon: 'Published, starts later', on: 'On now', over: 'Over: check the winners' }[phaseOf(e, day)]);
+const stateOf = (e: GameEvent, day: number) => (eventProblem(e) ? 'Not finished: players can\'t see it' : !e.shown ? 'Draft' : e.winners.length ? 'Winners announced' : { soon: 'Published, starts later', on: 'On now', over: 'Over: check the winners' }[phaseOf(e, day)]);
 
 interface Props { day: number; making: Making | null; setMaking: (m: Making | null) => void; say: (text: string) => void; changed: () => void; back: () => void; preview: (win: Win) => void }
 
@@ -77,7 +77,7 @@ export default function Admin({ day, making, setMaking, say, changed, back, prev
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="event-list scroll">
           {events?.map((e) => (
-            <button key={e.id} disabled={busy} onClick={() => edit(e)}><strong>{e.title}</strong><span>{showDay(e.from)} to {showDay(e.to)}</span><small>{stateOf(e, day)}</small></button>
+            <button key={e.id} disabled={busy} onClick={() => edit(e)}><strong>{e.title || 'Untitled event'}</strong><span>{Number.isInteger(e.from) && Number.isInteger(e.to) ? `${showDay(e.from)} to ${showDay(e.to)}` : 'No dates yet'}</span><small>{stateOf(e, day)}</small></button>
           ))}
           {!events && busy && <p role="status">Loading…</p>}
           {events?.length === 0 && <p>No events yet. Make one, see how it looks, and publish it when it's ready.</p>}
@@ -110,7 +110,7 @@ export default function Admin({ day, making, setMaking, say, changed, back, prev
     return (
       <div className="panel">
         <h2>Delete this event?</h2>
-        <p>{event.title} and its prize photos are removed for good. To hide it from players instead, take it down.</p>
+        <p>{event.title || 'This untitled event'} and its prize photos are removed for good. To hide it from players instead, take it down.</p>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="actions push">
           <button className="key key-white" disabled={busy} onClick={() => attempt(async () => { await (await online()).deleteEvent(event.id); leave(); say('Event deleted'); changed(); await load(); })}>Delete forever</button>
@@ -172,7 +172,7 @@ export default function Admin({ day, making, setMaking, say, changed, back, prev
   return (
     <div className="panel">
       <div className="event-form scroll">
-        <p className="event-state"><strong>{event.id ? stateOf(event, day) : 'New event'}</strong>{event.id && <button className="text-link" onClick={() => setDeleting(true)}>Delete</button>}</p>
+        <p className="event-state"><strong>{event.id ? stateOf(event, day) : 'New event'}</strong>{event.id && <button className="text-link" onClick={() => { setProblem(null); setDeleting(true); }}>Delete</button>}</p>
         <label className="field"><span>Title</span><input value={event.title} maxLength={40} onChange={(e) => change({ title: e.target.value })} /></label>
         <div className="event-dates">
           <label className="field"><span>First day</span><input type="date" value={Number.isInteger(event.from) ? toField(event.from) : ''} onChange={setDate('from')} /></label>
