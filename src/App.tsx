@@ -361,9 +361,10 @@ export default function App() {
     : page === 'packs' ? (revealing ? null : 100)
     : page === 'modes' ? (mode === 'sets' ? 76 : null)
     : page === 'account' ? (account || user.newcomer ? 92 : null)
-    : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72 : null;
+    : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72
+    : page === 'trainer' && save.history.length > 3 ? 104 : null;
   // Browsing gets the room; a card that was picked gets the screen.
-  const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes';
+  const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes' || page === 'trainer';
   useEffect(() => setGrip(null), [open, page, book, species, openedSet, setCard, mode, revealing]);
 
   const main = {

@@ -84,7 +84,7 @@ export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSide
 
 export function TrainerMain({ save }: { save: Save }) {
   return (
-    <div className="screen screen-text scroll" tabIndex={0}>
+    <div className="screen screen-text screen-trainer scroll" tabIndex={0}>
       <h2>Level {levelOf(save.xp).level}</h2>
       <LevelBar xp={save.xp} />
       <h2>Badges</h2>
@@ -110,7 +110,7 @@ export function TrainerSide({ save }: { save: Save }) {
     <div className="panel">
       <h2>Trainer record</h2>
       <div className="stats">
-        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`], ['Dailies in a row', save.dailyRecord.bestStreak]].map(([k, v]) => (
+        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`], ['Daily streak', save.dailyRecord.bestStreak]].map(([k, v]) => (
           <div className="lcd" key={k}><span>{k}</span><b>{v}</b></div>
         ))}
       </div>

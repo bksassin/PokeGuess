@@ -608,13 +608,13 @@ p { line-height: 1.35; }
 @keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(4px); } } @keyframes bob-flip { from { transform: translateY(-3px) scaleX(-1); } to { transform: translateY(4px) scaleX(-1); } }
 .fx-scene .twinkle { animation-name: twinkle; animation-timing-function: ease-in-out; } .fx-scene .spin { animation-name: spin; }
 .fx-scene :is(.glow, .glint, .float, .sway, .sway-little, .ooze) { animation-direction: alternate; animation-timing-function: ease-in-out; }
-.fx-scene .glow { animation-name: glow; } @keyframes glow { from { transform: scale(0.94) rotate(-4deg); } to { transform: scale(1.08) rotate(6deg); } }
+.fx-scene .glow { animation-name: fx-gleam; } @keyframes fx-gleam { from { transform: scale(0.94) rotate(-4deg); } to { transform: scale(1.08) rotate(6deg); } }
 .fx-scene .glint { animation-name: glint-in; } @keyframes glint-in { from { opacity: 0.2; } to { opacity: 1; } }
 .fx-scene .float { animation-name: float-by; } @keyframes float-by { from { transform: translateY(-4px) rotate(-8deg); } to { transform: translateY(5px) rotate(8deg); } }
 .fx-scene .sway { animation-name: sway; } @keyframes sway { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
 .fx-scene .sway-little { animation-name: sway-little; } @keyframes sway-little { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 .fx-scene .ooze { animation-name: ooze; } @keyframes ooze { from { transform: scaleY(0.6); } to { transform: scaleY(1.9); } }
-.fx-scene .pop { animation-name: pop; } @keyframes pop { 0% { opacity: 0; transform: translateY(10px) scale(0.2); } 60% { opacity: 1; transform: translateY(0) scale(1); } 72% { opacity: 0; transform: scale(1.7); } 100% { opacity: 0; } }
+.fx-scene .pop { animation-name: fx-pop; } @keyframes fx-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.2); } 60% { opacity: 1; transform: translateY(0) scale(1); } 72% { opacity: 0; transform: scale(1.7); } 100% { opacity: 0; } }
 .fx-scene .flicker { animation-name: flicker; filter: drop-shadow(0 0 3px currentColor); } @keyframes flicker { 0%, 100% { opacity: 1; } 42% { opacity: 1; } 44% { opacity: 0.25; } 47% { opacity: 1; } 50% { opacity: 0.35; } 54% { opacity: 1; } 80% { opacity: 0.55; } }
 .fx-scene .blink { animation-name: blink; } @keyframes blink { 0%, 12% { opacity: 0; transform: scaleY(0.1); } 18%, 46% { opacity: 1; transform: none; } 48% { transform: scaleY(0.1); } 50%, 76% { opacity: 1; transform: none; } 84%, 100% { opacity: 0; transform: scaleY(0.1); } }
 .fx-scene .strike { animation-name: strike; } @keyframes strike { 0%, 70%, 100% { opacity: 0; transform: translateY(-12px); } 72%, 76% { opacity: 1; transform: none; } 78% { opacity: 0.2; } 80%, 86% { opacity: 1; transform: none; } }
@@ -718,6 +718,12 @@ p { line-height: 1.35; }
 .roomy .page-main .trainer-card .avatar { width: 46px; margin: 0 0 0 10px; grid-row: 1 / 3; } .roomy .page-main .trainer-card h2 { font-size: 24px; } .roomy .page-main .trainer-card p:last-child { display: none; }
 .roomy .page-main .screen-card { display: grid; grid-template: 1fr / 1fr; place-items: center; } .roomy .page-main .screen-card > :not(.message) { display: none; } .roomy .page-main .screen-card .message { grid-area: 1 / 1; }
 .roomy .page-main .card-ghost { display: none; }
+/* Trainer record: the badges line up beside each other, and the best runs get the room. */
+.roomy .page-main .screen-trainer { display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: hidden; } .roomy .page-main .screen-trainer > * { margin: 0; flex: none; } .roomy .page-main .screen-trainer > h2 { display: none; }
+.roomy .page-main .badges { display: flex; justify-content: space-evenly; gap: 6px; } .roomy .page-main .badges i { width: 34px; height: 34px; } .roomy .page-main .badges :is(span, small) { display: none; }
+.roomy .page-side .stats { grid-template-columns: repeat(6, 1fr); gap: 6px; } .roomy .stats > * { grid-column: span 2; } .roomy .stats > :nth-last-child(-n + 2) { grid-column: span 3; }
+.short.roomy .page-main .badges { display: grid; grid-template-columns: repeat(3, 34px); justify-content: center; gap: 12px 16px; margin-top: 8px; }
+.short.roomy .stats { grid-column: 1 / -1; grid-template-columns: repeat(5, auto); } .short.roomy .stats > :nth-child(n) { grid-column: auto; } .short.roomy .stats .lcd b { font-size: 17px; }
 .roomy.portrait .packs-main { flex-direction: row; justify-content: center; gap: 18px; text-align: left; }
 .roomy .packs-main .pack { height: 86cqh; } .roomy.portrait .packs-main .pack b { display: none; } .roomy.portrait .pack-ball { width: 32cqh; border-width: 2px; }
 .kinds button { background: var(--red-deep); padding: 0 4px; white-space: nowrap; } .kinds small { font-weight: 500; opacity: 0.85; }
