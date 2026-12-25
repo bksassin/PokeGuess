@@ -17,7 +17,7 @@ service cloud.firestore {
         && url.matches('^https://images[.](pokemontcg[.]io/[A-Za-z0-9]+/[A-Za-z0-9_!-]+[.]png|scrydex[.]com/pokemon/[A-Za-z0-9_-]+/small)$');
     }
     // A frame around the avatar, if any. A test keeps the list the same as in src/game/rewards.ts.
-    function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:gold', 'frame:ember']; }
+    function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:frost', 'frame:toxic', 'frame:candy', 'frame:gold', 'frame:prism', 'frame:galaxy', 'frame:aurora', 'frame:thunder', 'frame:shadow', 'frame:ember']; }
     function trainer(uid) { return /databases/$(database)/documents/trainers/$(uid); }
     function nameDoc(name) { return /databases/$(database)/documents/names/$(name.lower()); }
 

@@ -57,6 +57,8 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   const latest = useRef({ save, account });
   latest.current = { save, account };
   const changed = useRef(save.changed ?? 0);
+  /** When a save put together from two devices was last changed by the player. */
+  const joined = useRef<number | null>(null);
   const stored = useRef<Save>(save);
   const timer = useRef(0);
   const syncing = useRef<Promise<void> | null>(null);
@@ -94,9 +96,13 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
         if (!mine()) return;
         if ('stamp' in answer) { meta.seen = answer.stamp; break; }
         meta.seen = answer.other.stamp;
-        merge(answer.other.save, (answer.other.save.changed ?? 0) > changed.current);
+        const theirs = answer.other.save.changed ?? 0;
+        // Putting copies together isn't a change by the player, so it must not win from one made elsewhere.
+        joined.current = Math.max(theirs, changed.current);
+        merge(answer.other.save, theirs > changed.current);
         // Let the merged save reach the screen before it is sent.
         await new Promise((r) => setTimeout(r, 50));
+        joined.current = null;
       }
       write(syncKey(who.uid), meta);
       const now = latest.current.save;
@@ -122,7 +128,8 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   useEffect(() => {
     if (save === stored.current) return;
     stored.current = save;
-    changed.current = Date.now();
+    changed.current = joined.current ?? Date.now();
+    joined.current = null;
     storeSave({ ...save, changed: changed.current });
     if (!save.owner) return;
     dirty.current = true;

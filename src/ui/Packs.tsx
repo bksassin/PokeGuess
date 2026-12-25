@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { drawPack, itemById, ITEMS, levelOf, packsLeft, PACK_SIZE, XP, type Item } from '../game/rewards';
+import { drawPack, itemById, ITEMS, levelOf, nextPack, packsLeft, PACK_SIZE, XP, type Item } from '../game/rewards';
 import type { Save } from '../game/rules';
 import { play } from '../sound';
 import { Avatar } from './Account';
@@ -7,12 +7,13 @@ import { Lock } from './icons';
 
 const packs = (n: number) => `${n} ${n === 1 ? 'pack' : 'packs'}`;
 
-/** Level and progress to the next one, as a thin bar. */
-export function LevelBar({ xp }: { xp: number }) {
+/** Level and progress to the next one, as a thin bar. It can name the next level with a pack. */
+export function LevelBar({ xp, ahead }: { xp: number; ahead?: boolean }) {
   const { level, into, need } = levelOf(xp);
   return (
     <div className="level" role="progressbar" aria-label={`Level ${level}`} aria-valuenow={into} aria-valuemin={0} aria-valuemax={need} aria-valuetext={`${need - into} XP to level ${level + 1}`}>
       <b>Lv {level}</b><i><span key={level} style={{ width: `${(into / need) * 100}%` }} /></i>
+      {ahead && <b>Pack at Lv {nextPack(xp).level}</b>}
     </div>
   );
 }
@@ -102,7 +103,7 @@ interface PacksSideProps { save: Save; opening: Opening; use: (item: Item) => vo
 /** Right page: everything there is to find, and what is being used. */
 export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDaily }: PacksSideProps) {
   const left = packsLeft(save);
-  const { level, into, need } = levelOf(save.xp);
+  const next = nextPack(save.xp);
   const has = (item: Item) => save.items.includes(item.id) && !opening.unseen.includes(item.id);
   const [tab, setTab] = useState<Item['kind']>('skin');
   const list = (kind: Item['kind'], title: string) => {
@@ -122,7 +123,7 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
   return (
     <div className="panel packs-side">
       <h2>My prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
-      <LevelBar xp={save.xp} />
+      <LevelBar xp={save.xp} ahead />
       <div className="books kinds" role="group" aria-label="Kind of prize">
         {([['skin', 'Colors'], ['frame', 'Frames'], ['avatar', 'Avatars']] as const).map(([kind, name]) => {
           const all = ITEMS.filter((i) => i.kind === kind);
@@ -136,7 +137,7 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
       </div>
       {left > 0 || opening.busy
         ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>
-        : dailyDone ? <p>Next pack at level {level + 1}: {need - into} XP to go.</p>
+        : dailyDone ? <p>Next pack at level {next.level}: {next.left} XP to go, or play tomorrow's Daily.</p>
         : <button className="key key-yellow" onClick={toDaily}>Play the Daily for a pack</button>}
     </div>
   );

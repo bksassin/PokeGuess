@@ -3,7 +3,7 @@
  * earned, never sold, and nothing in them changes the score or fills the Pokédex.
  */
 export type Tier = 1 | 2 | 3;
-export type Fx = 'sheen' | 'sunset' | 'frost' | 'blossom' | 'storm' | 'midnight' | 'aurora' | 'magma' | 'galaxy' | 'prism' | 'gold' | 'master';
+export type Fx = 'toxic' | 'coral' | 'candy' | 'neon' | 'shadow' | 'thunder' | 'holo' | 'sunset' | 'frost' | 'blossom' | 'storm' | 'midnight' | 'aurora' | 'magma' | 'galaxy' | 'prism' | 'gold' | 'master';
 export interface Item {
   id: string;
   kind: 'avatar' | 'skin' | 'frame';
@@ -21,17 +21,20 @@ const item = (kind: Item['kind'], id: string, name: string, tier: Tier, look: st
 
 const shiny = (id: Fx, name: string, tier: Tier, look: string, only?: string) => ({ ...item('skin', id, name, tier, look, only), fx: id });
 
-/** Colors for the Pokédex. White text sits on them, so none may be light. The rarer ones move. */
+/** Colors for the Pokédex. White text sits on them, so none may be light. The common ones are plain, so the moving ones stay special. */
 const SKINS: Item[] = [
-  item('skin', 'ocean', 'Ocean', 1, '#1c4f96'), item('skin', 'forest', 'Forest', 1, '#24703d'), item('skin', 'teal', 'Lagoon', 1, '#12706b'), item('skin', 'graphite', 'Graphite', 1, '#4a5059'),
-  { ...item('skin', 'rose', 'Rose', 1, '#b8326f'), fx: 'sheen' }, { ...item('skin', 'violet', 'Violet', 1, '#6a3fb0'), fx: 'sheen' },
+  item('skin', 'ocean', 'Ocean', 1, '#1c4f96'), item('skin', 'forest', 'Forest', 1, '#24703d'), item('skin', 'teal', 'Lagoon', 1, '#12706b'), item('skin', 'graphite', 'Graphite', 1, '#4a5059'), item('skin', 'rose', 'Rose', 1, '#b8326f'), item('skin', 'violet', 'Violet', 1, '#6a3fb0'),
   shiny('sunset', 'Sunset', 2, '#a8431a'), shiny('frost', 'Frost', 2, '#2a5f8f'), shiny('blossom', 'Blossom', 2, '#a23a68'), shiny('storm', 'Storm', 2, '#39424f'), shiny('midnight', 'Midnight', 2, '#232a4d'),
+  shiny('toxic', 'Toxic', 2, '#43205f'), shiny('coral', 'Coral Reef', 2, '#0f5c80'), shiny('candy', 'Cotton Candy', 2, '#8a3f8f'),
   shiny('aurora', 'Aurora', 3, '#11504f'), shiny('magma', 'Magma', 3, '#551212'), shiny('galaxy', 'Galaxy', 3, '#38206b'), shiny('prism', 'Prism', 3, '#6b2a6b'), shiny('gold', 'Solid Gold', 3, '#84600a'),
+  shiny('neon', 'Neon', 3, '#1a1033'), shiny('shadow', 'Shadow', 3, '#1d1426'), shiny('thunder', 'Thunder', 3, '#1f2547'), shiny('holo', 'Hologram', 3, '#4b5f86'),
   shiny('master', 'Master', 3, '#4d1f7a', '30 Dailies in a row'),
 ];
+/** Frames: the common ones plain. The moving colors of the others are in styles.css, by id; firestore.rules lists the ids too. */
 const FRAMES = [
   item('frame', 'leaf', 'Leaf', 1, '#4cc764'), item('frame', 'wave', 'Wave', 1, '#36a3ff'), item('frame', 'spark', 'Spark', 1, '#ffe04a'), item('frame', 'flame', 'Flame', 1, '#ff7a2b'),
-  item('frame', 'psychic', 'Psychic', 2, '#c77dff'), item('frame', 'silver', 'Silver', 2, '#dfe7ec'), item('frame', 'gold', 'Gold', 3, '#ffcb1f'),
+  item('frame', 'psychic', 'Psychic', 2, '#c77dff'), item('frame', 'silver', 'Silver', 2, '#dfe7ec'), item('frame', 'frost', 'Frost', 2, '#8fe3ff'), item('frame', 'toxic', 'Toxic', 2, '#a6e22e'), item('frame', 'candy', 'Candy', 2, '#ff8ac6'),
+  item('frame', 'gold', 'Gold', 3, '#ffcb1f'), item('frame', 'prism', 'Prism', 3, '#ff6ad5'), item('frame', 'galaxy', 'Galaxy', 3, '#8a5bff'), item('frame', 'aurora', 'Aurora', 3, '#3dffb0'), item('frame', 'thunder', 'Thunder', 3, '#ffe94a'), item('frame', 'shadow', 'Shadow', 3, '#a01fff'),
   item('frame', 'ember', 'Ember', 3, '#ff4d2e', '7 Dailies in a row'),
 ];
 /** Very rare cards only: name, id, card and tier. The ids are what saves remember, so they stay when a card changes. */
@@ -69,15 +72,26 @@ export function levelOf(xp: number) {
   while (into >= costOf(level)) into -= costOf(level++);
   return { level, into, need: costOf(level) };
 }
+/** The first new level comes with a pack, so there is one early on. After that every third one does. */
+const hasPack = (level: number) => level % 3 === 2;
+const packsBy = (level: number) => Math.floor((level + 1) / 3);
+/** Whether going from one level to another passed one with a pack. */
+export const packsBetween = (from: number, to: number) => packsBy(to) - packsBy(from);
+/** The next level with a pack, and the experience still needed for it. */
+export function nextPack(xp: number) {
+  let { level, into, need } = levelOf(xp), left = need - into;
+  while (!hasPack(++level)) left += costOf(level);
+  return { level, left };
+}
 
 export interface Packs { earned: number; opened: number }
 /** The parts of a save that hold rewards. */
 export interface Rewards { xp: number; packs: Packs; items: string[]; skin?: string; frame?: string }
 export const packsLeft = ({ packs }: Pick<Rewards, 'packs'>) => Math.max(0, packs.earned - packs.opened);
 
-/** Every new level comes with a pack. */
+/** Adds experience, and the packs of any level reached with it. */
 export function addXp<T extends Rewards>(save: T, xp: number): T {
-  const up = levelOf(save.xp + xp).level - levelOf(save.xp).level;
+  const up = packsBetween(levelOf(save.xp).level, levelOf(save.xp + xp).level);
   return { ...save, xp: save.xp + xp, packs: { ...save.packs, earned: save.packs.earned + up } };
 }
 
@@ -128,5 +142,5 @@ export function openPack<T extends Rewards>(save: T, got: string[]): T {
 /** Cards named before levels existed still count, with a few packs to start with. */
 export function welcome(correct: number): Pick<Rewards, 'xp' | 'packs'> {
   const xp = correct * XP.first;
-  return { xp, packs: { earned: Math.min(5, levelOf(xp).level - 1), opened: 0 } };
+  return { xp, packs: { earned: Math.min(5, packsBy(levelOf(xp).level)), opened: 0 } };
 }

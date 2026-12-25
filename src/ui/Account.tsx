@@ -6,11 +6,16 @@ import { badgeFor, type Save } from '../game/rules';
 import { Google } from './icons';
 
 /** A round picture, with the player's frame around it. */
+/** Sparkles on a rare frame, placed by styles.css. */
+export const Sparks = () => <>{[0, 1, 2, 3].map((i) => <s key={i} className="spark" />)}</>;
+
 export function Avatar({ src, frame }: { src: string | null; frame?: string }) {
   const ring = itemById(frame);
   return (
     <span className="avatar" data-ring={ring?.kind === 'frame' ? ring.tier : undefined} data-frame={ring?.id} aria-hidden="true"
-      style={{ '--pic': src ? `url("${src}")` : 'none', ...(ring && { '--frame': ring.look }) } as CSSProperties} />
+      style={{ '--pic': src ? `url("${src}")` : 'none', ...(ring && { '--frame': ring.look }) } as CSSProperties}>
+      {ring?.kind === 'frame' && ring.tier > 1 && <Sparks />}
+    </span>
   );
 }
 

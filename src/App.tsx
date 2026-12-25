@@ -3,7 +3,7 @@ import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
 import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
-import { itemById, levelOf, packsLeft, type Item } from './game/rewards';
+import { itemById, levelOf, packsBetween, packsLeft, type Item } from './game/rewards';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
@@ -138,7 +138,7 @@ export default function App() {
     // Only levels reached by playing here are news.
     if (level <= before || owner !== save.owner || !open || !['play', 'packs'].includes(page)) return;
     // Whatever the card itself had to say comes first.
-    const timer = setTimeout(() => { setToast(`Level ${level}! You earned a pack`); play('level'); }, page === 'packs' ? 3000 : 1500);
+    const timer = setTimeout(() => { setToast(`Level ${level}!${packsBetween(before, level) ? ' You earned a pack' : ''}`); play('level'); }, page === 'packs' ? 3000 : 1500);
     return () => clearTimeout(timer);
     // Only a change of level matters here.
   }, [level, save.owner]);

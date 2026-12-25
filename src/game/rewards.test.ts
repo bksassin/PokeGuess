@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { completeSave, mergeSaves, reconcile } from './accounts';
-import { addXp, costOf, dailyReward, drawPack, ITEMS, itemById, levelOf, nextBigDay, openPack, packsLeft, XP } from './rewards';
+import { addXp, costOf, dailyReward, drawPack, ITEMS, itemById, levelOf, nextBigDay, nextPack, openPack, packsLeft, XP } from './rewards';
 import { seeded } from './daily';
 import { emptySave, reduce, streakBefore, type Card, type Save } from './rules';
 
@@ -16,9 +16,21 @@ describe('levels', () => {
     expect(levelOf(130)).toEqual({ level: 3, into: 5, need: 100 });
     expect(costOf(100)).toBe(500);
   });
-  it('gives a pack with each level, also when passing two at once', () => {
+  it('gives a pack at level 2 and then every third level', () => {
     expect(addXp(emptySave, 49).packs.earned).toBe(0);
-    expect(addXp(emptySave, 130).packs.earned).toBe(2);
+    let s: Save = emptySave;
+    const at: number[] = [];
+    while (levelOf(s.xp).level < 12) {
+      const { level, left } = nextPack(s.xp);
+      const next = addXp(s, 5);
+      if (next.packs.earned > s.packs.earned) { at.push(levelOf(next.xp).level); expect([level, left]).toEqual([at.at(-1), 5]); }
+      s = next;
+    }
+    expect(at).toEqual([2, 5, 8, 11]);
+    expect(addXp(emptySave, s.xp).packs.earned).toBe(4); // all at once is the same
+  });
+  it('moves only what is rare', () => {
+    for (const i of ITEMS) if (i.kind === 'skin') expect(!!i.fx).toBe(i.tier > 1);
   });
   it('gives experience for every card, right or wrong', () => {
     const at = (names: string[]) => names.reduce<Save>((s, name) => reduce(s, { type: 'answer', name, date }), reduce(reduce(emptySave, { type: 'start', date }), { type: 'load', question })).xp;
@@ -100,8 +112,8 @@ describe('Dailies in a row', () => {
 describe('keeping rewards', () => {
   it('counts what was played before levels existed, once', () => {
     const old = completeSave({ correct: 30, answered: 40, found: {} }, null);
-    expect(old).toMatchObject({ xp: 300, packs: { earned: 3, opened: 0 } });
-    expect(completeSave(old, null)).toMatchObject({ xp: 300, packs: { earned: 3 } });
+    expect(old).toMatchObject({ xp: 300, packs: { earned: 1, opened: 0 } });
+    expect(completeSave(old, null)).toMatchObject({ xp: 300, packs: { earned: 1 } });
     expect(completeSave({ correct: 5000, found: {} }, null).packs.earned).toBe(5);
     expect(completeSave({}, null)).toMatchObject({ xp: 0, packs: { earned: 0 } });
   });

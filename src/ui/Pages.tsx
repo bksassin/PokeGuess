@@ -6,12 +6,13 @@ import { Story } from './Play';
 import { Zoom } from './Zoom';
 import { itemById, levelOf } from '../game/rewards';
 import { LevelBar } from './Packs';
+import { Sparks } from './Account';
 import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
 
 /** The player's frame, for the cards they caught. */
 const framed = (frame: string | undefined) => {
   const item = itemById(frame);
-  return item ? { 'data-ring': item.tier, style: { '--frame': item.look } as CSSProperties } : {};
+  return item ? { 'data-ring': item.tier, 'data-frame': item.id, style: { '--frame': item.look } as CSSProperties } : {};
 };
 
 export function CardsMain({ card, frame }: { card: Card | null; frame?: string }) {
@@ -21,7 +22,7 @@ export function CardsMain({ card, frame }: { card: Card | null; frame?: string }
   const text = card.flavor || (card.artist && `Illustrated by ${card.artist}`);
   return (
     <div className={`screen screen-card is-shown ${reading ? 'is-reading' : ''}`}>
-      <figure className="card card-shown" key={card.id} {...framed(frame)}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} /></figure>
+      <figure className="card card-shown" key={card.id} {...framed(frame)}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} />{(itemById(frame)?.tier ?? 0) > 1 && <Sparks />}</figure>
       <strong className="message">{card.name}</strong>
       <dl className="readout">
         {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
