@@ -149,8 +149,8 @@ describe('sets and the Daily', () => {
   it('counts days in a row and starts again after a gap', () => {
     const on = (save: Save, day: number) => play(save, { type: 'daily', day }, ...tenWith(right));
     const three = [1, 2, 3].reduce(on, emptySave);
-    expect(three.dailyRecord).toEqual({ last: 3, streak: 3, bestStreak: 3 });
-    expect(on(three, 5).dailyRecord).toEqual({ last: 5, streak: 1, bestStreak: 3 });
+    expect(three.dailyRecord).toMatchObject({ last: 3, streak: 3, bestStreak: 3 });
+    expect(on(three, 6).dailyRecord).toMatchObject({ last: 6, streak: 1, bestStreak: 3 });
   });
   it('can be paused for another run and picked up again', () => {
     const s = play(emptySave, { type: 'daily', day: 1 }, ...right, { type: 'start', date }, { type: 'load', question }, guess(1), { type: 'daily', day: 1 });

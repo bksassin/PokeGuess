@@ -4,7 +4,9 @@ import { GUESSES, POINTS, RARE_BONUS, START_LIVES, badgeFor, bestFor, nextBadge,
 import { useCountUp } from './celebrate';
 import { DAILY_CARDS } from '../game/daily';
 import { foundBySet, setById } from '../game/sets';
+import { packsLeft } from '../game/rewards';
 import { DailyDone } from './Daily';
+import { LevelBar } from './Packs';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
 
@@ -91,9 +93,9 @@ export function Story({ text, open, toggle }: { text: string; open: boolean; tog
   );
 }
 
-interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; join: () => void; showRanks: (kind: 'best' | 'daily') => void; avatar: string | null; wear: (image: string) => void; day: number; say: (text: string) => void }
+interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; join: () => void; showRanks: (kind: 'best' | 'daily') => void; avatar: string | null; wear: (image: string) => void; day: number; say: (text: string) => void; openPacks: () => void }
 
-export function PlaySide({ save, dispatch, restart, close, join, showRanks, avatar, wear, day, say }: SideProps) {
+export function PlaySide({ save, dispatch, restart, close, join, showRanks, avatar, wear, day, say, openPacks }: SideProps) {
   const run = save.run;
   const [swapping, setSwapping] = useState(false);
   const cardId = run?.question?.card.id;
@@ -108,13 +110,13 @@ export function PlaySide({ save, dispatch, restart, close, join, showRanks, avat
     return (
       <div className="panel daily">
         <h2>Daily #{run.day} done!</h2>
-        <DailyDone {...{ save, run, day, say }}>
+        <DailyDone {...{ save, run, day, say, openPacks }}>
           <button className="key key-white" onClick={() => (save.owner ? showRanks('daily') : join())}>{save.owner ? 'Leaderboard' : 'Sign in to rank'}</button>
         </DailyDone>
       </div>
     );
   }
-  if (run.over) return <Results save={save} run={run} {...{ restart, close, join, showRanks }} />;
+  if (run.over) return <Results save={save} run={run} {...{ restart, close, join, showRanks, openPacks }} />;
 
   if (swapping && q) {
     return (
@@ -143,6 +145,8 @@ export function PlaySide({ save, dispatch, restart, close, join, showRanks, avat
           {Array.from({ length: START_LIVES }, (_, i) => <Ball key={i} empty={i >= run.lives} />)}
         </div>}
       </div>
+
+      <LevelBar xp={save.xp} />
 
       <div className="answers">
         {(q?.choices ?? ['', '', '', '']).map((name, i) => {
@@ -191,7 +195,7 @@ export function PlaySide({ save, dispatch, restart, close, join, showRanks, avat
 
 export const isRecord = (save: Save) => !!save.run?.over && !save.run.day && save.run.score > 0 && save.run.score >= bestFor(save, save.run);
 
-function Results({ save, run, restart, close, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear' | 'day' | 'say'> & { run: Run }) {
+function Results({ save, run, restart, close, join, showRanks, openPacks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear' | 'day' | 'say'> & { run: Run }) {
   const badge = badgeFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const record = isRecord(save);
@@ -199,19 +203,19 @@ function Results({ save, run, restart, close, join, showRanks }: Omit<SideProps,
   const region = run.region === undefined ? null : REGIONS[run.region];
   const set = run.set === undefined ? null : setById(run.set);
   const place = region ?? set;
+  const packs = packsLeft(save);
   return (
     <div className={`panel results ${record ? 'is-record' : ''}`}>
-      <h2>{record ? `New ${region ? `${region.name} best` : set ? 'best for this set' : 'best score'}!` : 'Out of lives'}</h2>
-      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${bestFor(save, run)}`}</span></div>
-      <p>{run.cards} {run.cards === 1 ? 'card' : 'cards'} · best streak {run.bestStreak}</p>
+      <h2>{record ? `New ${region ? `${region.name} best` : set ? 'best for this set' : 'best score'}!` : 'Out of lives'} <small>{run.cards} {run.cards === 1 ? 'card' : 'cards'}</small></h2>
+      <div className="big-lcd"><b>{counted}</b><span>{record ? 'points' : `points · best ${bestFor(save, run)}`} · streak {run.bestStreak}</span></div>
       <p>{badge ? `Badge: ${badge.name}. ` : ''}{next ? `Reach ${next.cards} cards in one run for ${next.name}.` : 'Every badge earned.'}</p>
       {region && <p>{region.name} Pokémon found: {countFound(save.found, region.from, region.to)} of {region.to - region.from + 1}.</p>}
       {set && <p>{set.name}: {Math.min(set.cards, foundBySet(save.found).get(set.id)?.size ?? 0)} of {set.cards} cards found.</p>}
-      {place ? null : save.owner
+      {packs > 0 || place ? null : save.owner
         ? <button className="key key-white" onClick={() => showRanks('best')}>See the leaderboard</button>
         : run.score > 0 && <button className="key key-white" onClick={join}>Sign in to post this score</button>}
       <div className="actions">
-        <button className="key key-white" onClick={close}>Menu</button>
+        {packs > 0 ? <button className="key key-white" onClick={openPacks}>Open {packs > 1 ? `${packs} packs` : 'your pack'}</button> : <button className="key key-white" onClick={close}>Menu</button>}
         <button className="key key-yellow" onClick={restart}>Play again</button>
       </div>
     </div>
@@ -241,6 +245,7 @@ export function HelpSide() {
   return (
     <div className="panel scroll" tabIndex={0}>
       <h2>Collecting</h2>
+      <p>Every card earns XP. A new level or a finished Daily gives you a pack with avatars, Pokédex colors and card frames.</p>
       <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
       <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
       <p>Generation and Sets help you find what's missing. The Daily is ten cards, the same for everyone, one try a day.</p>

@@ -117,8 +117,13 @@ const EFFECTS = {
     sample('correct', 2 ** (Math.min(streak - 1, 10) / 24));
     [1047, 1319, 1568, 2093, 2637, 3136, 4186].slice(0, tier && 1 + tier * 2).forEach((f, i) => tone(f, 0.45 + i * 0.08, 0.3, 'triangle', 0.13));
   },
+  /** A pack is torn open. */
+  tear: () => { duck(0.3, 2); [0, 0.07, 0.14, 0.21].forEach((at, i) => tone(180 + i * 140, at, 0.07, 'sawtooth', 0.1, 420 + i * 200)); tone(140, 0.45, 0.3, 'triangle', 0.4, 60); },
+  /** Something from a pack turns over. */
+  prize: (_ = 0, tier = 1) => { [784, 1047, 1319, 1568, 2093].slice(0, tier * 2 - 1).forEach((f, i) => tone(f, i * 0.08, 0.22, 'triangle', 0.18)); },
   /** Points start counting double or triple. */
   power: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.06, 0.14, 'square', 0.08)); tone(262, 0.24, 0.45, 'triangle', 0.3, 1047); },
+  level: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.09, i === 5 ? 0.4 : 0.1, 'square', 0.09)); },
   /** A good streak is gone. */
   streakLost: () => tone(523, 0, 0.55, 'triangle', 0.22, 98),
   miss: () => { duck(0.4, 0.4); sample('miss'); },
@@ -137,14 +142,14 @@ const EFFECTS = {
   badge: () => { duck(0.15, 1.5); [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, [0, 0.1, 0.2, 0.3, 0.5, 0.7][i], i > 2 ? 0.28 : 0.09)); },
 };
 export type Effect = keyof typeof EFFECTS;
-const BUZZ: Partial<Record<Effect, number | number[]>> = { open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80], power: [20, 30, 20, 30, 60] };
+const BUZZ: Partial<Record<Effect, number | number[]>> = { open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80], power: [20, 30, 20, 30, 60], tear: [15, 20, 15, 20, 60], prize: 15 };
 
 export function play(name: Effect, streak?: number, tier?: number) {
   if (effectsOff) return;
   navigator.vibrate?.(BUZZ[name] ?? 8);
   unlock();
-  // These two come on top of the sound of the answer.
-  if (name !== 'power' && name !== 'streakLost') hush();
-  if (name === 'right') EFFECTS.right(streak, tier);
+  // These come on top of the sound of the answer.
+  if (!['power', 'streakLost', 'level'].includes(name)) hush();
+  if (name === 'right' || name === 'prize') EFFECTS[name](streak, tier);
   else EFFECTS[name]();
 }

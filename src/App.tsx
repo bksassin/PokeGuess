@@ -3,6 +3,7 @@ import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
 import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
+import { itemById, levelOf, packsLeft, type Item } from './game/rewards';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
@@ -15,12 +16,13 @@ import { useLayout } from './ui/layout';
 import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
+import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
 import { HelpMain, HelpSide, PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 
-type Page = 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks';
+type Page = 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
 
 const TINTS: Record<string, string> = {
   Fire: '#f0b08a', Water: '#93c6e8', Grass: '#a9d59a', Lightning: '#f2dd86', Psychic: '#cdb2e0', Fighting: '#d9b093',
@@ -125,6 +127,20 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('resize', close); };
   }, [soundAt]);
 
+  const opening = usePackOpening(save, (got) => dispatch({ type: 'open', got }));
+  const { level } = levelOf(save.xp);
+  const wasLevel = useRef({ level, owner: save.owner });
+  useEffect(() => {
+    const { level: before, owner } = wasLevel.current;
+    wasLevel.current = { level, owner: save.owner };
+    // Only levels reached by playing here are news.
+    if (level <= before || owner !== save.owner || !open || !['play', 'packs'].includes(page)) return;
+    // Whatever the card itself had to say comes first.
+    const timer = setTimeout(() => { setToast(`Level ${level}! You earned a pack`); play('level'); }, page === 'packs' ? 3000 : 1500);
+    return () => clearTimeout(timer);
+    // Only a change of level matters here.
+  }, [level, save.owner]);
+
   const badge = badgeFor(save.bestCards)?.name;
   const [won, setWon] = useState<string | null>(null);
   const shown = useRef({ badge, owner: save.owner });
@@ -182,7 +198,7 @@ export default function App() {
     // An avatar from a caught card lasts as long as the card is kept.
     const gone = action.type === 'release' ? action.id : action.type === 'catch' ? action.release : undefined;
     const lost = gone && save.caught.find((c) => c.id === gone)?.image;
-    if (lost && lost === account?.avatar && !AVATARS.includes(lost)) wear(AVATARS[0], 'Back to a starter avatar');
+    if (lost && lost === account?.avatar && !AVATARS.includes(lost) && !save.items.some((id) => itemById(id)?.look === lost)) wear(AVATARS[0], 'Back to a starter avatar');
   }, [run, save, account, wear]);
 
   const welcome = (greeting: string) => {
@@ -227,6 +243,7 @@ export default function App() {
 
   const openTo = (to: Page) => {
     if (to === 'account') { setAfter('ranks'); setDraft(account ?? blankDraft()); user.clearProblem(); user.prepare(); }
+    if (to === 'packs') opening.clear();
     if (to === 'dex') { setSpecies(null); setSetCard(null); }
     setFailed(false);
     setPage(to);
@@ -234,6 +251,12 @@ export default function App() {
     play('open');
     sideRef.current?.removeAttribute('inert');
     sideRef.current?.focus({ preventScroll: true });
+  };
+  const showPacks = () => { opening.clear(); setPage('packs'); play('tap'); };
+  const use = (item: Item) => {
+    if (item.kind !== 'avatar') { dispatch({ type: 'equip', what: item.kind, id: item.id }); play('hint'); }
+    else if (account) wear(item.look);
+    else { setToast('Sign in to use avatars'); play('tap'); }
   };
   const begin = (where: Where) => { setFailed(false); act({ type: 'start', date: new Date().toISOString(), region: where.region, set: where.set }); setPage('play'); };
   const beginDaily = () => { setFailed(false); act({ type: 'daily', day }); setPage('play'); };
@@ -299,7 +322,7 @@ export default function App() {
 
   const today = save.daily?.day === day ? save.daily : null;
   const inARow = streakNow(save, day);
-  const dailyNote = today?.marks!.length === 10 ? `${today.score} points` : today ? `${today.marks!.length} of 10` : inARow > 1 ? `${inARow} in a row` : `#${day}`;
+  const dailyNote = today?.marks!.length === 10 ? `${today.score} pts` : today ? `${today.marks!.length} of 10` : inARow > 1 ? `${inARow} days` : `#${day}`;
 
   const menu = (
     <>
@@ -309,11 +332,12 @@ export default function App() {
           <small>{canContinue ? `${paused.region !== undefined ? `${REGIONS[paused.region].name}: ` : paused.set ? 'Set: ' : ''}${paused.score} points, ${paused.lives} ${paused.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
         </button>
         {canContinue && <button className="menu-new" onClick={() => openMode(mode === 'daily' ? modeOf(save) : mode)}><span>New run</span></button>}
-        <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily Challenge</span><small>{dailyNote}</small></button>
+        <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily</span><small>{dailyNote}</small></button>
+        <button className="menu-packs" onClick={() => openTo('packs')}><span>Packs</span>{packsLeft(save) > 0 && <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b>}</button>
         <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
         <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
         <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
-        <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>{badge}</small></button>
+        <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>Level {level}</small></button>
       </nav>}
     </>
   );
@@ -329,17 +353,19 @@ export default function App() {
         </Books>
       ),
     cards: <CardsMain card={chosen} />,
+    packs: <PacksMain {...{ save, opening, use }} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
     ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} />,
   }[page];
   const side = {
-    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); setPage('ranks'); play('tap'); }} avatar={account?.avatar ?? null} wear={wear} />,
-    modes: <ModesSide {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
+    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); setPage('ranks'); play('tap'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
+    modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); setPage('modes'); play('tap'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); setPage('modes'); play('tap'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
+    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
@@ -354,7 +380,7 @@ export default function App() {
         </h1>
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
-      {layout && <Dex {...{ heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, frame: itemById(save.frame)?.look, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">

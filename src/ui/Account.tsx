@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { AVATARS, nameProblem, rememberedEmail, type Account } from '../game/accounts';
 import type { Board, Rank } from '../game/online';
+import { itemById, levelOf } from '../game/rewards';
 import { badgeFor, type Save } from '../game/rules';
 import { Google } from './icons';
 
@@ -24,7 +25,7 @@ export function AccountMain({ save, draft, making }: { save: Save; draft: Draft;
     <div className="screen trainer-card">
       <Avatar src={draft.avatar} />
       <h2>{draft.name || 'Trainer'}</h2>
-      <p>{badgeFor(save.bestCards)?.name ?? 'No badge yet'}</p>
+      <p>Level {levelOf(save.xp).level} · {badgeFor(save.bestCards)?.name ?? 'No badge yet'}</p>
       <p>Best score {save.best} · {save.caught.length} caught</p>
     </div>
   );
@@ -76,7 +77,7 @@ export function AccountSide({ save, account, isNew, draft, setDraft, busy, probl
 
   if (account || isNew) {
     const changed = !account || draft.name !== account.name || draft.avatar !== account.avatar;
-    const pictures = [...new Set([...AVATARS, ...save.caught.map((c) => c.image)])];
+    const pictures = [...new Set([...AVATARS, ...save.caught.map((c) => c.image), ...save.items.map(itemById).flatMap((i) => (i?.kind === 'avatar' ? [i.look] : []))])];
     const onSubmit = (e: FormEvent) => {
       e.preventDefault();
       const bad = nameProblem(draft.name);

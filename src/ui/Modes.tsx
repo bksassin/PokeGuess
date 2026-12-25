@@ -29,12 +29,12 @@ export function ModesMain({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =>
 
 interface SideProps {
   save: Save; mode: Mode; region: number; setRegion: (i: number) => void; set: string; setSet: (id: string) => void;
-  day: number; begin: (where: Where) => void; beginDaily: () => void; say: (text: string) => void;
+  day: number; begin: (where: Where) => void; beginDaily: () => void; say: (text: string) => void; openPacks: () => void;
 }
 
 /** Right page: the chosen mode, its best score and the button to start. */
-export function ModesSide({ save, mode, region, setRegion, set, setSet, day, begin, beginDaily, say }: SideProps) {
-  if (mode === 'daily') return <DailySide {...{ save, day, say }} begin={beginDaily} />;
+export function ModesSide({ save, mode, region, setRegion, set, setSet, day, begin, beginDaily, say, openPacks }: SideProps) {
+  if (mode === 'daily') return <DailySide {...{ save, day, say, openPacks }} begin={beginDaily} />;
   const paused = !!save.run && !save.run.over && (save.run.cards > 0 || !!save.run.wrong.length);
   const where: Where = mode === 'generation' ? { region } : mode === 'sets' ? { set } : {};
   const best = bestFor(save, where);

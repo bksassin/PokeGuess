@@ -4,6 +4,7 @@
  */
 import { addFound, mergeFound } from './dex';
 import { isRude } from './names';
+import { welcome } from './rewards';
 import { emptySave, type Save } from './rules';
 
 export interface Account {
@@ -48,7 +49,7 @@ export const switchedElsewhere = (key: string | null, uid: string | null) => key
 /** Makes a complete save out of one that may be older or come from elsewhere. */
 export function completeSave({ muted, ...saved }: Partial<Save> & { muted?: boolean }, uid: string | null): Save {
   // Older saves had one switch for all sound.
-  return upgrade({ ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...saved, owner: uid }, !saved.found);
+  return upgrade({ ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...(!saved.packs && welcome(saved.correct ?? 0)), ...saved, owner: uid }, !saved.found);
 }
 export const loadSave = (uid: string | null): Save => completeSave(read(saveKey(uid), {}), uid);
 export const storeSave = (save: Save) => write(saveKey(save.owner), save);
@@ -92,6 +93,13 @@ export function nameProblem(name: string): string | null {
 const highest = (a: Record<string, number>, b: Record<string, number>) =>
   Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, Math.max(a[k] ?? 0, b[k] ?? 0)]));
 
+const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+/** What the first has chosen to wear, or else the second. */
+const wearing = (a: Save, b: Save): Pick<Save, 'skin' | 'frame'> => {
+  const skin = a.skin ?? b.skin, frame = a.frame ?? b.frame;
+  return { ...(skin && { skin }), ...(frame && { frame }) };
+};
+
 /** Adds what a guest did to an account, keeping the best of both. */
 export function mergeSaves(account: Save, guest: Save): Save {
   // One try a day: a Daily the account already started is the one that counts.
@@ -117,6 +125,10 @@ export function mergeSaves(account: Save, guest: Save): Save {
     caught: [...account.caught, ...guest.caught.filter((c) => !known.has(c.id))],
     found: mergeFound(account.found, guest.found),
     history: [...account.history, ...guest.history].sort((a, b) => b.score - a.score || b.cards - a.cards).slice(0, 10),
+    xp: account.xp + guest.xp,
+    packs: { earned: account.packs.earned + guest.packs.earned, opened: account.packs.opened + guest.packs.opened },
+    items: union(account.items, guest.items),
+    ...wearing(account, guest),
     ...soundOf(guest),
   };
 }
@@ -150,6 +162,9 @@ export function reconcile(here: Save, there: Save, thereIsNewer: boolean): Save 
       ...(b.last > a.last || (b.last === a.last && b.streak > a.streak) ? b : a),
       bestStreak: Math.max(a.bestStreak, b.bestStreak),
     },
+    xp: Math.max(here.xp, there.xp),
+    packs: { earned: Math.max(here.packs.earned, there.packs.earned), opened: Math.max(here.packs.opened, there.packs.opened) },
+    items: union(newer.items, older.items),
     ...soundOf(here),
   };
 }

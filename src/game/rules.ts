@@ -1,6 +1,7 @@
 /** Game rules and saved progress. Pure functions only, so they can later run on a server too. */
 
 import { addFound, type Found } from './dex';
+import { addXp, dailyReward, itemById, openPack, XP, type Rewards } from './rewards';
 
 export interface Card {
   id: string;
@@ -87,7 +88,7 @@ export interface Run {
   over: boolean;
 }
 
-export interface Save {
+export interface Save extends Rewards {
   /** The account this progress belongs to; null for a guest. */
   owner: string | null;
   run: Run | null;
@@ -100,7 +101,8 @@ export interface Save {
   daily: Run | null;
   /** Whether the Daily is what's being played, rather than `run`. */
   inDaily: boolean;
-  dailyRecord: { last: number; streak: number; bestStreak: number };
+  /** `saver` is false once a missed day has been forgiven; every seventh day in a row brings it back. */
+  dailyRecord: { last: number; streak: number; bestStreak: number; saver?: boolean };
   bestCards: number;
   bestStreak: number;
   answered: number;
@@ -126,6 +128,8 @@ export type Action =
   | { type: 'next' }
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
+  | { type: 'open'; got: string[] }
+  | { type: 'equip'; what: 'skin' | 'frame'; id: string | undefined }
   | { type: 'toggle'; what: 'musicOff' | 'effectsOff' }
   | { type: 'switch'; save: Save }
   | { type: 'replace'; with: (save: Save) => Save };
@@ -135,6 +139,7 @@ export const emptySave: Save = {
   run: null, best: 0, regionBests: {}, setBests: {},
   daily: null, inDaily: false, dailyRecord: { last: 0, streak: 0, bestStreak: 0 }, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
+  xp: 0, packs: { earned: 0, opened: 0 }, items: [],
 };
 
 const newRun: Run = {
@@ -169,18 +174,29 @@ export const bestFor = (save: Save, { region, set }: Where = {}) =>
 export const playing = (save: Save): Save => (save.inDaily ? { ...save, run: save.daily } : save);
 
 const DAILY_LENGTH = 10;
+/** Dailies in a row that a new one would add to: yesterday's, or the day before's when a missed day can be forgiven. */
+export function streakBefore({ last, streak, saver }: Save['dailyRecord'], day: number): number {
+  return last === day - 1 || (last === day - 2 && saver !== false) ? streak : 0;
+}
+
 /** Notes how a card went in a Daily, and keeps the day streak once all ten are done. */
 function mark(save: Save, how: Mark): Save {
   const run = save.run!;
   if (!run.day) return save;
   const marks = [...(run.marks ?? []), how];
-  const { last, streak: had, bestStreak } = save.dailyRecord;
-  const streak = last === run.day - 1 ? had + 1 : 1;
-  return {
-    ...save,
-    run: { ...run, marks },
-    ...(marks.length === DAILY_LENGTH && last < run.day && { dailyRecord: { last: run.day, streak, bestStreak: Math.max(bestStreak, streak) } }),
-  };
+  const next = { ...save, run: { ...run, marks } };
+  const { last, bestStreak } = save.dailyRecord;
+  if (marks.length < DAILY_LENGTH || last >= run.day) return next;
+  const before = streakBefore(save.dailyRecord, run.day);
+  const streak = before + 1;
+  const reward = dailyReward(streak);
+  const forgiven = before > 0 && last !== run.day - 1;
+  return addXp({
+    ...next,
+    dailyRecord: { last: run.day, streak, bestStreak: Math.max(bestStreak, streak), saver: streak % 7 === 0 || (!forgiven && save.dailyRecord.saver !== false) },
+    packs: { ...save.packs, earned: save.packs.earned + reward.packs },
+    items: reward.item && !save.items.includes(reward.item) ? [...save.items, reward.item] : save.items,
+  }, XP.daily);
 }
 
 function record(save: Save, run: Run, date: string): Save {
@@ -208,6 +224,10 @@ function apply(save: Save, action: Action): Save {
       return { ...save, [action.what]: !save[action.what] };
     case 'release':
       return { ...save, caught: save.caught.filter((c) => c.id !== action.id) };
+    case 'open':
+      return openPack(save, action.got);
+    case 'equip':
+      return action.id && (!save.items.includes(action.id) || itemById(action.id)?.kind !== action.what) ? save : { ...save, [action.what]: action.id };
     case 'start': {
       // An unfinished run still counts towards the record list.
       const base = run && !run.over ? record(save, run, action.date) : save;
@@ -240,13 +260,14 @@ function apply(save: Save, action: Action): Save {
           streak,
           bestStreak: Math.max(run.bestStreak, streak),
         });
-        return { ...mark(next, run.wrong.length ? 'second' : 'first'), found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
+        const how = run.wrong.length ? 'second' : 'first';
+        return { ...mark(addXp(next, XP[how] + (next.run!.fresh ? XP.fresh : 0)), how), found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
       }
       const wrong = [...run.wrong, action.name];
       if (wrong.length < GUESSES) return { ...save, run: { ...run, wrong } };
       const lives = run.day ? run.lives : run.lives - 1;
       const done: Run = { ...run, wrong, lives, result: 'wrong', streak: 0, cards: run.cards + 1, over: lives <= 0 };
-      const next = { ...withRun(save, done), answered: save.answered + 1 };
+      const next = { ...addXp(withRun(save, done), XP.miss), answered: save.answered + 1 };
       return done.over ? record(next, done, action.date) : mark(next, 'miss');
     }
 

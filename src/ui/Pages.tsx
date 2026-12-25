@@ -4,6 +4,8 @@ import { setById } from '../game/sets';
 import { Ball, Lock } from './icons';
 import { Story } from './Play';
 import { Zoom } from './Zoom';
+import { levelOf } from '../game/rewards';
+import { LevelBar } from './Packs';
 import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
 
 export function CardsMain({ card }: { card: Card | null }) {
@@ -76,6 +78,8 @@ export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSide
 export function TrainerMain({ save }: { save: Save }) {
   return (
     <div className="screen screen-text scroll" tabIndex={0}>
+      <h2>Level {levelOf(save.xp).level}</h2>
+      <LevelBar xp={save.xp} />
       <h2>Badges</h2>
       <ul className="badges">
         {BADGES.map((b) => {
