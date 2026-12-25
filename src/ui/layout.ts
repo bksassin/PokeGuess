@@ -3,6 +3,8 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 /** Size of the Pokédex in px. Portrait screens open it downwards, wide ones sideways. */
 export interface Layout {
   portrait: boolean;
+  /** A phone on its side with the browser's bars showing: every pixel of height counts. */
+  short: boolean;
   width: number;
   height: number;
   /** Header height beside the lens, and on the far side of the slanted step. */
@@ -36,11 +38,20 @@ export function measure(w: number, h: number): Layout {
     const free = space + shutShift - Math.max(0, width * 0.32 - height * 0.04);
     const titleHeight = clamp(36, Math.min(free - 20, width * 0.27), 150);
     return {
-      portrait, width, height, low: headerGuess, high, hinge, unit: Math.min(width / 100, height / 118),
+      portrait, short: false, width, height, low: headerGuess, high, hinge, unit: Math.min(width / 100, height / 118),
       shutShift, shutScale: 1, title: { top: Math.max(6, (free - titleHeight) / 2), height: titleHeight },
     };
   }
+  const short = h < 365;
   const height = Math.min(h - margin * 2, 780);
+  if (short) {
+    // As wide as fits, and full size while shut: the title moves beside it.
+    const width = Math.min((w - margin * 2 - hinge) / 2, height * 1.5);
+    return {
+      portrait, short, width, height, low: 48, high: 42, hinge, unit: Math.min(width / 100, height / 125),
+      shutShift: 0, shutScale: 1, title: { top: 8, height: Math.min(44, ((w - width) / 2 - 16) / 5.03) },
+    };
+  }
   const low = clamp(56, height * 0.135, 104);
   const high = Math.max(48, Math.round(low * 0.72));
   const width = Math.min((w - margin * 2 - hinge) / 2, Math.max(height * 0.76, Math.min(height * 1.15, 460)));
@@ -48,7 +59,7 @@ export function measure(w: number, h: number): Layout {
   const zone = h - margin - height * shutScale;
   const titleHeight = zone * 0.76;
   return {
-    portrait, width, height, low, high, hinge, unit: Math.min(width / 100, height / 125),
+    portrait, short, width, height, low, high, hinge, unit: Math.min(width / 100, height / 125),
     shutShift: h / 2 - margin - (height * shutScale) / 2, shutScale,
     title: { top: (zone - titleHeight) / 2, height: titleHeight },
   };

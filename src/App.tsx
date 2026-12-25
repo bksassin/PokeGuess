@@ -375,7 +375,7 @@ export default function App() {
   return (
     <main className={`room ${boot.on ? 'is-booting' : ''}`} ref={room} style={tint ? { backgroundColor: tint } : undefined}>
       {layout && (
-        <h1 className="title" data-hidden={open || boot.on} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
+        <h1 className="title" data-beside={layout.short} data-hidden={open || boot.on} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
           <img src="/logo.png" alt="PokéGuess" />
         </h1>
       )}

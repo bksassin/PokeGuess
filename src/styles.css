@@ -569,3 +569,22 @@ p { line-height: 1.35; }
 .face-in .bit { filter: opacity(0.4); }
 .look-skin[data-fx] { background: radial-gradient(circle at 32% 28%, #ffffff80 0 12%, transparent 13%), var(--fx), var(--look); }
 @media (prefers-reduced-motion: reduce) { .bit { opacity: 0.6; } }
+
+/* ---------- A phone on its side, with the browser's bars taking most of the height ---------- */
+.short .page-side { inset: calc(var(--step) + 5px) calc(var(--u) * 3.5) calc(var(--u) * 2.5); }
+.short .fan img { top: 32%; }
+.short .panel { gap: 6px; }
+.short .page-main { inset: var(--low) calc(var(--u) * 3) calc(var(--u) * 3); }
+.short .status { gap: 5px; }
+.short .lcd { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 7px; height: 28px; }
+.short .lcd b { font-size: 18px; }
+.short .status + .level { height: 6px; } .short .status + .level b { display: none; } .short .status + .level i { height: 6px; }
+.short .answers { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 7px 6px; }
+.short .answer { min-height: 0; height: calc(100% - 3px); font-size: 16px; }
+.short .actions { flex: none; gap: 6px; } .short .actions .key { min-height: 42px; }
+.short .page-menu { inset: calc(var(--step) + 5px) calc(var(--u) * 3.5) calc(var(--u) * 3.5); }
+.short .menu { grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: 3px; padding: 4px; border-width: 4px; border-radius: 8px 8px 8px 20px; }
+.short .menu button, .short .menu .menu-main, .short .menu.has-run .menu-main { min-height: 0; }
+.short .menu span { font-size: 22px; } .short .menu .menu-main span { font-size: 26px; }
+.short .menu.has-run .menu-main { gap: 0; } .short .menu.has-run .menu-main small { line-height: 1; }
+.title[data-beside='true'] { display: block; padding-left: 8px; }

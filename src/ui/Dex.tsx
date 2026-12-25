@@ -56,7 +56,7 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, frame,
   } as CSSProperties;
 
   return (
-    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} data-frame={frame && ''} style={vars}>
+    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${layout.short ? 'short' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} data-frame={frame && ''} style={vars}>
       <div className="fan" aria-hidden="true">
         {FAN.map((src) => <img key={src} src={src} alt="" draggable={false} />)}
       </div>
