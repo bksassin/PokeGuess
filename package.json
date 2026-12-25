@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "cards": "vite-node scripts/cards.ts",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-pokeguess",
     "test:rules": "firebase emulators:exec --only firestore --project demo-pokeguess \"vitest run rules.online\""
   },
