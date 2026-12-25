@@ -4,7 +4,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function me(uid) { return request.auth != null && request.auth.uid == uid; }
-    function goodName(name) { return name is string && name.matches('^[A-Za-z0-9][A-Za-z0-9_-]{2,13}$'); }
+    // Rude names, by the same patterns as src/game/names.ts. A test keeps them the same.
+    function unmasked(low) { return low.replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a').replace('5', 's').replace('7', 't'); }
+    function rudeWord(low) { return low.matches('.*((^|[^a-z])(ass|asses|arse|tit|tits|titties|boobs?|cocks?|dicks?|penis|cum|cumming|sex|sexy|anal|anus|nudes?|milf|wank|wanker|twat|fuk|fck|porn|fags?|homo|dyke|kikes?|chinks?|gooks?|spics?|coons?|pakis?|japs?|nazis?|kkk|heil|rape|raper|raping|rapist|pedos?|pedophile|paedo|molester|incest|kys)([^a-z]|$)).*'); }
+    function rude(low) {
+      return unmasked(low).replace('[_-]', '').matches('.*(f+u+c+k|p+h+u+c+k|c+u+n+t|n+i+g{2,}(e+r|a|u+h)|f+a+g{2,}(o+t|i+t)|b+i+t+c+h|s+l+u+t|w+h+o+r+e|p+u+s{2,}y|a+s{2,}h+o+l+e|a+r+s+e+h+o+l+e|d+i+c+k+h+e+a+d|c+o+c+k+s+u+c+k|(blow|hand)j+o+b|j+i+z{2,}|d+i+l+d+o|v+a+g+i+n+a|^p+o+r+n|p+o+r+n(o|hub|star)|r+e+t+a+r+d|t+r+a+n{2,}(y|ies)|w+e+t+b+a+c+k|h+i+t+l+e+r|s+i+e+g+h+e+i+l|whitepower|killyourself|^s+h+i+t+([^a]|$)|(bull|horse|dog|holy|eat)s+h+i+t).*') || rudeWord(low) || rudeWord(unmasked(low));
+    }
+    function goodName(name) { return name is string && name.matches('^[A-Za-z0-9][A-Za-z0-9_-]{2,13}$') && !rude(name.lower()); }
     // Only card pictures: an avatar is shown to every other player.
     function goodPicture(url) {
       return url is string && url.size() < 120

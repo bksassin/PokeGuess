@@ -94,6 +94,11 @@ describe.skipIf(!host)('database rules', () => {
     await blocked(setDoc(doc(guest, 'trainers', 'x'), trainer(name)));
   });
 
+  it('refuses rude names, also without the game', async () => {
+    for (const [i, bad] of ['F_uck', 'sh1thead', 'a55', 'big_ass', 'N1gger', 'Hitler88'].entries()) await blocked(join(as(`rude${i}-${run}`), `rude${i}-${run}`, bad));
+    for (const [i, fine] of ['Sassin95', 'Yoshi7', 'Cofagrigus', 'Grass'].entries()) await join(as(`fine${i}-${run}`), `fine${i}-${run}`, fine);
+  });
+
   it('takes one Daily a day, for today, and never changes it', async () => {
     const day = dayNumber(new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00'));
     const avatar = (await getDoc(doc(a, 'trainers', ash))).data()!.avatar;

@@ -3,6 +3,7 @@
  * put together. The online side is in online.ts.
  */
 import { addFound, mergeFound } from './dex';
+import { isRude } from './names';
 import { emptySave, type Save } from './rules';
 
 export interface Account {
@@ -76,6 +77,7 @@ export function nameProblem(name: string): string | null {
   if (/\s/.test(name)) return "Trainer names can't have spaces.";
   if (name.length < 3 || name.length > 14) return 'Use 3 to 14 characters.';
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) return 'Use letters, numbers, - and _, starting with a letter or number.';
+  if (isRude(name)) return 'Please choose a different name.';
   return null;
 }
 
