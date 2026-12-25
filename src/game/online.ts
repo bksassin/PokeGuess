@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore/lite';
 import { completeSave, rememberEmail, type Account } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
-import { POINTS, type Save } from './rules';
+import { MAX_PER_CARD, type Save } from './rules';
 
 const TEST = import.meta.env.DEV;
 const app = initializeApp({
@@ -73,7 +73,7 @@ export async function publish({ uid, name, avatar }: Account, { best, bestCards 
     if (before && before.toLowerCase() !== name.toLowerCase()) t.delete(doc(db, 'names', before.toLowerCase()));
     if (!holder.exists()) t.set(wanted, { uid });
     const cards = Math.max(bestCards, was.data()?.cards ?? 0);
-    t.set(mine, { name, avatar, updated: serverTimestamp(), cards, score: Math.min(cards * POINTS.first, Math.max(best, was.data()?.score ?? 0)) });
+    t.set(mine, { name, avatar, updated: serverTimestamp(), cards, score: Math.min(cards * MAX_PER_CARD, Math.max(best, was.data()?.score ?? 0)) });
   });
 }
 

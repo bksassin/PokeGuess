@@ -81,8 +81,8 @@ describe.skipIf(!host)('database rules', () => {
 
   it('refuses names, pictures and scores that cannot be real', async () => {
     const set = (extra: object) => setDoc(doc(a, 'trainers', ash), trainer(name, extra));
-    await set({ score: 500, cards: 10 });
-    await blocked(set({ score: 501, cards: 10 }));
+    await set({ score: 2000, cards: 10 });
+    await blocked(set({ score: 2001, cards: 10 }));
     await blocked(set({ score: -1, cards: 10 }));
     await blocked(set({ score: 1.5, cards: 10 }));
     await blocked(set({ email: 'a@example.com' }));

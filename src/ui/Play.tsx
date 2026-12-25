@@ -1,12 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countFound, REGIONS } from '../game/dex';
-import { GUESSES, POINTS, START_LIVES, badgeFor, bestFor, nextBadge, slotsFor, type Action, type Run, type Save } from '../game/rules';
+import { GUESSES, POINTS, RARE_BONUS, START_LIVES, badgeFor, bestFor, nextBadge, rareTier, slotsFor, timesFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
 import { DAILY_CARDS } from '../game/daily';
 import { foundBySet, setById } from '../game/sets';
 import { DailyDone } from './Daily';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
+
+/** How hot a streak looks: warm from 3, then with every step in points. */
+export const heatOf = (streak: number) => (streak >= 10 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0);
+/** Some rarities come as MEGA_ATTACK_RARE. */
+export const rarityName = (rarity: string) => (rarity.includes('_') ? rarity.toLowerCase().replace(/_/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase()) : rarity);
 
 const dexNo = (n: number) => String(n).padStart(4, '0');
 
@@ -46,7 +51,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
 
   return (
     <div className={`screen screen-card ${shown ? 'is-shown' : ''} ${reading ? 'is-reading' : ''}`}>
-      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-miss={run.wrong.length} key={card.id}>
+      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-rare={shown ? rareTier(card.rarity) : undefined} data-miss={run.wrong.length} key={card.id}>
         <img className="card-under" src={card.image} alt="" draggable={false} />
         <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
         <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
@@ -131,9 +136,9 @@ export function PlaySide({ save, dispatch, restart, close, join, showRanks, avat
   return (
     <div className="panel play">
       <div className="status">
-        <div className="lcd"><span>Score</span><b key={run.score}>{run.score}</b></div>
+        <div className="lcd"><span>Score</span><b key={run.score}>{run.score}</b>{run.result === 'right' && !!run.gained && <i className="gain" key={run.cards} aria-hidden="true">+{run.gained}</i>}</div>
         <div className="lcd"><span>Card</span><b>{run.cards + (run.result ? 0 : 1)}{run.day && ` / ${DAILY_CARDS}`}</b></div>
-        <div className="lcd streak" data-heat={run.streak >= 10 ? 3 : run.streak >= 5 ? 2 : run.streak >= 3 ? 1 : 0}><span>Streak</span><b key={run.streak}>{run.streak}</b></div>
+        <div className="lcd streak" data-heat={heatOf(run.streak)}><span>{!run.day && timesFor(run.streak) > 1 ? `Points ×${timesFor(run.streak)}` : 'Streak'}</span><b key={run.streak}>{run.streak}</b></div>
         {!run.day && <div className="lives" role="img" aria-label={`${run.lives} of ${START_LIVES} lives left`}>
           {Array.from({ length: START_LIVES }, (_, i) => <Ball key={i} empty={i >= run.lives} />)}
         </div>}
@@ -151,7 +156,7 @@ export function PlaySide({ save, dispatch, restart, close, join, showRanks, avat
               onClick={() => dispatch({ type: 'answer', name, date: new Date().toISOString() })}
             >
               <kbd>{i + 1}</kbd><span>{name || '\u00a0'}</span>
-              {right && <em>Right</em>}{wrong && <em>Miss</em>}
+              {right && <em>{run.result === 'right' && run.gained ? `+${run.gained}` : 'Right'}</em>}{wrong && <em>Miss</em>}
             </button>
           );
         })}
@@ -218,10 +223,13 @@ export function HelpMain() {
     <div className="screen screen-text scroll" tabIndex={0}>
       <h2>How to play</h2>
       <p>A real Pokémon card appears out of focus. Pick its name from four answers.</p>
-      <p>You get {GUESSES} guesses per card. A miss sharpens the picture; a second miss costs a life. You have {START_LIVES} lives.</p>
+      <p>You get {GUESSES} guesses per card. A miss sharpens the picture; a second miss costs a life and ends your streak. You have {START_LIVES} lives.</p>
       <table><tbody>
         <tr><th>Right first try</th><td>+{POINTS.first}</td></tr>
         <tr><th>Right second try</th><td>+{POINTS.second}</td></tr>
+        <tr><th>5 in a row</th><td>×2</td></tr>
+        <tr><th>10 in a row</th><td>×3</td></tr>
+        <tr><th>Rare card</th><td>+{RARE_BONUS[1]} to +{RARE_BONUS[3]}</td></tr>
         <tr><th>Hint: type and stage</th><td>−{POINTS.hint}</td></tr>
         <tr><th>Skip the card</th><td>−{POINTS.skip}</td></tr>
       </tbody></table>

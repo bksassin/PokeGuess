@@ -111,8 +111,16 @@ const EFFECTS = {
   tap: () => tone(660, 0, 0.06),
   open: () => { tone(160, 0, 0.3, 'triangle', 0.25, 420); tone(880, 0.62, 0.08); tone(1320, 0.71, 0.14); },
   close: () => { tone(420, 0, 0.32, 'triangle', 0.25, 130); tone(90, 0.66, 0.09, 'triangle', 0.4, 50); },
-  /** Climbs in pitch with the streak, up to five semitones higher. */
-  right: (streak = 1) => { duck(0.25, 1.4); sample('correct', 2 ** (Math.min(streak - 1, 10) / 24)); },
+  /** Climbs in pitch with the streak, up to five semitones higher. Rare cards sparkle, longer the rarer they are. */
+  right: (streak = 1, tier = 0) => {
+    duck(0.25, tier ? 2 : 1.4);
+    sample('correct', 2 ** (Math.min(streak - 1, 10) / 24));
+    [1047, 1319, 1568, 2093, 2637, 3136, 4186].slice(0, tier && 1 + tier * 2).forEach((f, i) => tone(f, 0.45 + i * 0.08, 0.3, 'triangle', 0.13));
+  },
+  /** Points start counting double or triple. */
+  power: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.06, 0.14, 'square', 0.08)); tone(262, 0.24, 0.45, 'triangle', 0.3, 1047); },
+  /** A good streak is gone. */
+  streakLost: () => tone(523, 0, 0.55, 'triangle', 0.22, 98),
   miss: () => { duck(0.4, 0.4); sample('miss'); },
   /** Second miss: a life is gone. */
   lifeLost: () => { duck(0.2, 1); sample('miss'); sample('miss', 0.75, 0.24); tone(294, 0.5, 0.35, 'triangle', 0.3, 110); },
@@ -129,13 +137,14 @@ const EFFECTS = {
   badge: () => { duck(0.15, 1.5); [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, [0, 0.1, 0.2, 0.3, 0.5, 0.7][i], i > 2 ? 0.28 : 0.09)); },
 };
 export type Effect = keyof typeof EFFECTS;
-const BUZZ: Partial<Record<Effect, number | number[]>> = { open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80] };
+const BUZZ: Partial<Record<Effect, number | number[]>> = { open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80], power: [20, 30, 20, 30, 60] };
 
-export function play(name: Effect, streak?: number) {
+export function play(name: Effect, streak?: number, tier?: number) {
   if (effectsOff) return;
   navigator.vibrate?.(BUZZ[name] ?? 8);
   unlock();
-  hush();
-  if (name === 'right') EFFECTS.right(streak);
+  // These two come on top of the sound of the answer.
+  if (name !== 'power' && name !== 'streakLost') hush();
+  if (name === 'right') EFFECTS.right(streak, tier);
   else EFFECTS[name]();
 }

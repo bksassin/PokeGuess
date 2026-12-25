@@ -10,6 +10,9 @@ interface Props {
   layout: Layout;
   open: boolean;
   booting: boolean;
+  /** How hot the streak is, 0 to 3, and how hard to shake after a miss. */
+  heat: number;
+  jolt?: 'soft' | 'hard';
   light: Light;
   controls: ReactNode;
   menu: ReactNode;
@@ -29,7 +32,7 @@ function Shell({ d, width, height, tone }: { d: string; width: number; height: n
 }
 
 /** The device: a body with the lens and main screen, and a cover hinged to it. */
-export function Dex({ layout, open, booting, light, controls, menu, main, side, menuRef, sideRef }: Props) {
+export function Dex({ layout, open, booting, heat, jolt, light, controls, menu, main, side, menuRef, sideRef }: Props) {
   const { width, height, low, high, hinge, unit, portrait, shutShift, shutScale } = layout;
   const coverHeight = height - high;
   const outside = coverPoints(layout);
@@ -46,7 +49,7 @@ export function Dex({ layout, open, booting, light, controls, menu, main, side, 
   } as CSSProperties;
 
   return (
-    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${booting ? 'booting' : ''}`} data-light={light} style={vars}>
+    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} style={vars}>
       <div className="fan" aria-hidden="true">
         {FAN.map((src) => <img key={src} src={src} alt="" draggable={false} />)}
       </div>

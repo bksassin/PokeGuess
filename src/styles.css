@@ -456,3 +456,27 @@ p { line-height: 1.35; }
 .avatars .text-link { grid-column: 1 / -1; border-radius: 4px; min-height: 44px; padding: 0 12px; color: inherit; text-decoration: underline; }
 .podium-screen .books { margin-bottom: auto; }
 .address { overflow-wrap: anywhere; }
+
+/* ---------- Rare cards, streaks and misses ---------- */
+/* The glow stays outside the card, so the card itself is always easy to see. */
+.card[data-rare='1'] { box-shadow: 0 0 0 2px #d7f1ff, 0 0 12px 3px #8fd6ff; }
+.card[data-rare='2'] { box-shadow: 0 0 0 2px #fff0b8, 0 0 14px 4px #ffcb1f; }
+.card[data-rare='3'] { animation: deal 0.35s ease-out, rainbow 2.4s linear infinite; }
+@keyframes rainbow {
+  0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #ff5a6e; }
+  25% { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #ffd034; }
+  50% { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #54e0a0; }
+  75% { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #7f9bff; }
+}
+.status .lcd { position: relative; }
+.gain { position: absolute; right: 6px; top: 2px; line-height: 1; font: 700 max(15px, calc(var(--u) * 4.2)) 'Barlow Semi Condensed', sans-serif; color: var(--yellow); animation: gain 1.5s ease-out both; }
+@keyframes gain { 0% { opacity: 0; transform: translateY(8px) scale(0.6); } 20% { opacity: 1; transform: scale(1.25); } 35%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+.dex[data-heat='1'] .leds i:nth-child(1), .dex[data-heat='2'] .leds i:nth-child(-n + 2), .dex[data-heat='3'] .leds i { background: var(--c); box-shadow: 0 0 10px 2px var(--c); }
+.dex[data-heat='2'] .lens { box-shadow: 0 0 16px 5px #ff9d1c, 0 3px 0 var(--red-dark); }
+.dex[data-heat='3'] .lens { animation: hot 0.9s ease-in-out infinite; }
+.dex[data-jolt='soft'] { animation: jolt-soft 0.25s; }
+.dex[data-jolt='hard'] { animation: jolt-hard 0.45s; }
+@keyframes jolt-soft { 25% { translate: -4px 0; } 60% { translate: 4px 0; } }
+@keyframes jolt-hard { 15% { translate: -9px 2px; } 32% { translate: 9px -2px; } 50% { translate: -6px 1px; } 70% { translate: 4px 0; } 85% { translate: -2px 0; } }
+@media (prefers-reduced-motion: reduce) { .card[data-rare='3'] { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #ffd034; } .gain { display: none; } }
+.readout mark { white-space: nowrap; }

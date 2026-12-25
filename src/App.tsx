@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
-import { BADGES, badgeFor, playing, reduce, type Action, type Card, type Save, type Where } from './game/rules';
+import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
@@ -18,7 +18,7 @@ import { streakNow } from './ui/Daily';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
-import { HelpMain, HelpSide, PlayMain, PlaySide, isRecord } from './ui/Play';
+import { HelpMain, HelpSide, PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 
 type Page = 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks';
 
@@ -160,10 +160,20 @@ export default function App() {
   const act = useCallback((action: Action) => {
     if (action.type === 'answer' && run?.question) {
       if (action.name === run.question.card.name) {
-        play('right', run.streak + 1);
-        const done = completes(save, run.question.card);
-        if (done) { setToast(`${done} complete!`); setParty(Date.now()); setTimeout(() => play('badge'), 1100); }
-      } else play(!run.wrong.length ? 'miss' : run.lives > 1 || run.day ? 'lifeLost' : 'gameOver');
+        const { card } = run.question;
+        const streak = run.streak + 1, tier = rareTier(card.rarity), times = timesFor(streak);
+        const stepUp = !run.day && times > timesFor(run.streak);
+        play('right', streak, tier);
+        if (stepUp) setTimeout(() => play('power'), 500);
+        const done = completes(save, card);
+        if (done) { setToast(`${done} complete!`); setTimeout(() => play('badge'), 1100); }
+        else if (stepUp) setToast(`${streak} in a row: ${times === 3 ? 'triple' : 'double'} points!`);
+        else if (tier) setToast(`${rarityName(card.rarity)}!${run.day ? '' : ` +${RARE_BONUS[tier]}`}`);
+        if (done || tier === 3) setParty(Date.now());
+      } else {
+        if (run.wrong.length + 1 >= GUESSES && run.streak >= 5) { setToast(`Your streak of ${run.streak} is over`); setTimeout(() => play('streakLost'), 900); }
+        play(!run.wrong.length ? 'miss' : run.lives > 1 || run.day ? 'lifeLost' : 'gameOver');
+      }
     } else if (action.type === 'start') play('restart');
     else if (action.type === 'daily') play('restart');
     else if (action.type === 'hint' || action.type === 'catch') play(action.type);
@@ -344,7 +354,7 @@ export default function App() {
         </h1>
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
-      {layout && <Dex {...{ layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && <Dex {...{ heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">

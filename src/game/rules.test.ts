@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { askAbout, badgeFor, bestFor, emptySave, makeQuestion, reduce, slotsFor, type Action, type Card, type Save } from './rules';
+import { readFileSync } from 'node:fs';
+import { askAbout, badgeFor, bestFor, emptySave, makeQuestion, MAX_PER_CARD, POINTS, RARE_BONUS, rareTier, reduce, slotsFor, type Action, type Card, type Save } from './rules';
 
 const card = (n: number, type = 'Fire', extra: Partial<Card> = {}): Card => ({
   id: `c${n}`, name: `Mon ${n}`, dex: n, types: [type], stage: 'Basic', hp: '50', set: 'Base', year: '1999',
@@ -18,6 +19,23 @@ describe('scoring', () => {
   it('gives 50 for the first try and 25 for the second', () => {
     expect(play(start(), guess(1)).run).toMatchObject({ score: 50, cards: 1, streak: 1, result: 'right' });
     expect(play(start(), guess(2), guess(1)).run).toMatchObject({ score: 25, lives: 3, result: 'right' });
+  });
+  it('doubles points from 5 in a row and triples them from 10', () => {
+    const score = (streak: number, ...g: number[]) => play(start({ streak }), ...g.map(guess)).run!.score;
+    expect([3, 4, 8, 9, 30].map((streak) => score(streak, 1))).toEqual([50, 100, 100, 150, 150]);
+    expect(score(9, 2, 1)).toBe(75);
+  });
+  it('pays extra for rare cards, but the same for everyone in a Daily', () => {
+    const rare = (patch: object) => play(start({ ...patch, question: { ...question, card: card(1, 'Fire', { rarity: 'Rare Secret' }) } }), guess(1)).run;
+    expect(rare({ streak: 9 })).toMatchObject({ score: 200, gained: 200 });
+    expect(rare({ streak: 9 })!.score).toBe(MAX_PER_CARD);
+    expect(rare({ streak: 9, day: 3, marks: [] })).toMatchObject({ score: POINTS.first, gained: POINTS.first });
+    expect(readFileSync('firestore.rules', 'utf8')).toContain(`d.score <= d.cards * ${MAX_PER_CARD}`);
+  });
+  it('knows how special a rarity is', () => {
+    const tiers = { '': 0, Common: 0, Rare: 0, Promo: 0, 'Rare Holo': 1, 'Double Rare': 1, 'Rare Holo EX': 1, 'Rare Ultra': 2, 'Illustration Rare': 2, 'Rare Holo VSTAR': 2, 'Shiny Rare': 2, 'Rare Holo Star': 3, 'Special Illustration Rare': 3, 'Hyper Rare': 3, 'Shiny Ultra Rare': 3, MEGA_ATTACK_RARE: 3 };
+    expect(Object.fromEntries(Object.keys(tiers).map((r) => [r, rareTier(r)]))).toEqual(tiers);
+    expect(RARE_BONUS).toHaveLength(4);
   });
   it('takes a life after two misses and ends the streak', () => {
     expect(play(start({ streak: 4 }), guess(2), guess(3)).run).toMatchObject({ lives: 2, streak: 0, result: 'wrong', over: false });

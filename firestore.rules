@@ -35,8 +35,8 @@ service cloud.firestore {
         return d.keys().hasOnly(['name', 'avatar', 'score', 'cards', 'updated'])
           && goodName(d.name) && goodPicture(d.avatar)
           && d.cards is int && d.cards >= 0 && d.cards <= 20000
-          // No card is worth more than 50 points.
-          && d.score is int && d.score >= 0 && d.score <= d.cards * 50
+          // No card is worth more than 200 points: MAX_PER_CARD in src/game/rules.ts.
+          && d.score is int && d.score >= 0 && d.score <= d.cards * 200
           && d.updated == request.time;
       }
       allow get: if true;

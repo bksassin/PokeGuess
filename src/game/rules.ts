@@ -24,6 +24,25 @@ export interface Question {
 }
 
 export const POINTS = { first: 50, second: 25, hint: 20, skip: 100 };
+/** Points count double from 5 cards in a row and triple from 10. */
+export const timesFor = (streak: number) => (streak >= 10 ? 3 : streak >= 5 ? 2 : 1);
+
+/** How special a card is: 0 for ordinary ones, up to 3 for the rarest. Goes by words, so new rarities fit in. */
+export function rareTier(rarity: string): 0 | 1 | 2 | 3 {
+  if (/secret|rainbow|special|hyper|\bstar\b|legend|amazing|prism|shiny (ultra|gx)|mega.attack/i.test(rarity)) return 3;
+  if (/ultra|illustration|shiny|radiant|vmax|vstar/i.test(rarity)) return 2;
+  return /holo|double|break/i.test(rarity) ? 1 : 0;
+}
+export const RARE_BONUS = [0, 10, 25, 50];
+/** firestore.rules holds scores to this too. */
+export const MAX_PER_CARD = POINTS.first * timesFor(Infinity) + RARE_BONUS[3];
+
+/** What naming a card earns. The Daily pays the same for everyone, whatever the streak or the card. */
+export function pointsFor({ day, wrong }: Pick<Run, 'day' | 'wrong'>, streak: number, card: Card): number {
+  const base = wrong.length === 0 ? POINTS.first : POINTS.second;
+  return day ? base : base * timesFor(streak) + RARE_BONUS[rareTier(card.rarity)];
+}
+
 export const START_LIVES = 3;
 export const GUESSES = 2;
 
@@ -63,6 +82,8 @@ export interface Run {
   result: 'right' | 'wrong' | null;
   /** The card just named is the first of its species. */
   fresh?: boolean;
+  /** Points earned with the card just named. */
+  gained?: number;
   over: boolean;
 }
 
@@ -208,11 +229,13 @@ function apply(save: Save, action: Action): Save {
       if (!q || run.result || run.over || run.wrong.includes(action.name) || !q.choices.includes(action.name)) return save;
       if (action.name === q.card.name) {
         const streak = run.streak + 1;
+        const gained = pointsFor(run, streak, q.card);
         const next = withRun(save, {
           ...run,
           result: 'right',
           fresh: !save.found[q.card.dex],
-          score: run.score + (run.wrong.length === 0 ? POINTS.first : POINTS.second),
+          gained,
+          score: run.score + gained,
           cards: run.cards + 1,
           streak,
           bestStreak: Math.max(run.bestStreak, streak),
