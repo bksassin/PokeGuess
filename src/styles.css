@@ -30,9 +30,7 @@ p { line-height: 1.35; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid; place-items: center; overflow: hidden;
   background: #9ccdc4;
-  background-image:
-    radial-gradient(circle at 50% 50%, transparent 0 7vmax, #ffffff2e 7.1vmax 10vmax, transparent 10.1vmax 31vmax, #ffffff2e 31.1vmax 100vmax);
-  background-position: center; background-repeat: no-repeat;
+  background-image: linear-gradient(#ffffff2e, #ffffff2e);
   transition: background-color 0.8s;
   perspective: 2200px;
   user-select: none; -webkit-user-select: none;
@@ -48,7 +46,7 @@ p { line-height: 1.35; }
 .portrait.is-open .dex-shadow { bottom: calc(-100% + var(--high) - var(--hinge)); }
 .body { position: absolute; inset: 0 var(--gx) var(--gy) 0; }
 .fan { position: absolute; inset: 0; transition: transform var(--swing) var(--ease), opacity 0.3s 0.3s; }
-.fan img { --i: 0; position: absolute; left: 50%; top: 4%; width: 44%; margin-left: -22%; border-radius: 4.5% / 3.2%; box-shadow: 0 3px 10px #0b2b2b55; transform-origin: 50% 130%; transform: rotate(calc(var(--i) * 13deg)) translateY(-46%); }
+.fan img { --i: 0; position: absolute; left: 50%; top: 4%; width: 44%; margin-left: -22%; border-radius: 4.5% / 3.2%; transform-origin: 50% 130%; transform: rotate(calc(var(--i) * 13deg)) translateY(-46%); }
 .fan img:nth-child(1) { --i: -2; } .fan img:nth-child(2) { --i: -1; } .fan img:nth-child(4) { --i: 1; } .fan img:nth-child(5) { --i: 2; }
 .landscape .fan img { width: 62%; margin-left: -31%; top: 20%; transform-origin: 50% 50%; transform: translateX(calc(var(--i) * 62%)) rotate(calc(var(--i) * 7deg)); }
 .landscape .fan img:nth-child(1), .landscape .fan img:nth-child(5) { z-index: -1; }
