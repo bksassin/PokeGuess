@@ -13,9 +13,9 @@ import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
 import { useBack } from './ui/useBack';
-import { EventMain, EventSide, useEvents } from './ui/Events';
+import { EventMain, EventSide, EventWon, useEvents, type Win } from './ui/Events';
 import type { Making } from './ui/Admin';
-import { phaseOf, whenText } from './game/events';
+import { phaseOf, unclaimed, whenText } from './game/events';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
@@ -329,6 +329,16 @@ export default function App() {
 
   const happening = useEvents(!boot.on, open && page === 'events', day, account?.uid ?? null);
   const { event } = happening;
+  /** The prizes a winner is being told about. */
+  const [win, setWin] = useState<Win | null>(null);
+  useEffect(() => {
+    if (!account || save.owner !== account.uid || win) return;
+    const [next] = unclaimed(happening.events, account.uid, save.won);
+    if (!next) return;
+    dispatch({ type: 'won', event: next.event.id, items: next.items.map((i) => i.id) });
+    setWin(next);
+    play('badge');
+  }, [happening.events, account, save.owner, save.won, win]);
   const eventOn = !!event && phaseOf(event, day) === 'on';
   const flushEvent = useCallback(async () => {
     await user.flush();
@@ -420,7 +430,7 @@ export default function App() {
     ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
     events: <EventSide {...{ event, day, account }} events={happening.events} failed={happening.failed} frame={save.frame} {...standings} played={dailyScore > 0 || today?.marks!.length === 10} join={() => join('events')}
       playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} manage={happening.admin ? () => { setPage('admin'); play('tap'); } : undefined} />,
-    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}><Admin {...{ day, making, setMaking }} say={setToast} changed={happening.reload} back={() => { setMaking(null); setPage('events'); }} /></Suspense>,
+    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}><Admin {...{ day, making, setMaking }} say={setToast} preview={setWin} changed={happening.reload} back={() => { setMaking(null); setPage('events'); }} /></Suspense>,
   }[page];
 
   return (
@@ -442,6 +452,7 @@ export default function App() {
       )}
       {open && page === 'play' && isRecord(view) && <Confetti />}
       {party > 0 && <Confetti key={party} />}
+      {win && <EventWon key={win.event.id} win={win} avatar={account?.avatar ?? null} done={() => setWin(null)} show={() => openTo('packs')} />}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>

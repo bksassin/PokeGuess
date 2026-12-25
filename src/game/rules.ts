@@ -1,7 +1,7 @@
 /** Game rules and saved progress. Pure functions only, so they can later run on a server too. */
 
 import { addFound, type Found } from './dex';
-import { addXp, dailyReward, itemById, openPack, XP, type Rewards } from './rewards';
+import { addXp, dailyReward, itemById, openPack, receive, XP, type Rewards } from './rewards';
 
 export interface Card {
   id: string;
@@ -129,6 +129,7 @@ export type Action =
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
   | { type: 'open'; got: string[] }
+  | { type: 'won'; event: string; items: string[] }
   | { type: 'equip'; what: 'skin' | 'frame'; id: string | undefined }
   | { type: 'toggle'; what: 'musicOff' | 'effectsOff' }
   | { type: 'switch'; save: Save }
@@ -139,7 +140,7 @@ export const emptySave: Save = {
   run: null, best: 0, regionBests: {}, setBests: {},
   daily: null, inDaily: false, dailyRecord: { last: 0, streak: 0, bestStreak: 0 }, bestCards: 0, bestStreak: 0, answered: 0, correct: 0,
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
-  xp: 0, packs: { earned: 0, opened: 0 }, items: [],
+  xp: 0, packs: { earned: 0, opened: 0 }, items: [], won: [],
 };
 
 const newRun: Run = {
@@ -226,6 +227,8 @@ function apply(save: Save, action: Action): Save {
       return { ...save, caught: save.caught.filter((c) => c.id !== action.id) };
     case 'open':
       return openPack(save, action.got);
+    case 'won':
+      return receive(save, action.event, action.items);
     case 'equip':
       return action.id && (!save.items.includes(action.id) || itemById(action.id)?.kind !== action.what) ? save : { ...save, [action.what]: action.id };
     case 'start': {

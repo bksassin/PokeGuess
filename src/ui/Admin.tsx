@@ -1,10 +1,26 @@
 /** Making and running events. Loaded only for whoever manages them; firestore.rules keeps everyone else out. */
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
-import { eventProblem, fromField, phaseOf, showDay, toField, type GameEvent, type Photos } from '../game/events';
+import { eventProblem, fromField, giftsFor, onlyGifts, phaseOf, rarest, rarestGifts, showDay, toField, withGifts, type GameEvent, type Photos } from '../game/events';
+import type { Item } from '../game/rewards';
+import type { Win } from './Events';
 import type { Checked } from '../game/online';
 
 const online = () => import('../game/online');
 const PLACES = ['1st', '2nd', '3rd'];
+const KINDS = [['skin', 'Color'], ['frame', 'Frame'], ['avatar', 'Avatar']] as const;
+const RARITY = (i: Item) => (i.only ? 'Not in packs' : ['', 'Common', 'Rare', 'Very rare'][i.tier]);
+
+/** One kind of gift to choose from, the rarest at the top. */
+function GiftPicker({ kind, label, value, pick }: { kind: Item['kind']; label: string; value: string; pick: (id: string) => void }) {
+  const groups = new Map<string, Item[]>();
+  for (const i of rarest(kind)) groups.set(RARITY(i), [...(groups.get(RARITY(i)) ?? []), i]);
+  return (
+    <select aria-label={label} value={value} onChange={(e) => pick(e.target.value)}>
+      <option value="">No {kind === 'skin' ? 'color' : kind}</option>
+      {[...groups].map(([name, items]) => <optgroup key={name} label={name}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</optgroup>)}
+    </select>
+  );
+}
 
 /** A picture small enough to keep in the database: 360 px at most, as a JPEG. */
 async function shrink(file: File): Promise<string> {
@@ -24,13 +40,13 @@ async function shrink(file: File): Promise<string> {
 }
 
 export interface Making { event: GameEvent; photos: Photos }
-const blank = (day: number): Making => ({ event: { id: '', title: '', from: day + 1, to: day + 30, prizes: ['', '', ''], rules: '', shown: false, winners: [] }, photos: [] });
+const blank = (day: number): Making => ({ event: { id: '', title: '', from: day + 1, to: day + 30, prizes: ['', '', ''], gifts: ['', '', ''], ships: true, rules: '', shown: false, winners: [] }, photos: [] });
 
 const stateOf = (e: GameEvent, day: number) => (!e.shown ? 'Draft' : e.winners.length ? 'Winners announced' : { soon: 'Published, starts later', on: 'On now', over: 'Over: check the winners' }[phaseOf(e, day)]);
 
-interface Props { day: number; making: Making | null; setMaking: (m: Making | null) => void; say: (text: string) => void; changed: () => void; back: () => void }
+interface Props { day: number; making: Making | null; setMaking: (m: Making | null) => void; say: (text: string) => void; changed: () => void; back: () => void; preview: (win: Win) => void }
 
-export default function Admin({ day, making, setMaking, say, changed, back }: Props) {
+export default function Admin({ day, making, setMaking, say, changed, back, preview }: Props) {
   const [events, setEvents] = useState<GameEvent[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,7 +125,7 @@ export default function Admin({ day, making, setMaking, say, changed, back }: Pr
     return (
       <div className="panel">
         <h2>Check the winners</h2>
-        <p>Added up again from every Daily they played. Tap players in order: 1st, 2nd, 3rd.</p>
+        <p>Added up again from every Daily they played. Tap players in order: 1st, 2nd, 3rd.{event.gifts?.some(Boolean) && ' Announcing sends them their game prizes, which can\'t be taken back.'}</p>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="event-list scroll">
           {checked.map((c) => (
@@ -140,6 +156,17 @@ export default function Admin({ day, making, setMaking, say, changed, back }: Pr
       setProblem(null);
     } catch { setProblem("That picture can't be read. Try a JPG or PNG."); }
   };
+  const setGifts = (gifts: string[]) => {
+    const next = withGifts(event, gifts);
+    // A real prize that was typed in still has to be mailed.
+    change({ ...next, ...(onlyGifts(next) && { ships: false }) });
+  };
+  const pickGift = (place: number, kind: Item['kind'], id: string) => setGifts([0, 1, 2].map((i) => {
+    if (i !== place) return event.gifts?.[i] ?? '';
+    const now = new Map(giftsFor(event, i).map((g) => [g.kind, g.id]));
+    now.set(kind, id);
+    return KINDS.flatMap(([k]) => now.get(k) || []).join(',');
+  }));
   const setDate = (which: 'from' | 'to') => (e: ChangeEvent<HTMLInputElement>) => change({ [which]: fromField(e.target.value) });
 
   return (
@@ -151,12 +178,18 @@ export default function Admin({ day, making, setMaking, say, changed, back }: Pr
           <label className="field"><span>First day</span><input type="date" value={Number.isInteger(event.from) ? toField(event.from) : ''} onChange={setDate('from')} /></label>
           <label className="field"><span>Last day</span><input type="date" value={Number.isInteger(event.to) ? toField(event.to) : ''} onChange={setDate('to')} /></label>
         </div>
+        <button className="key key-blue" onClick={() => setGifts(rarestGifts())}>Fill in the rarest game prizes</button>
         {PLACES.map((place, i) => (
           <div key={place} className="event-prize">
-            <label className="field"><span>{place} prize</span><input value={event.prizes[i]} maxLength={50} onChange={(e) => change({ prizes: event.prizes.map((p, n) => (n === i ? e.target.value : p)) })} /></label>
+            <label className="field"><span>{place} prize</span><input value={event.prizes[i]} maxLength={60} onChange={(e) => change({ prizes: event.prizes.map((p, n) => (n === i ? e.target.value : p)) })} /></label>
             <label className="photo-key">{photos[i] ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" aria-label={`Photo of the ${place} prize`} onChange={addPhoto(i)} /></label>
+            <div className="gift-pickers">
+              {KINDS.map(([kind, name]) => <GiftPicker key={kind} kind={kind} label={`${place} place: ${name}`} value={giftsFor(event, i).find((g) => g.kind === kind)?.id ?? ''} pick={(id) => pickGift(i, kind, id)} />)}
+            </div>
           </div>
         ))}
+        {event.gifts?.some(Boolean) && <button className="key key-white" onClick={() => preview({ event, place: 0, items: giftsFor(event, 0), test: true })}>See what the winner sees</button>}
+        <label className="event-ships"><input type="checkbox" checked={event.ships !== false} onChange={(e) => change({ ships: e.target.checked })} />There are prizes to mail (US only)</label>
         <label className="field"><span>Link to the official rules (optional)</span><input type="url" value={event.rules} maxLength={300} placeholder="https://" onChange={(e) => change({ rules: e.target.value })} /></label>
         {event.shown && over && <button className="key key-blue" disabled={busy} onClick={() => attempt(async () => { setChecked(await (await online()).checkEvent(event)); setPicks(event.winners.map((w) => w.uid)); })}>{event.winners.length ? 'Check the winners again' : 'Check the winners'}</button>}
       </div>

@@ -86,7 +86,7 @@ export function nextPack(xp: number) {
 
 export interface Packs { earned: number; opened: number }
 /** The parts of a save that hold rewards. */
-export interface Rewards { xp: number; packs: Packs; items: string[]; skin?: string; frame?: string }
+export interface Rewards { xp: number; packs: Packs; items: string[]; /** Events whose prizes have arrived. */ won: string[]; skin?: string; frame?: string }
 export const packsLeft = ({ packs }: Pick<Rewards, 'packs'>) => Math.max(0, packs.earned - packs.opened);
 
 /** Adds experience, and the packs of any level reached with it. */
@@ -137,6 +137,13 @@ export function openPack<T extends Rewards>(save: T, got: string[]): T {
   if (!packsLeft(save) || got.length !== PACK_SIZE || !got.every((id) => byId.has(id))) return save;
   const fresh = got.filter((id) => !save.items.includes(id));
   return addXp({ ...save, packs: { ...save.packs, opened: save.packs.opened + 1 }, items: [...save.items, ...fresh] }, (got.length - fresh.length) * XP.duplicate);
+}
+
+/** Hands over what was won in an event, once. Something already owned becomes a pack instead. */
+export function receive<T extends Rewards>(save: T, event: string, ids: string[]): T {
+  if (save.won.includes(event)) return save;
+  const known = ids.filter((id) => byId.has(id)), fresh = known.filter((id) => !save.items.includes(id));
+  return { ...save, won: [...save.won, event], items: [...save.items, ...fresh], packs: { ...save.packs, earned: save.packs.earned + known.length - fresh.length } };
 }
 
 /** Cards named before levels existed still count, with a few packs to start with. */

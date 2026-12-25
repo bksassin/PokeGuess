@@ -3,6 +3,7 @@
  * menu needs them at the start and Firebase is bigger than the game. Written by src/game/online.ts.
  */
 import { FIRST_DAY } from './daily';
+import { itemById, ITEMS, type Item } from './rewards';
 
 /** So a missed day or two costs nobody the event: only this many of a player's days count, the best ones. */
 export const BEST_DAYS = 20;
@@ -18,6 +19,10 @@ export interface GameEvent {
   to: number;
   /** For first, second and third place. */
   prizes: string[];
+  /** Things for the game that come with each place, as item ids with commas between them, or ''. */
+  gifts?: string[];
+  /** Whether anything is sent by mail. Missing on events from before there were gifts, which all were. */
+  ships?: boolean;
   /** Address of the official rules, or ''. */
   rules: string;
   /** Whether players can see it. */
@@ -53,6 +58,29 @@ export function whenText(event: GameEvent, day: number): string {
   const left = event.to - day + 1;
   return left === 1 ? 'Last day' : `${left} days left`;
 }
+
+export const giftsFor = (event: Pick<GameEvent, 'gifts'>, place: number): Item[] => (event.gifts?.[place] ?? '').split(',').flatMap((id) => itemById(id) ?? []);
+/** "Master color, Ember frame, Mew avatar" */
+export const nameGifts = (items: Item[]) => items.map((i) => `${i.name} ${{ skin: 'color', frame: 'frame', avatar: 'avatar' }[i.kind]}`).join(', ');
+
+/** The rarest first: what isn't in packs, then by tier. */
+export const rarest = (kind: Item['kind']) => ITEMS.filter((i) => i.kind === kind).sort((a, b) => Number(!!b.only) - Number(!!a.only) || b.tier - a.tier);
+/** A different set of the rarest things for each of the three places. */
+export const rarestGifts = () => [0, 1, 2].map((n) => (['skin', 'frame', 'avatar'] as const).map((kind) => rarest(kind)[n].id).join(','));
+
+/** Changes the gifts, and the prize names with them where those only named the old gifts or nothing. */
+export function withGifts(event: GameEvent, gifts: string[]): GameEvent {
+  const named = (gifts: string[] | undefined, i: number) => nameGifts(giftsFor({ gifts }, i));
+  return { ...event, gifts, prizes: event.prizes.map((p, i) => (!p.trim() || p === named(event.gifts, i) ? named(gifts, i) : p)) };
+}
+/** Whether every prize is only something for the game, so there is nothing to mail. */
+export const onlyGifts = (event: GameEvent) => event.prizes.every((p, i) => p !== '' && p === nameGifts(giftsFor(event, i)));
+
+/** Events this player won whose prizes haven't been handed over yet. */
+export const unclaimed = (events: GameEvent[], uid: string, won: string[]) => events.flatMap((event) => {
+  const place = event.winners.findIndex((w) => w.uid === uid);
+  return place < 0 || won.includes(event.id) ? [] : [{ event, place, items: giftsFor(event, place) }];
+});
 
 /** What is wrong with an event being made, in words for the person making it. */
 export function eventProblem({ title, from, to, prizes, rules }: GameEvent): string | null {

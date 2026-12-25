@@ -85,13 +85,16 @@ service cloud.firestore {
 
     // Events with prizes. Players see one only once it is shown.
     match /events/{id} {
+      function gift(g) { return g is string && g.size() <= 120 && g.matches('^[a-z0-9:/,-]*$'); }
       function text(t, most) { return t is string && t.size() > 0 && t.size() <= most; }
       function valid(d) {
-        return d.keys().hasOnly(['title', 'from', 'to', 'prizes', 'rules', 'shown', 'winners'])
+        return d.keys().hasOnly(['title', 'from', 'to', 'prizes', 'rules', 'shown', 'winners', 'gifts', 'ships'])
           && text(d.title, 40) && d.shown is bool
           && d.from is int && d.to is int && d.to >= d.from && d.to - d.from < 31
-          && d.prizes is list && d.prizes.size() == 3 && text(d.prizes[0], 50) && text(d.prizes[1], 50) && text(d.prizes[2], 50)
+          && d.prizes is list && d.prizes.size() == 3 && text(d.prizes[0], 60) && text(d.prizes[1], 60) && text(d.prizes[2], 60)
           && (d.rules == '' || (text(d.rules, 300) && d.rules.matches('^https://.*')))
+          && (!('ships' in d) || d.ships is bool)
+          && (!('gifts' in d) || (d.gifts is list && d.gifts.size() == 3 && gift(d.gifts[0]) && gift(d.gifts[1]) && gift(d.gifts[2])))
           && d.winners is list && d.winners.size() <= 3;
       }
       allow get, list: if resource.data.shown == true || admin();

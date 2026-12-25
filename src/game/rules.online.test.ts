@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore/lite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dayNumber } from './daily';
+import { rarestGifts } from './events';
 import { ITEMS } from './rewards';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
@@ -176,7 +177,8 @@ describe.skipIf(!host)('database rules', () => {
 
     it('refuses events that make no sense, even from the admin', async () => {
       const set = (extra: object) => setDoc(doc(b, 'events', `odd-${run}`), event(extra));
-      for (const bad of [{ title: '' }, { to: day - 6 }, { to: day + 26 }, { prizes: ['a', 'b'] }, { prizes: ['a', '', 'c'] }, { rules: 'javascript:1' }, { shown: 1 }, { extra: 1 }]) await blocked(set(bad));
+      for (const bad of [{ title: '' }, { to: day - 6 }, { to: day + 26 }, { prizes: ['a', 'b'] }, { prizes: ['a', '', 'c'] }, { rules: 'javascript:1' }, { shown: 1 }, { extra: 1 }, { gifts: ['skin:master'] }, { gifts: ['<b>', '', ''] }, { gifts: [1, '', ''] }, { ships: 'no' }]) await blocked(set(bad));
+      await set({ gifts: rarestGifts(), ships: false });
       await blocked(setDoc(doc(b, 'photos', open), { photos: ['https://evil.example/x.png', '', ''] }));
     });
 

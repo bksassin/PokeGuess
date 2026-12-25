@@ -128,6 +128,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
     xp: account.xp + guest.xp,
     packs: { earned: account.packs.earned + guest.packs.earned, opened: account.packs.opened + guest.packs.opened },
     items: union(account.items, guest.items),
+    won: union(account.won, guest.won),
     ...wearing(account, guest),
     ...soundOf(guest),
   };
@@ -165,6 +166,7 @@ export function reconcile(here: Save, there: Save, thereIsNewer: boolean): Save 
     xp: Math.max(here.xp, there.xp),
     packs: { earned: Math.max(here.packs.earned, there.packs.earned), opened: Math.max(here.packs.opened, there.packs.opened) },
     items: union(newer.items, older.items),
+    won: union(newer.won, older.won),
     ...soundOf(here),
   };
 }

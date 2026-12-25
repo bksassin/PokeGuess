@@ -778,3 +778,18 @@ p { line-height: 1.35; }
 /* While the form has the room, the preview is just names; the grip brings the pictures back. */
 .roomy .event-screen { gap: 5px; padding: 6px 8px; } .roomy .event-screen :is(img, .prize-blank) { display: none; } .roomy .event-prizes li { justify-content: center; }
 .menu .menu-event small { flex: none; } .event-form, .event-how, .event-past, .event-list { padding-right: 6px; } .event-list { padding-top: 3px; }
+/* Prizes for the game: a color with the avatar and frame on it. */
+.gift-look { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; } .gift-look > * { grid-area: 1 / 1; }
+.gift-look .look { width: min(100cqw, 100cqh); border-radius: 16%; box-shadow: none; } .gift-look .avatar { width: min(62cqw, 62cqh); } .gift-look .look::after { display: none; }
+.roomy .event-screen .gift-look { display: none; }
+.gift-pickers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gift-pickers select { min-width: 0; height: 44px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--screen); color: #fff; font: 600 16px 'Barlow Semi Condensed', sans-serif; text-overflow: ellipsis; }
+.event-ships { display: flex; align-items: center; gap: 10px; min-height: 44px; } .event-ships input { width: 22px; height: 22px; }
+.event-won { --u: 4px; position: fixed; inset: 0; margin: auto; width: min(100vw - 24px, 400px); height: fit-content; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; overflow: auto; } .event-won::backdrop { background: #071215d9; }
+.event-won-card { display: flex; flex-direction: column; gap: 12px; padding: 20px 18px; border: 6px solid var(--plate); border-radius: 16px; background: var(--screen); text-align: center; } .event-won-card h2 { color: var(--yellow); font-size: 34px; }
+.event-won ul { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .event-won li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 4px 8px; border-radius: 8px; background: #23454a; line-height: 1.1; }
+.event-won li > :is(.look, .avatar) { width: 58px; margin-bottom: 6px; } .event-won small { color: var(--glow); }
+@media (max-height: 400px) {
+  .event-won { width: min(100vw - 24px, 560px); } .event-won-card { gap: 6px; padding: 8px 14px; border-width: 4px; } .event-won-card h2 { font-size: 26px; }
+  .event-won li { padding: 8px 4px 5px; } .event-won li > :is(.look, .avatar) { width: 44px; margin-bottom: 3px; }
+}

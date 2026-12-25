@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { dayNumber } from './daily';
-import { eventProblem, featured, fromField, past, phaseOf, plain, showDay, toField, total, whenText, type GameEvent } from './events';
+import { reconcile } from './accounts';
+import { eventProblem, featured, fromField, giftsFor, nameGifts, onlyGifts, past, phaseOf, plain, rarestGifts, showDay, toField, total, unclaimed, whenText, withGifts, type GameEvent } from './events';
+import { emptySave, reduce } from './rules';
 
 const event = (extra: Partial<GameEvent> = {}): GameEvent => ({ id: 'a', title: 'January', from: 9, to: 39, prizes: ['Card', 'Box', 'Plush'], rules: '', shown: true, winners: [], ...extra });
 const winners = [{ uid: 'x', name: 'Ash' }];
@@ -43,4 +45,44 @@ it('says what an event still needs', () => {
 it('reads the values Firestore sends', () => {
   expect(plain({ mapValue: { fields: { n: { integerValue: '3' }, on: { booleanValue: false }, list: { arrayValue: { values: [{ stringValue: 'a' }] } }, none: { arrayValue: {} } } } }))
     .toEqual({ n: 3, on: false, list: ['a'], none: [] });
+});
+
+it('offers the rarest things, different ones for each place', () => {
+  const gifts = rarestGifts(), all = gifts.flatMap((g) => g.split(','));
+  expect(new Set(all).size).toBe(9);
+  expect(gifts[0]).toMatch(/^skin:master,frame:ember,avatar:/);
+  expect(giftsFor({ gifts }, 0).map((i) => i.tier)).toEqual([3, 3, 3]);
+  expect(giftsFor({ gifts }, 2).map((i) => i.kind)).toEqual(['skin', 'frame', 'avatar']);
+  // It has to fit as a prize name.
+  for (const n of [0, 1, 2]) expect(nameGifts(giftsFor({ gifts }, n)).length).toBeLessThanOrEqual(60);
+  expect(giftsFor({}, 0)).toEqual([]);
+});
+
+it('hands prizes to the winners, once', () => {
+  const gifts = rarestGifts();
+  const over = event({ gifts, winners: [{ uid: 'x', name: 'Ash' }, { uid: 'y', name: 'Gary' }] });
+  expect(unclaimed([over], 'z', [])).toEqual([]);
+  const [mine] = unclaimed([over], 'y', []);
+  expect(mine.place).toBe(1);
+  const ids = mine.items.map((i) => i.id);
+  expect(ids.join(',')).toBe(gifts[1]);
+  const start = { ...emptySave, owner: 'y', items: [ids[0]], packs: { earned: 2, opened: 2 } };
+  const after = reduce(start, { type: 'won', event: over.id, items: ids });
+  expect(after.items).toEqual(ids);
+  // The color was there already, so that one is a pack.
+  expect(after.packs).toEqual({ earned: 3, opened: 2 });
+  expect(unclaimed([over], 'y', after.won)).toEqual([]);
+  expect(reduce(after, { type: 'won', event: over.id, items: ids })).toBe(after);
+  // A second device that got them too doesn't double them, and an older copy doesn't lose them.
+  for (const other of [after, start]) for (const newer of [true, false]) expect(reconcile(after, other, newer)).toMatchObject({ won: [over.id], items: ids, packs: { earned: 3 } });
+});
+
+it('names prizes after their gifts, but never over a real prize', () => {
+  const empty = event({ prizes: ['', '', ''], gifts: ['', '', ''] }), filled = withGifts(empty, rarestGifts());
+  expect(filled.prizes[0]).toMatch(/^Master color, Ember frame/);
+  expect(onlyGifts(filled)).toBe(true);
+  expect(withGifts(filled, ['skin:gold', '', '']).prizes).toEqual(['Solid Gold color', '', '']);
+  const real = withGifts(event({ prizes: ['Graded card', '', ''] }), rarestGifts());
+  expect(real.prizes[0]).toBe('Graded card');
+  expect(onlyGifts(real)).toBe(false);
 });
