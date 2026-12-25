@@ -8,7 +8,7 @@ import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
 import type { Place } from './soundtrack';
 import type { RegionName } from './soundtrack.config';
-import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
+import { AccountMain, AccountSide, Avatar, BoardTabs, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
 import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
@@ -16,7 +16,7 @@ import { useBack } from './ui/useBack';
 import { EventMain, EventSide, EventWon, useEvents, type Win } from './ui/Events';
 import type { Making, Tool } from './ui/Admin';
 import { phaseOf, unclaimed, whenText } from './game/events';
-import { Close, Help, SoundOff, SoundOn } from './ui/icons';
+import { Back, Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
 import { useLayout } from './ui/layout';
@@ -68,6 +68,8 @@ export default function App() {
   const [after, setAfter] = useState<Page>('ranks');
   const [page, setPage] = useState<Page>('play');
   const [open, setOpen] = useState(false);
+  /** The pages that led to this one, for the way back. */
+  const [trail, setTrail] = useState<Page[]>([]);
   /** The event being made or changed, shown as a preview. */
   const [making, setMaking] = useState<Making | null>(null);
   /** The admin tool in use, or none while choosing one. */
@@ -223,6 +225,7 @@ export default function App() {
     setPicked(null);
     setFailed(false);
     setPage(after);
+    setTrail((t) => (t.at(-1) === after ? t.slice(0, -1) : t));
     setToast(greeting);
     play('hint');
   };
@@ -257,7 +260,13 @@ export default function App() {
   };
   const leave = async () => { if (await user.signOut()) goodbye('Signed out'); };
   const remove = async () => { if (await user.remove()) goodbye('Account deleted'); };
-  const join = (then: Page) => { setAfter(then); setDraft(blankDraft()); user.clearProblem(); user.prepare(); setPage('account'); play('tap'); };
+  /** Goes from one page to another, keeping the way back. A page already on it is returned to. */
+  const go = (to: Page) => {
+    if (to !== page) setTrail(trail.includes(to) ? trail.slice(0, trail.indexOf(to)) : [...trail, page]);
+    setPage(to);
+    play('tap');
+  };
+  const join = (then: Page) => { setAfter(then); setDraft(blankDraft()); user.clearProblem(); user.prepare(); go('account'); };
 
   const openTo = (to: Page) => {
     if (to === 'account') { setAfter('ranks'); setDraft(account ?? blankDraft()); user.clearProblem(); user.prepare(); }
@@ -265,13 +274,15 @@ export default function App() {
     if (to === 'packs') opening.clear();
     if (to === 'dex') { setSpecies(null); setSetCard(null); }
     setFailed(false);
+    if (open) return go(to);
+    setTrail([]);
     setPage(to);
     setOpen(true);
     play('open');
     sideRef.current?.removeAttribute('inert');
     sideRef.current?.focus({ preventScroll: true });
   };
-  const showPacks = () => { opening.clear(); setPage('packs'); play('tap'); };
+  const showPacks = () => { opening.clear(); go('packs'); };
   const use = (item: Item) => {
     if (item.kind !== 'avatar') {
       dispatch({ type: 'equip', what: item.kind, id: item.id });
@@ -281,8 +292,8 @@ export default function App() {
     else if (account) wear(item.look);
     else { setToast('Sign in to use avatars'); play('tap'); }
   };
-  const begin = (where: Where) => { setFailed(false); act({ type: 'start', date: new Date().toISOString(), region: where.region, set: where.set }); setPage('play'); };
-  const beginDaily = () => { setFailed(false); act({ type: 'daily', day }); setPage('play'); };
+  const begin = (where: Where) => { setFailed(false); act({ type: 'start', date: new Date().toISOString(), region: where.region, set: where.set }); setPage('play'); setTrail([]); };
+  const beginDaily = () => { setFailed(false); act({ type: 'daily', day }); setPage('play'); setTrail([]); };
   const openMode = (to: Mode) => { setMode(to); openTo('modes'); };
   const shut = useCallback(() => {
     setOpen(false);
@@ -290,7 +301,20 @@ export default function App() {
     menuRef.current?.removeAttribute('inert');
     menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
   }, []);
+  /** One step back: out of what is opened on this page first, then to the page before. */
+  const inner = page === 'dex' ? (book === 'pokemon' ? species && (() => setSpecies(null)) : setCard ? () => setSetCard(null) : openedSet && (() => setOpenedSet(null)))
+    : page === 'admin' && tool && !making && trail.at(-1) !== 'events' && (() => setTool(null));
+  const canBack = open && (!!inner || trail.length > 0);
+  const back = () => {
+    play('tap');
+    if (inner) return inner();
+    setFailed(false);
+    if (trail.at(-1) === 'packs') opening.clear();
+    setPage(trail.at(-1)!);
+    setTrail(trail.slice(0, -1));
+  };
   useBack(open, shut);
+  useBack(canBack, back, `${trail.length} ${page} ${species} ${openedSet} ${setCard} ${tool}`);
   useBack(!!soundAt, () => setSoundAt(null));
 
   useEffect(() => {
@@ -308,7 +332,7 @@ export default function App() {
         items.at((at + step) % items.length)?.focus();
         return e.preventDefault();
       }
-      if (e.key === 'Escape') { e.preventDefault(); return shut(); }
+      if (e.key === 'Escape') { e.preventDefault(); return canBack ? back() : shut(); }
       if (page !== 'play' || !run?.question || run.over) return;
       const name = run.question.choices[Number(e.key) - 1];
       if (name && !run.result && !run.wrong.includes(name)) act({ type: 'answer', name, date: new Date().toISOString() });
@@ -318,7 +342,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, page, run, act, shut, soundAt]);
+  });
 
   const light: Light = boot.on ? (['idle', 'wrong', 'hint', 'right'] as const)[boot.fed && (boot.fed % 3) + 1]
     : !open || page !== 'play' || !run ? 'idle'
@@ -358,6 +382,7 @@ export default function App() {
         </button>
       )}
       {!open && <button className="knob" onClick={() => openTo('help')} aria-label="How to play"><Help /></button>}
+      {canBack && <button className="knob" onClick={back} aria-label="Back"><Back /></button>}
       <button className="knob" data-sound aria-expanded={!!soundAt} aria-label="Sound settings"
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSoundAt(soundAt ? null : { top: r.bottom + 6, right: Math.max(8, innerWidth - r.right - 40) }); }}>
         {musicOff && effectsOff ? <SoundOff /> : <SoundOn />}
@@ -401,6 +426,8 @@ export default function App() {
   const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes' || page === 'trainer' || page === 'admin';
   useEffect(() => setGrip(null), [open, page, book, species, openedSet, setCard, mode, revealing]);
 
+  // Leaderboards and events are side by side, so changing between them isn't a step.
+  const tabs = <BoardTabs at={page === 'events' ? 'events' : board} go={(to) => { if (to !== 'events') setBoard(to); setPage(to === 'events' ? 'events' : 'ranks'); play('tap'); }} />;
   const main = {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
@@ -416,28 +443,28 @@ export default function App() {
     trainer: <TrainerMain save={save} />,
     help: <HelpMain topic={topic} />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
-    ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} toEvents={() => { setPage('events'); play('tap'); }} />,
-    events: <EventMain event={event} photos={happening.photos} day={day} />,
+    ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} tabs={tabs} />,
+    events: <EventMain event={event} photos={happening.photos} day={day} tabs={tabs} />,
     admin: <EventMain event={making?.event ?? event} photos={making ? making.photos : happening.photos} day={day} note={making ? 'Preview' : undefined} />,
   }[page];
   const side = {
-    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); setPage('ranks'); play('tap'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
+    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); go('ranks'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
     modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
-      hunt={() => { setSet(openedSet!); setMode('sets'); setPage('modes'); play('tap'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); setPage('modes'); play('tap'); }} />,
+      hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
-    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
+    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); go('modes'); }} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
-    ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
+    ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); go('modes'); }} />,
     events: <EventSide {...{ event, day, account }} events={happening.events} failed={happening.failed} frame={save.frame} {...standings} played={dailyScore > 0 || today?.marks!.length === 10} join={() => join('events')}
-      playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} manage={happening.admin ? () => { setTool('events'); setPage('admin'); play('tap'); } : undefined} />,
-    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}>{tool !== 'events' ? <AdminMenu open={(t) => { setTool(t); play('tap'); }} /> : <Admin {...{ day, making, setMaking }} say={setToast} preview={setWin} changed={happening.reload} back={() => { setMaking(null); setTool(null); }} />}</Suspense>,
+      playDaily={() => { setMode('daily'); go('modes'); }} manage={happening.admin ? () => { setTool('events'); go('admin'); } : undefined} />,
+    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}>{tool !== 'events' ? <AdminMenu open={(t) => { setTool(t); play('tap'); }} /> : <Admin {...{ day, making, setMaking }} say={setToast} preview={setWin} changed={happening.reload} back={back} />}</Suspense>,
   }[page];
 
   return (
-    <main className={`room ${boot.on ? 'is-booting' : ''}`} ref={room} style={tint ? { backgroundColor: tint } : undefined}>
+    <main className={`room ${boot.on ? 'is-booting' : ''} ${happening.admin && canBack ? 'has-both' : ''}`} ref={room} style={tint ? { backgroundColor: tint } : undefined}>
       {layout && (
         <h1 className="title" data-beside={layout.short} data-hidden={open || boot.on} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
           <img src="/logo.png" alt="PokéGuess" />

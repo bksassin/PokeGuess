@@ -800,3 +800,9 @@ p { line-height: 1.35; }
 .admin-button[data-at='home'] { right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
 .admin-button[data-at='corner'] { right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 8px); }
 .admin-button[data-at='header'] { left: 51%; top: calc((100dvh + env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - var(--from-middle)); min-height: 40px; padding: 0 10px; transform: translate(-50%, -50%); }
+/* The leaderboard tabs on the events page. */
+.event-screen .books button, .screen-wait .books button { min-height: 36px; padding: 0 4px; } .screen-wait .books { align-self: stretch; margin-bottom: auto; } .screen-wait .books ~ p:last-child { margin-bottom: auto; }
+/* With a back arrow as well, the Admin button takes the place of the little lights. */
+.portrait .leds { transition: opacity 0.2s; } .has-both .portrait .leds { opacity: 0; }
+.has-both .admin-button[data-at='header'] { left: 37%; }
+@media (max-height: 600px) and (orientation: portrait) { .event-screen { gap: 5px; padding-block: 7px; } .event-prizes li > span:last-child { font-size: 12px; line-height: 1.1; } .event-screen .books button { min-height: 32px; } .event-prizes .prize-blank, .event-prizes .gift-look, .event-prizes img { max-height: 40px; } }

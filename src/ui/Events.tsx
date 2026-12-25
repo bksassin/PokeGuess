@@ -74,10 +74,11 @@ export function EventWon({ win, avatar, done, show }: { win: Win; avatar: string
 }
 
 /** Main screen: what there is to win. Also the preview while an event is being made. */
-export function EventMain({ event, photos, day, note }: { event: GameEvent | null; photos: Photos; day: number; note?: string }) {
+export function EventMain({ event, photos, day, note, tabs }: { event: GameEvent | null; photos: Photos; day: number; note?: string; tabs?: ReactNode }) {
   if (!event) {
     return (
       <div className="screen screen-wait">
+        {tabs}
         <span className="ball" aria-hidden="true" />
         <h2>No event right now</h2>
         <p>Check back here for the next chance to win a prize.</p>
@@ -86,6 +87,7 @@ export function EventMain({ event, photos, day, note }: { event: GameEvent | nul
   }
   return (
     <div className="screen event-screen">
+      {tabs}
       <div className="event-head"><h2>{event.title || 'Untitled event'}</h2><span>{note ?? whenText(event, day)}</span></div>
       <ol className="event-prizes" aria-label="Prizes">
         {PLACES.map((place, i) => (

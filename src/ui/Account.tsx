@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { AVATARS, nameProblem, rememberedEmail, type Account } from '../game/accounts';
 import type { Board, Rank } from '../game/online';
 import { itemById, levelOf } from '../game/rewards';
@@ -184,15 +184,20 @@ export function useBoard(shown: boolean, day: number | string | null, uid: strin
   return { state, retry: () => retry((n) => n + 1) };
 }
 
-export function RanksMain({ state, me, kind, setKind, toEvents }: { state: BoardState; me: string | null; kind: BoardKind; setKind: (k: BoardKind) => void; toEvents: () => void }) {
+/** The leaderboards and the events side by side, on the pages of both. */
+export function BoardTabs({ at, go }: { at: BoardKind | 'events'; go: (to: BoardKind | 'events') => void }) {
+  return (
+    <div className="books" role="group" aria-label="Which leaderboard">
+      {([['best', 'All time'], ['daily', "Today's Daily"], ['events', 'Events']] as const).map(([id, name]) => <button key={id} aria-pressed={at === id} onClick={() => go(id)}>{name}</button>)}
+    </div>
+  );
+}
+
+export function RanksMain({ state, me, tabs }: { state: BoardState; me: string | null; tabs: ReactNode }) {
   const top = typeof state === 'object' ? state.top.slice(0, 3) : [];
   return (
     <div className="screen screen-text podium-screen">
-      <div className="books" role="group" aria-label="Which leaderboard">
-        <button aria-pressed={kind === 'best'} onClick={() => setKind('best')}>All time</button>
-        <button aria-pressed={kind === 'daily'} onClick={() => setKind('daily')}>Today's Daily</button>
-        <button onClick={toEvents}>Events</button>
-      </div>
+      {tabs}
       <ol className="podium">
         {[0, 1, 2].map((i) => {
           const r = top[i];
