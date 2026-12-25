@@ -46,6 +46,23 @@ const stateOf = (e: GameEvent, day: number) => (eventProblem(e) ? 'Not finished:
 
 interface Props { day: number; making: Making | null; setMaking: (m: Making | null) => void; say: (text: string) => void; changed: () => void; back: () => void; preview: (win: Win) => void }
 
+/** What an admin can do. Add a line here, and its page in App.tsx, for every new tool. */
+export type Tool = 'events';
+const TOOLS: { id: Tool; name: string; about: string }[] = [
+  { id: 'events', name: 'Manage events', about: 'Make events, choose prizes, announce winners' },
+];
+
+export function AdminMenu({ open }: { open: (tool: Tool) => void }) {
+  return (
+    <div className="panel">
+      <h2>Admin</h2>
+      <div className="event-list scroll">
+        {TOOLS.map((t) => <button key={t.id} onClick={() => open(t.id)}><strong>{t.name}</strong><small>{t.about}</small></button>)}
+      </div>
+    </div>
+  );
+}
+
 export default function Admin({ day, making, setMaking, say, changed, back, preview }: Props) {
   const [events, setEvents] = useState<GameEvent[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

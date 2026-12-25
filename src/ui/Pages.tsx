@@ -110,17 +110,27 @@ export function TrainerSide({ save }: { save: Save }) {
     <div className="panel">
       <h2>Trainer record</h2>
       <div className="stats">
-        {[['Best score', save.best], ['Most cards', save.bestCards], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`], ['Daily streak', save.dailyRecord.bestStreak]].map(([k, v]) => (
+        {[['Best score', save.best], ['Longest run', `${save.bestCards} ${save.bestCards === 1 ? 'card' : 'cards'}`], ['Best streak', save.bestStreak], ['Accuracy', `${accuracy}%`], ['Daily streak', save.dailyRecord.bestStreak]].map(([k, v]) => (
           <div className="lcd" key={k}><span>{k}</span><b>{v}</b></div>
         ))}
       </div>
       {save.history.length ? (
-        <ol className="history scroll" tabIndex={0} aria-label="Top runs">
-          {save.history.map((h, i) => (
-            <li key={h.date + i}><b>{h.score}</b><span>{h.cards} {h.cards === 1 ? 'card' : 'cards'}{h.region !== undefined && ` · ${REGIONS[h.region].name}`}{h.set !== undefined && ` · ${setById(h.set)?.name}`}</span><time>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time></li>
-          ))}
-        </ol>
-      ) : <p>Your top ten runs will be listed here.</p>}
+        <div className="history scroll" tabIndex={0}>
+          <table>
+            <caption><strong>{save.history.length > 1 ? `Your ${save.history.length} best runs` : 'Your best run'}</strong> Each line is one run, from start to finish. Dailies aren't included.</caption>
+            <thead><tr><th scope="col">Mode</th><th scope="col">Points</th><th scope="col">Cards played</th><th scope="col">Date</th></tr></thead>
+            <tbody>
+              {save.history.map((h, i) => (
+                <tr key={h.date + i}>
+                  <th scope="row">{h.region !== undefined ? REGIONS[h.region].name : h.set !== undefined ? setById(h.set)?.name : 'Classic'}</th>
+                  <td><b>{h.score}</b></td><td>{h.cards}</td>
+                  <td><time dateTime={h.date}>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p>Your ten best runs will be listed here, with the points, cards played and date of each.</p>}
     </div>
   );
 }

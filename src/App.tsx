@@ -14,7 +14,7 @@ import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
 import { useBack } from './ui/useBack';
 import { EventMain, EventSide, EventWon, useEvents, type Win } from './ui/Events';
-import type { Making } from './ui/Admin';
+import type { Making, Tool } from './ui/Admin';
 import { phaseOf, unclaimed, whenText } from './game/events';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
@@ -30,6 +30,7 @@ import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
 import { PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 
 const Admin = lazy(() => import('./ui/Admin'));
+const AdminMenu = lazy(() => import('./ui/Admin').then((m) => ({ default: m.AdminMenu })));
 
 type Page = 'events' | 'admin' | 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
 
@@ -69,6 +70,8 @@ export default function App() {
   const [open, setOpen] = useState(false);
   /** The event being made or changed, shown as a preview. */
   const [making, setMaking] = useState<Making | null>(null);
+  /** The admin tool in use, or none while choosing one. */
+  const [tool, setTool] = useState<Tool | null>(null);
   const [topic, setTopic] = useState<Topic>('play');
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -393,7 +396,7 @@ export default function App() {
     : page === 'modes' ? (mode === 'sets' ? 76 : null)
     : page === 'account' ? (account || user.newcomer ? 92 : null)
     : page === 'admin' ? 112 : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72
-    : page === 'trainer' && save.history.length > 3 ? 104 : null;
+    : page === 'trainer' && save.history.length > 0 ? 104 : null;
   // Browsing gets the room; a card that was picked gets the screen.
   const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes' || page === 'trainer' || page === 'admin';
   useEffect(() => setGrip(null), [open, page, book, species, openedSet, setCard, mode, revealing]);
@@ -429,8 +432,8 @@ export default function App() {
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
     ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
     events: <EventSide {...{ event, day, account }} events={happening.events} failed={happening.failed} frame={save.frame} {...standings} played={dailyScore > 0 || today?.marks!.length === 10} join={() => join('events')}
-      playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} manage={happening.admin ? () => { setPage('admin'); play('tap'); } : undefined} />,
-    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}><Admin {...{ day, making, setMaking }} say={setToast} preview={setWin} changed={happening.reload} back={() => { setMaking(null); setPage('events'); }} /></Suspense>,
+      playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} manage={happening.admin ? () => { setTool('events'); setPage('admin'); play('tap'); } : undefined} />,
+    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}>{tool !== 'events' ? <AdminMenu open={(t) => { setTool(t); play('tap'); }} /> : <Admin {...{ day, making, setMaking }} say={setToast} preview={setWin} changed={happening.reload} back={() => { setMaking(null); setTool(null); }} />}</Suspense>,
   }[page];
 
   return (
@@ -442,6 +445,11 @@ export default function App() {
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
       {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, strip, roomy: grip ?? browsing, setRoomy: (on: boolean) => { setGrip(on); play('tap'); }, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {/* Out of the way while playing, and where it isn't needed. An event being made is still there. */}
+      {layout && happening.admin && !boot.on && !(open && (page === 'play' || page === 'admin')) && (
+        <button className="admin-button" data-at={!open ? 'home' : layout.portrait ? 'header' : 'corner'} onClick={() => { setTool(making ? 'events' : null); openTo('admin'); }}
+          style={{ '--from-middle': `${(2 * layout.height - layout.high + layout.hinge - layout.low) / 2}px` } as CSSProperties}>Admin</button>
+      )}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">

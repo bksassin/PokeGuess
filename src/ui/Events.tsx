@@ -25,12 +25,13 @@ export function useEvents(ready: boolean, shown: boolean, day: number, uid: stri
     fetchPhotos(id).then((list) => { if (live) setPhotos({ id, list }); }, () => {});
     return () => { live = false; };
   }, [shown, id]);
+  // At the start, for the Admin button, and again on the page in case it was only just allowed.
   useEffect(() => {
-    if (!shown || !uid) return;
+    if (!ready || !uid) return;
     let live = true;
     import('../game/online').then((net) => net.isAdmin(uid)).then((yes) => { if (live) setAdmin(yes ? uid : null); }, () => {});
     return () => { live = false; };
-  }, [shown, uid]);
+  }, [ready, shown, uid]);
   return { events, event, failed, reload, photos: photos && photos.id === id ? photos.list : [], admin: !!uid && admin === uid };
 }
 

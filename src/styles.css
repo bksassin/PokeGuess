@@ -229,10 +229,13 @@ p { line-height: 1.35; }
 .badges .got i { background: linear-gradient(135deg, #fff, var(--badge) 45%); }
 .badges span { flex: 1; } .badges .got span { color: #fff; font-weight: 700; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); }
-.history { flex: 1; min-height: 0; list-style: none; padding: 0; }
-.history li { display: flex; align-items: baseline; gap: 1em; padding: 0.3em 2px; }
-.history li + li { border-top: 1px solid #ffffff40; }
-.history b { font: 700 1.2em 'Barlow Semi Condensed', sans-serif; min-width: 3em; } .history span { flex: 1; }
+.history { flex: 1; min-height: 0; }
+.history table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.history caption { padding-bottom: 6px; text-align: left; font-size: max(13px, 0.86em); line-height: 1.25; } .history caption strong { display: block; font-size: 1.2em; }
+.history thead th { position: sticky; top: 0; padding: 4px 2px; background: var(--red-deep); font-size: max(12px, 0.82em); font-weight: 600; text-align: right; white-space: nowrap; }
+.history th:first-child { width: 34%; padding-left: 6px; text-align: left; }
+.history tbody :is(th, td) { padding: 0.36em 2px; border-top: 1px solid #ffffff40; text-align: right; } .history tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.history tr > :last-child { padding-right: 6px; } .history b { font: 700 1.2em 'Barlow Semi Condensed', sans-serif; }
 .big-lcd { background: var(--screen); color: var(--glow); border-radius: 8px; text-align: center; padding: calc(var(--u) * 2); box-shadow: inset 0 2px 5px #0008; }
 .big-lcd b { display: block; font: 700 calc(var(--u) * 15) / 1 'Barlow Semi Condensed', sans-serif; }
 .results .actions { margin-top: auto; }
@@ -791,3 +794,9 @@ p { line-height: 1.35; }
   .event-won { width: min(100vw - 24px, 560px); } .event-won-card { gap: 6px; padding: 8px 14px; border-width: 4px; } .event-won-card h2 { font-size: 26px; }
   .event-won li { padding: 8px 4px 5px; } .event-won li > :is(.look, .avatar) { width: 44px; margin-bottom: 3px; }
 }
+.short.roomy .stats { gap: 3px; } .short.roomy .stats .lcd { display: block; height: auto; padding: 2px 4px 3px; white-space: nowrap; } .short.roomy .stats .lcd span { font-size: 12px; } .short.roomy .stats .lcd b { font-size: 16px; }
+/* Only admins see it: in the corner of the home screen, in the header or beside it on the other pages. */
+.admin-button { position: fixed; z-index: 3; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--ink); color: var(--yellow); font-size: 17px; font-weight: 700; box-shadow: 0 0 0 2px var(--yellow), 0 3px 8px #0005; }
+.admin-button[data-at='home'] { right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
+.admin-button[data-at='corner'] { right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 8px); }
+.admin-button[data-at='header'] { left: 51%; top: calc((100dvh + env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - var(--from-middle)); min-height: 40px; padding: 0 10px; transform: translate(-50%, -50%); }
