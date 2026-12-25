@@ -7,9 +7,9 @@ import type { Save } from '../game/rules';
 
 const online = () => import('../game/online');
 
-/** What this device knows about the copy online: the last one seen, and the scores already posted. */
-interface Synced { seen: string | null; best: number; cards: number; daily: number }
-const nothing: Synced = { seen: null, best: -1, cards: -1, daily: 0 };
+/** What this device knows about the copy online: the last one seen, and what others were already shown. */
+interface Synced { seen: string | null; best: number; cards: number; daily: number; frame: string }
+const nothing: Synced = { seen: null, best: -1, cards: -1, daily: 0, frame: '' };
 const syncKey = (uid: string) => `pokeguess.sync.v1.${uid}`;
 
 /** Wait this long after a change before storing it online, so a run isn't a write per card. */
@@ -99,11 +99,11 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
       write(syncKey(who.uid), meta);
       const now = latest.current.save;
       if (!mine()) return;
-      if (now.best > meta.best || now.bestCards > meta.cards) {
+      if (now.best > meta.best || now.bestCards > meta.cards || (now.frame ?? '') !== meta.frame) {
         await net.publish(latest.current.account!, now);
-        Object.assign(meta, { best: now.best, cards: now.bestCards });
+        Object.assign(meta, { best: now.best, cards: now.bestCards, frame: now.frame ?? '' });
       }
-      if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(latest.current.account!, now)) meta.daily = now.daily.day!;
+      if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(who.uid, now)) meta.daily = now.daily.day!;
       write(syncKey(who.uid), meta);
     };
     syncing.current = work()

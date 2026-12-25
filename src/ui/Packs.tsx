@@ -51,14 +51,16 @@ export function usePackOpening(save: Save, open: (got: string[]) => void) {
 }
 export type Opening = ReturnType<typeof usePackOpening>;
 
-const KIND = { avatar: 'Avatar', skin: 'Pokédex color', frame: 'Card frame' };
-export function Look({ item }: { item: Item }) {
+const KIND = { avatar: 'Avatar', skin: 'Pokédex color', frame: 'Frame' };
+/** What something looks like; a frame is shown around the player's own avatar. */
+export function Look({ item, avatar }: { item: Item; avatar: string | null }) {
   if (item.kind === 'avatar') return <Avatar src={item.look} />;
+  if (item.kind === 'frame') return <Avatar src={avatar} frame={item.id} />;
   return <span className={`look look-${item.kind}`} data-fx={item.fx} style={{ '--look': item.look } as CSSProperties} aria-hidden="true" />;
 }
 
 /** Left page: the pack, and what was in it. */
-export function PacksMain({ save, opening, use }: { save: Save; opening: Opening; use: (item: Item) => void }) {
+export function PacksMain({ save, opening, use, avatar }: { save: Save; opening: Opening; use: (item: Item) => void; avatar: string | null }) {
   const left = packsLeft(save);
   const { reveal, tearing, start } = opening;
   if (reveal) {
@@ -72,7 +74,7 @@ export function PacksMain({ save, opening, use }: { save: Save; opening: Opening
               <li key={id} className={up ? 'is-up' : ''} data-tier={item.tier}>
                 {up ? (
                   <button onClick={() => use(item)}>
-                    <Look item={item} />
+                    <Look item={item} avatar={avatar} />
                     <strong>{item.name}</strong><small>{KIND[item.kind]}</small>
                     <em className={fresh ? 'fresh' : ''}>{fresh ? 'New!' : `Double: +${XP.duplicate} XP`}</em>
                   </button>
@@ -81,7 +83,7 @@ export function PacksMain({ save, opening, use }: { save: Save; opening: Opening
             );
           })}
         </ul>
-        <p>{opening.busy ? '\u00a0' : 'Tap one to use it.'}</p>
+        <p>{opening.busy ? '\u00a0' : 'Tap one to use it, or find it on this page later.'}</p>
       </div>
     );
   }
@@ -103,14 +105,15 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
   const { level, into, need } = levelOf(save.xp);
   const has = (item: Item) => save.items.includes(item.id) && !opening.unseen.includes(item.id);
   const section = (kind: Item['kind'], title: string) => {
-    const items = ITEMS.filter((i) => i.kind === kind);
+    // What is unlocked comes first.
+    const items = ITEMS.filter((i) => i.kind === kind).sort((a, b) => +has(b) - +has(a));
     return (
       <section>
         <h3>{title} <small>{items.filter(has).length} / {items.length}</small></h3>
         <div className="looks" role="group" aria-label={title}>
-          {kind !== 'avatar' && <button aria-label={kind === 'skin' ? 'Classic red' : 'No frame'} aria-pressed={!save[kind]} onClick={() => reset(kind)}><span className={`look look-${kind}`} style={{ '--look': kind === 'skin' ? '#d9232e' : 'transparent' } as CSSProperties} /></button>}
+          {kind !== 'avatar' && <button aria-label={kind === 'skin' ? 'Classic red' : 'No frame'} aria-pressed={!save[kind]} onClick={() => reset(kind)}>{kind === 'skin' ? <span className="look look-skin" style={{ '--look': '#d9232e' } as CSSProperties} /> : <Avatar src={avatar} />}</button>}
           {items.map((item) => (has(item) ? (
-            <button key={item.id} aria-label={item.name} title={item.name} aria-pressed={kind === 'avatar' ? item.look === avatar : save[kind] === item.id} onClick={() => use(item)}><Look item={item} /></button>
+            <button key={item.id} aria-label={item.name} title={item.name} aria-pressed={kind === 'avatar' ? item.look === avatar : save[kind] === item.id} onClick={() => use(item)}><Look item={item} avatar={avatar} /></button>
           ) : (
             <span key={item.id} className="look look-locked" role="img" aria-label={`Not found yet${item.only ? `: ${item.only}` : ''}`} title={item.only}><Lock /></span>
           )))}
@@ -120,13 +123,14 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
   };
   return (
     <div className="panel packs-side">
-      <h2>Packs {left > 0 && <small>{left} to open</small>}</h2>
+      <h2>My prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
       <LevelBar xp={save.xp} />
       <div className="wardrobe scroll" tabIndex={0}>
+        <p><strong>{ITEMS.filter(has).length} of {ITEMS.length} unlocked.</strong> Tap a prize to use it.</p>
         {section('skin', 'Pokédex colors')}
-        {section('frame', 'Card frames')}
+        {section('frame', 'Frames for your avatar and caught cards')}
         {section('avatar', 'Avatars')}
-        <p>Ember comes with 7 Dailies in a row, Master with 30.</p>
+        <p><strong>Special prizes, not found in packs:</strong><br />Finish the Daily Challenge 7 days in a row for the Ember frame, and 30 days in a row for the Master Pokédex color.</p>
       </div>
       {left > 0 || opening.busy
         ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>

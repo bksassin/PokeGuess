@@ -16,10 +16,9 @@ interface Props {
   heat: number;
   jolt?: 'soft' | 'hard';
   light: Light;
-  /** Colors chosen from packs. */
+  /** Color chosen from packs. */
   skin?: string;
   fx?: FxName;
-  frame?: string;
   controls: ReactNode;
   menu: ReactNode;
   main: ReactNode;
@@ -38,7 +37,7 @@ function Shell({ d, width, height, tone }: { d: string; width: number; height: n
 }
 
 /** The device: a body with the lens and main screen, and a cover hinged to it. */
-export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, frame, controls, menu, main, side, menuRef, sideRef }: Props) {
+export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, controls, menu, main, side, menuRef, sideRef }: Props) {
   const { width, height, low, high, hinge, unit, portrait, shutShift, shutScale } = layout;
   const coverHeight = height - high;
   const outside = coverPoints(layout);
@@ -52,11 +51,11 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, frame,
     '--w': `${width}px`, '--h': `${height}px`, '--low': `${low}px`, '--high': `${high}px`,
     '--hinge': `${hinge}px`, '--u': `${unit}px`, '--step': `${low - high}px`,
     '--shift': `${shutShift}px`, '--shut': shutScale, '--boot': bootScale(portrait),
-    ...(skin && { '--red': skin }), ...(frame && { '--frame': frame }),
+    ...(skin && { '--red': skin }),
   } as CSSProperties;
 
   return (
-    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${layout.short ? 'short' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} data-frame={frame && ''} style={vars}>
+    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${layout.short ? 'short' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} style={vars}>
       <div className="fan" aria-hidden="true">
         {FAN.map((src) => <img key={src} src={src} alt="" draggable={false} />)}
       </div>

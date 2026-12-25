@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore/lite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dayNumber } from './daily';
+import { ITEMS } from './rewards';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 const run = Date.now().toString(36);
@@ -94,6 +95,15 @@ describe.skipIf(!host)('database rules', () => {
     await blocked(setDoc(doc(guest, 'trainers', 'x'), trainer(name)));
   });
 
+  it('takes every frame there is and nothing else, and lets it come off', async () => {
+    const set = (extra: object) => setDoc(doc(a, 'trainers', ash), trainer(name, { score: 500, cards: 10, ...extra }));
+    for (const { id } of ITEMS.filter((i) => i.kind === 'frame')) await set({ frame: id });
+    for (const frame of ['frame:made-up', 'skin:ocean', '', 1, null, 'red") url("x']) await blocked(set({ frame }));
+    await set({});
+    expect((await getDoc(doc(guest, 'trainers', ash))).data()).not.toHaveProperty('frame');
+    await set({ frame: 'frame:gold' });
+  });
+
   it('refuses rude names, also without the game', async () => {
     for (const [i, bad] of ['F_uck', 'sh1thead', 'a55', 'big_ass', 'N1gger', 'Hitler88'].entries()) await blocked(join(as(`rude${i}-${run}`), `rude${i}-${run}`, bad));
     for (const [i, fine] of ['Sassin95', 'Yoshi7', 'Cofagrigus', 'Grass'].entries()) await join(as(`fine${i}-${run}`), `fine${i}-${run}`, fine);
@@ -110,7 +120,8 @@ describe.skipIf(!host)('database rules', () => {
     await blocked(result(day - 3));
     await blocked(setDoc(doc(g, 'dailies', `${day}_${ash}`), { uid: ash, day, name, avatar, score: 450, marks: 'fffffffffm' }));
     await blocked(setDoc(doc(a, 'dailies', `${day}_again`), { uid: ash, day, name, avatar, score: 450, marks: 'fffffffffm' }));
-    await result(day);
+    await blocked(result(day, { frame: 'frame:ember' })); // not the one being worn
+    await result(day, { frame: 'frame:gold' });
     await blocked(result(day, { score: 500 }));
     await blocked(updateDoc(doc(a, 'dailies', `${day}_${ash}`), { score: 500 }));
     await blocked(deleteDoc(doc(g, 'dailies', `${day}_${ash}`)));

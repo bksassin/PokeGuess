@@ -34,19 +34,26 @@ const FRAMES = [
   item('frame', 'psychic', 'Psychic', 2, '#c77dff'), item('frame', 'silver', 'Silver', 2, '#dfe7ec'), item('frame', 'gold', 'Gold', 3, '#ffcb1f'),
   item('frame', 'ember', 'Ember', 3, '#ff4d2e', '7 Dailies in a row'),
 ];
+/** Very rare cards only: name, id, card and tier. The ids are what saves remember, so they stay when a card changes. */
 const AVATAR_CARDS = `
-Pikachu|pgo/28 Eevee|sm115/48 Gengar|swsh11/66|3 Mew|cel25/11|3 Snorlax|swsh4/131|2 Charmander|svp/44 Squirtle|swshp/SWSH233 Bulbasaur|smp/SM198
-Jigglypuff|bw4/78 Dragonite|swsh12/131|2 Gyarados|swsh2/40|2 Lapras|xy1/35 Vaporeon|ex10/19 Jolteon|xy7/26 Flareon|ex2/5 Espeon|col1/4|2
-Umbreon|bw9/64|3 Leafeon|dp5/7 Glaceon|dp5/5 Sylveon|pgo/35|2 Arcanine|sm10/22 Ninetales|xy12/15 Alakazam|dp2/2 Machamp|swsh35/26 Haunter|me2/55
-Cubone|sv9/76 Psyduck|smp/SM199 Meowth|bwp/BW35 Lugia|sm9/131|3 Ho-Oh|dp3/10|3 Celebi|sm11/4|2 Tyranitar|swsh3/88|2 Togepi|ex7/50 Scizor|sm8/126
-Suicune|xy9/30|2 Entei|swsh12pt5/21|2 Raikou|sm35/32|2 Rayquaza|bw11/93|3 Kyogre|sm7/46|2 Groudon|ex9/5|2 Gardevoir|swsh6/61|2 Absol|swsh10/97
-Blaziken|sm75/6 Metagross|hgss2/4|2 Jirachi|xy6/42|2 Lucario|swsh9/79|2 Garchomp|sm6/62|2 Darkrai|sm3/87|3 Luxray|swsh5/48 Zoroark|swsh7/103|2
-Reshiram|bw1/26|2 Zekrom|swsh4/60|2 Greninja|sm10/117|3 Mimikyu|sm2/58|2 Rowlet|swshp/SWSH220 Litten|smp/SM02 Dragapult|swsh8/130|2
-Corviknight|swsh3/156 Toxtricity|swsh8/107 Wooloo|swshp/SWSH011 Sprigatito|svp/1 Fuecoco|svp/2 Ditto|bw7/108 Houndoom|bw10/56
+Pikachu|pgo/28|me2pt5-276 Eevee|sm115/48|me6-114 Gengar|swsh11/66|me55-154|3 Mew|cel25/11|sv4pt5/232|3 Snorlax|swsh4/131|swsh11tg/TG10|2
+Charmander|svp/44|dp7/101 Squirtle|swshp/SWSH233|sv3pt5/170 Bulbasaur|smp/SM198|sv7/143 Jigglypuff|bw4/78|sv4pt5/198 Dragonite|swsh12/131|me2pt5-290|2
+Gyarados|swsh2/40|ex13/102|2 Lapras|xy1/35|sv10/194 Vaporeon|ex10/19|ex16/102 Jolteon|xy7/26|ex16/101 Flareon|ex2/5|ex16/100 Espeon|col1/4|swsh7/179|2
+Umbreon|bw9/64|swsh7/188|3 Leafeon|dp5/7|swsh7/166 Glaceon|dp5/5|swsh7/174 Sylveon|pgo/35|me55-153|2 Arcanine|sm10/22|swsh11tg/TG08
+Ninetales|xy12/15|sv3pt5/186 Alakazam|dp2/2|ex14/99 Machamp|swsh35/26|swsh10/171 Charizard|me2/55|me2/125|3 Mewtwo|sv9/76|me55-151|3
+Psyduck|smp/SM199|me2pt5-226 Meowth|bwp/BW35|me3-121 Lugia|sm9/131|me55c-149|3 Ho-Oh|dp3/10|sv10/230|3 Celebi|sm11/4|ex14/100|2
+Tyranitar|swsh3/88|sv2/222|2 Togekiss|ex7/50|swsh4/178 Scizor|sm8/126|swsh3/183 Suicune|xy9/30|ex10/115|2 Entei|swsh12pt5/21|ex10/113|2
+Raikou|sm35/32|ex10/114|2 Rayquaza|bw11/93|ex8/107|3 Kyogre|sm7/46|ex11/112|2 Groudon|ex9/5|ex11/111|2 Gardevoir|swsh6/61|sv4pt5/233|2
+Absol|swsh10/97|me1/180 Blaziken|sm75/6|sv10/192 Metagross|hgss2/4|me2pt5-289|2 Jirachi|xy6/42|sm35/42|2 Lucario|swsh9/79|me1/160|2
+Garchomp|sm6/62|bw9/120|2 Darkrai|sm3/87|me5-101|3 Luxray|swsh5/48|swsh10/168 Zoroark|swsh7/103|sv9/185|2 Reshiram|bw1/26|rsv10pt5/166|2
+Zekrom|swsh4/60|zsv10pt5/166|2 Greninja|sm10/117|me55-148|3 Mimikyu|sm2/58|me2pt5-238|2 Rowlet|swshp/SWSH220|me3-90 Blastoise|smp/SM02|sv3pt5/200|3
+Dragapult|swsh8/130|swsh2/183|2 Corviknight|swsh3/156|swsh5/156 Toxtricity|swsh8/107|me55-134 Wooloo|swshp/SWSH011|swsh45sv/SV103
+Sprigatito|svp/1|me6-105 Fuecoco|svp/2|me55-147 Ditto|bw7/108|det1/17 Houndoom|bw10/56|swsh5/179
 `;
 const AVATARS = AVATAR_CARDS.trim().split(/\s+/).map((entry) => {
-  const [name, card, tier] = entry.split('|');
-  return item('avatar', card, name, (Number(tier) || 1) as Tier, `https://images.pokemontcg.io/${card}.png`);
+  const [name, id, card, tier] = entry.split('|');
+  const look = card.includes('/') ? `https://images.pokemontcg.io/${card}.png` : `https://images.scrydex.com/pokemon/${card}/small`;
+  return item('avatar', id, name, (Number(tier) || 1) as Tier, look);
 });
 
 export const ITEMS: Item[] = [...SKINS, ...FRAMES, ...AVATARS];

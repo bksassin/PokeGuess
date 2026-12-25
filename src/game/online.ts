@@ -63,7 +63,7 @@ export async function fetchAccount(uid: string): Promise<Account | null> {
 }
 
 /** Saves the public side of an account. Throws 'taken' when someone else has the name. */
-export async function publish({ uid, name, avatar }: Account, { best, bestCards }: Pick<Save, 'best' | 'bestCards'>) {
+export async function publish({ uid, name, avatar }: Account, { best, bestCards, frame }: Pick<Save, 'best' | 'bestCards' | 'frame'>) {
   await runTransaction(db, async (t) => {
     const mine = doc(db, 'trainers', uid);
     const wanted = doc(db, 'names', name.toLowerCase());
@@ -73,7 +73,7 @@ export async function publish({ uid, name, avatar }: Account, { best, bestCards 
     if (before && before.toLowerCase() !== name.toLowerCase()) t.delete(doc(db, 'names', before.toLowerCase()));
     if (!holder.exists()) t.set(wanted, { uid });
     const cards = Math.max(bestCards, was.data()?.cards ?? 0);
-    t.set(mine, { name, avatar, updated: serverTimestamp(), cards, score: Math.min(cards * MAX_PER_CARD, Math.max(best, was.data()?.score ?? 0)) });
+    t.set(mine, { name, avatar, ...(frame && { frame }), updated: serverTimestamp(), cards, score: Math.min(cards * MAX_PER_CARD, Math.max(best, was.data()?.score ?? 0)) });
   });
 }
 
@@ -104,25 +104,27 @@ export async function pushSave(save: Save, seen: string | null): Promise<{ stamp
 }
 
 /** Puts a finished Daily on that day's board. Returns whether there is nothing left to post. */
-export async function postDaily({ uid, name, avatar }: Account, { daily }: Save): Promise<boolean> {
+export async function postDaily(uid: string, { daily }: Save): Promise<boolean> {
   // The database only takes results for about today, by its own clock in UTC.
   const today = Math.floor(Date.now() / 864e5) - FIRST_DAY + 1;
   if (daily?.marks?.length !== DAILY_CARDS || Math.abs(daily.day! - today) > 1) return true;
   const place = doc(db, 'dailies', `${daily.day}_${uid}`);
   if ((await getDoc(place)).exists()) return true;
   const marks = daily.marks.map((m) => ({ first: 'f', second: 's', miss: 'm' })[m]).join('');
-  await setDoc(place, { uid, day: daily.day, name, avatar, score: daily.score, marks });
+  // Shown as the player is known to others right now, which another device may have changed.
+  const known = (await getDoc(doc(db, 'trainers', uid))).data()!;
+  await setDoc(place, { uid, day: daily.day, name: known.name, avatar: known.avatar, ...(known.frame && { frame: known.frame }), score: daily.score, marks });
   return true;
 }
 
-export interface Rank { id: string; name: string; avatar: string; score: number }
+export interface Rank { id: string; name: string; avatar: string; frame?: string; score: number }
 export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null }
 
 export async function fetchBoard(day: number | null, me: { uid: string; score: number } | null): Promise<Board> {
   const place = collection(db, day === null ? 'trainers' : 'dailies');
   const which: QueryConstraint[] = day === null ? [] : [where('day', '==', day)];
   const found = await getDocs(query(place, ...which, where('score', '>', 0), orderBy('score', 'desc'), limit(25)));
-  const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, score: d.data().score }) as Rank);
+  const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data().score }) as Rank);
   if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null };
   const above = await getCount(query(place, ...which, where('score', '>', me.score), orderBy('score', 'desc'), limit(100)));
   return { top, place: above.data().count + 1 };

@@ -16,6 +16,8 @@ service cloud.firestore {
       return url is string && url.size() < 120
         && url.matches('^https://images[.](pokemontcg[.]io/[A-Za-z0-9]+/[A-Za-z0-9_!-]+[.]png|scrydex[.]com/pokemon/[A-Za-z0-9_-]+/small)$');
     }
+    // A frame around the avatar, if any. A test keeps the list the same as in src/game/rewards.ts.
+    function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:gold', 'frame:ember']; }
     function trainer(uid) { return /databases/$(database)/documents/trainers/$(uid); }
     function nameDoc(name) { return /databases/$(database)/documents/names/$(name.lower()); }
 
@@ -29,11 +31,11 @@ service cloud.firestore {
         && request.resource.data.updated == request.time;
     }
 
-    // What everyone sees: name, avatar and best score.
+    // What everyone sees: name, avatar with its frame, and best score.
     match /trainers/{uid} {
       function valid(d) {
-        return d.keys().hasOnly(['name', 'avatar', 'score', 'cards', 'updated'])
-          && goodName(d.name) && goodPicture(d.avatar)
+        return d.keys().hasOnly(['name', 'avatar', 'frame', 'score', 'cards', 'updated'])
+          && goodName(d.name) && goodPicture(d.avatar) && goodFrame(d)
           && d.cards is int && d.cards >= 0 && d.cards <= 20000
           // No card is worth more than 200 points: MAX_PER_CARD in src/game/rules.ts.
           && d.score is int && d.score >= 0 && d.score <= d.cards * 200
@@ -60,12 +62,13 @@ service cloud.firestore {
     match /dailies/{id} {
       function today() { return int(request.time.toMillis() / 86400000) - 20810; }
       function valid(d) {
-        return d.keys().hasOnly(['uid', 'day', 'name', 'avatar', 'score', 'marks'])
+        return d.keys().hasOnly(['uid', 'day', 'name', 'avatar', 'frame', 'score', 'marks'])
           && d.day is int && d.day >= today() - 1 && d.day <= today() + 1
           && id == string(d.day) + '_' + d.uid
           && d.score is int && d.score >= 0 && d.score <= 500
           && d.marks is string && d.marks.matches('^[fsm]{10}$')
-          && d.name == get(trainer(d.uid)).data.name && d.avatar == get(trainer(d.uid)).data.avatar;
+          && d.name == get(trainer(d.uid)).data.name && d.avatar == get(trainer(d.uid)).data.avatar
+          && (!('frame' in d) || d.frame == get(trainer(d.uid)).data.get('frame', ''));
       }
       allow get: if true;
       allow list: if request.query.limit <= 100;

@@ -32,7 +32,7 @@ describe('levels', () => {
 describe('packs', () => {
   it('holds only real things, each with its own id and a picture of a card', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
-    for (const i of ITEMS) expect(i.look).toMatch(i.kind === 'avatar' ? /^https:\/\/images\.pokemontcg\.io\/[A-Za-z0-9]+\/[A-Za-z0-9_!-]+\.png$/ : /^#[0-9a-f]{6}$/);
+    for (const i of ITEMS) expect(i.look).toMatch(i.kind === 'avatar' ? /^https:\/\/images\.(pokemontcg\.io\/[A-Za-z0-9]+\/[A-Za-z0-9_!-]+\.png|scrydex\.com\/pokemon\/[A-Za-z0-9_-]+\/small)$/ : /^#[0-9a-f]{6}$/);
   });
   it('always has something new until everything is found, and never what can only be earned', () => {
     const rng = seeded(7);

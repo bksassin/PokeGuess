@@ -254,7 +254,11 @@ export default function App() {
   };
   const showPacks = () => { opening.clear(); setPage('packs'); play('tap'); };
   const use = (item: Item) => {
-    if (item.kind !== 'avatar') { dispatch({ type: 'equip', what: item.kind, id: item.id }); play('hint'); }
+    if (item.kind !== 'avatar') {
+      dispatch({ type: 'equip', what: item.kind, id: item.id });
+      play('hint');
+      if (item.kind === 'frame') setToast(account ? `${item.name} frame is on` : 'Sign in to show it off');
+    }
     else if (account) wear(item.look);
     else { setToast('Sign in to use avatars'); play('tap'); }
   };
@@ -308,7 +312,7 @@ export default function App() {
     <>
       {!open && (
         <button className="chip" onClick={() => openTo('account')} aria-label={account ? `Account: ${account.name}` : 'Sign in'}>
-          {account && <Avatar src={account.avatar} />}<span>{account?.name ?? 'Sign in'}</span>
+          {account && <Avatar src={account.avatar} frame={save.frame} />}<span>{account?.name ?? 'Sign in'}</span>
         </button>
       )}
       {!open && <button className="knob" onClick={() => openTo('help')} aria-label="How to play"><Help /></button>}
@@ -333,7 +337,7 @@ export default function App() {
         </button>
         {canContinue && <button className="menu-new" onClick={() => openMode(mode === 'daily' ? modeOf(save) : mode)}><span>New run</span></button>}
         <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily</span><small>{dailyNote}</small></button>
-        <button className="menu-packs" onClick={() => openTo('packs')}><span>Packs</span>{packsLeft(save) > 0 && <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b>}</button>
+        <button className="menu-packs" onClick={() => openTo('packs')}><span>My prizes</span>{packsLeft(save) > 0 ? <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b> : <small>{save.items.length ? `${save.items.length} unlocked` : ''}</small>}</button>
         <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
         <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
         <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
@@ -352,8 +356,8 @@ export default function App() {
           {book === 'sets' ? <SetsMain found={save.found} set={null} cardId={null} /> : <PokedexMain {...{ found: save.found, region, chosen: null, setRegion }} />}
         </Books>
       ),
-    cards: <CardsMain card={chosen} />,
-    packs: <PacksMain {...{ save, opening, use }} />,
+    cards: <CardsMain card={chosen} frame={save.frame} />,
+    packs: <PacksMain {...{ save, opening, use }} avatar={account?.avatar ?? null} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
@@ -369,7 +373,7 @@ export default function App() {
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
-    ranks: <RanksSide {...ranks} {...{ account, day }} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
+    ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
   }[page];
 
   return (
@@ -380,7 +384,7 @@ export default function App() {
         </h1>
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
-      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, frame: itemById(save.frame)?.look, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">

@@ -1,21 +1,27 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { REGIONS } from '../game/dex';
 import { setById } from '../game/sets';
 import { Ball, Lock } from './icons';
 import { Story } from './Play';
 import { Zoom } from './Zoom';
-import { levelOf } from '../game/rewards';
+import { itemById, levelOf } from '../game/rewards';
 import { LevelBar } from './Packs';
 import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
 
-export function CardsMain({ card }: { card: Card | null }) {
+/** The player's frame, for the cards they caught. */
+const framed = (frame: string | undefined) => {
+  const item = itemById(frame);
+  return item ? { 'data-ring': item.tier, style: { '--frame': item.look } as CSSProperties } : {};
+};
+
+export function CardsMain({ card, frame }: { card: Card | null; frame?: string }) {
   const [readingId, setReadingId] = useState<string | null>(null);
   if (!card) return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>Cards you catch show up here.</p></div>;
   const reading = readingId === card.id;
   const text = card.flavor || (card.artist && `Illustrated by ${card.artist}`);
   return (
     <div className={`screen screen-card is-shown ${reading ? 'is-reading' : ''}`}>
-      <figure className="card card-shown" key={card.id}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} /></figure>
+      <figure className="card card-shown" key={card.id} {...framed(frame)}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} /></figure>
       <strong className="message">{card.name}</strong>
       <dl className="readout">
         {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
@@ -54,7 +60,7 @@ export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSide
       ) : (
         <div className="grid scroll">
           {save.caught.map((c) => (
-            <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} aria-pressed={c.id === card?.id} onClick={() => { pick(c.id); setAsking(null); }}>
+            <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} aria-pressed={c.id === card?.id} {...framed(save.frame)} onClick={() => { pick(c.id); setAsking(null); }}>
               <img src={c.image} alt={c.name} loading="lazy" />
             </button>
           ))}

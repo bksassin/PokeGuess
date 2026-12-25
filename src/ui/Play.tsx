@@ -245,7 +245,7 @@ export function HelpSide() {
   return (
     <div className="panel scroll" tabIndex={0}>
       <h2>Collecting</h2>
-      <p>Every card earns XP. A new level or a finished Daily gives you a pack with avatars, Pokédex colors and card frames.</p>
+      <p>Every card earns XP. A new level or a finished Daily gives you a pack with avatars, Pokédex colors and frames.</p>
       <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
       <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
       <p>Generation and Sets help you find what's missing. The Daily is ten cards, the same for everyone, one try a day.</p>

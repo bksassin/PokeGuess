@@ -5,7 +5,14 @@ import { itemById, levelOf } from '../game/rewards';
 import { badgeFor, type Save } from '../game/rules';
 import { Google } from './icons';
 
-export const Avatar = ({ src }: { src: string }) => <span className="avatar" style={{ '--pic': `url("${src}")` } as CSSProperties} aria-hidden="true" />;
+/** A round picture, with the player's frame around it. */
+export function Avatar({ src, frame }: { src: string | null; frame?: string }) {
+  const ring = itemById(frame);
+  return (
+    <span className="avatar" data-ring={ring?.kind === 'frame' ? ring.tier : undefined} data-frame={ring?.id} aria-hidden="true"
+      style={{ '--pic': src ? `url("${src}")` : 'none', ...(ring && { '--frame': ring.look }) } as CSSProperties} />
+  );
+}
 
 export type Draft = Pick<Account, 'name' | 'avatar'>;
 
@@ -17,13 +24,13 @@ export function AccountMain({ save, draft, making }: { save: Save; draft: Draft;
         <h2>Become a trainer</h2>
         <p>Keep your collection safe and play on with it on any device. Catch cards, and get your scores on the leaderboard.</p>
         {save.best > 0 && <p><strong>Your best of {save.best} points comes with you.</strong></p>}
-        <p>Other players see only your trainer name, avatar and scores.</p>
+        <p>Other players see only your trainer name, avatar, frame and scores.</p>
       </div>
     );
   }
   return (
     <div className="screen trainer-card">
-      <Avatar src={draft.avatar} />
+      <Avatar src={draft.avatar} frame={save.frame} />
       <h2>{draft.name || 'Trainer'}</h2>
       <p>Level {levelOf(save.xp).level} · {badgeFor(save.bestCards)?.name ?? 'No badge yet'}</p>
       <p>Best score {save.best} · {save.caught.length} caught</p>
@@ -185,7 +192,7 @@ export function RanksMain({ state, me, kind, setKind }: { state: BoardState; me:
           const r = top[i];
           return (
             <li key={i} className={`place-${i + 1} ${r && r.id === me ? 'me' : ''}`}>
-              {r && <><Avatar src={r.avatar} /><span>{r.name}</span><b>{r.score}</b></>}<i>{i + 1}</i>
+              {r && <><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}</span><b>{r.score}</b></>}<i>{i + 1}</i>
             </li>
           );
         })}
@@ -194,12 +201,12 @@ export function RanksMain({ state, me, kind, setKind }: { state: BoardState; me:
   );
 }
 
-interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
+interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; frame?: string; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
 
-export function RanksSide({ state, retry, account, score, kind, day, join, playDaily }: RanksSideProps) {
+export function RanksSide({ state, retry, account, frame, score, kind, day, join, playDaily }: RanksSideProps) {
   const row = (r: Rank, place: number | string) => (
     <li key={r.id} className={r.id === account?.uid ? 'me' : ''}>
-      <i>{place}</i><Avatar src={r.avatar} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b>
+      <i>{place}</i><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b>
     </li>
   );
   const what = kind === 'daily' ? 'Daily' : 'best';
@@ -212,7 +219,7 @@ export function RanksSide({ state, retry, account, score, kind, day, join, playD
         : (
           <ol className="ranks scroll" tabIndex={0}>
             {state.top.map((r, i) => row(r, i + 1))}
-            {state.place && account && row({ id: account.uid, name: account.name, avatar: account.avatar, score }, state.place > 100 ? '100+' : state.place)}
+            {state.place && account && row({ id: account.uid, name: account.name, avatar: account.avatar, frame, score }, state.place > 100 ? '100+' : state.place)}
           </ol>
         )}
       {!account ? (
