@@ -80,7 +80,7 @@ export function PokedexSide({ found, region, chosen, choose, hunt }: Props & { c
         })}
       </div>
       <div className="actions">
-        {chosen && <button className="key key-white" onClick={() => choose(null)}>All regions</button>}
+        {chosen && <button className="key key-white" onClick={() => choose(null)}>Back to list</button>}
         <button className="key key-yellow" onClick={hunt}>Play {r.name}</button>
       </div>
     </div>

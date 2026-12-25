@@ -63,6 +63,8 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   /** Something changed since the last time it was stored online. */
   const dirty = useRef(false);
   const again = useRef(false);
+  /** An avatar on its way to the others. */
+  const telling = useRef<Promise<void>>(Promise.resolve());
   const started = useRef<Promise<void>>(Promise.resolve());
 
   const remember = (to: Account | null) => { rememberAccount(to); setAccount(to); latest.current.account = to; };
@@ -239,7 +241,10 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   return {
     account, newcomer, busy, problem, link,
     /** Waits until everything new is online, so a leaderboard read next is up to date. */
-    flush: useCallback(() => (dirty.current ? sync() : syncing.current ?? Promise.resolve()), [sync]),
+    flush: useCallback(async () => {
+      await telling.current;
+      await (dirty.current ? sync() : syncing.current);
+    }, [sync]),
     clearProblem: () => setProblem(null),
     /** Fetches Firebase ahead of a tap on Sign in, as the window must open at once. */
     prepare: () => void online().catch(() => {}),
@@ -277,7 +282,8 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
       if (!account) return;
       const who = { ...account, avatar };
       remember(who);
-      online().then((net) => net.publish(who, latest.current.save)).catch(() => {
+      // One after the other, so the last one chosen is the one that stays.
+      telling.current = telling.current.then(online).then((net) => net.publish(who, latest.current.save)).catch(() => {
         // The next sync publishes again.
         write(syncKey(who.uid), { ...nothing, ...read<Partial<Synced>>(syncKey(who.uid), {}), best: -1 });
         dirty.current = true;

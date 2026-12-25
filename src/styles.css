@@ -46,7 +46,7 @@ p { line-height: 1.35; }
 .dex-shadow { position: absolute; inset: 3% 1% -3%; border-radius: 40px; background: #0b2b2b66; filter: blur(22px); transition: inset var(--swing) var(--ease); }
 .landscape.is-open .dex-shadow { top: 22%; right: calc(-100% - var(--hinge)); }
 .portrait.is-open .dex-shadow { bottom: calc(-100% + var(--high) - var(--hinge)); }
-.body { position: absolute; inset: 0; }
+.body { position: absolute; inset: 0 var(--gx) var(--gy) 0; }
 .fan { position: absolute; inset: 0; transition: transform var(--swing) var(--ease), opacity 0.3s 0.3s; }
 .fan img { --i: 0; position: absolute; left: 50%; top: 4%; width: 44%; margin-left: -22%; border-radius: 4.5% / 3.2%; box-shadow: 0 3px 10px #0b2b2b55; transform-origin: 50% 130%; transform: rotate(calc(var(--i) * 13deg)) translateY(-46%); }
 .fan img:nth-child(1) { --i: -2; } .fan img:nth-child(2) { --i: -1; } .fan img:nth-child(4) { --i: 1; } .fan img:nth-child(5) { --i: 2; }
@@ -78,8 +78,8 @@ p { line-height: 1.35; }
 .knob svg { position: relative; }
 
 .hinge { position: absolute; background: linear-gradient(90deg, var(--red-dark), var(--red-shine, #e8434a) 45%, var(--red-deep)); border-radius: 6px; }
-.landscape .hinge { left: 100%; top: calc(var(--high) + 14px); bottom: 14px; width: var(--hinge); }
-.portrait .hinge { top: 100%; left: 14px; right: 14px; height: var(--hinge); background: linear-gradient(var(--red-dark), var(--red-shine, #e8434a) 45%, var(--red-deep)); }
+.landscape .hinge { left: calc(100% - var(--gx)); top: calc(var(--high) + 14px); bottom: 14px; width: var(--hinge); }
+.portrait .hinge { top: calc(100% - var(--gy)); left: 14px; right: 14px; height: var(--hinge); background: linear-gradient(var(--red-dark), var(--red-shine, #e8434a) 45%, var(--red-deep)); }
 
 .cover { position: absolute; width: var(--w); height: calc(var(--h) - var(--high)); transform-style: preserve-3d; transition: transform var(--swing) var(--ease); }
 .landscape .cover { left: calc(100% + var(--hinge)); top: var(--high); transform-origin: calc(var(--hinge) / -2) 50%; }
@@ -600,3 +600,50 @@ p { line-height: 1.35; }
 .card[data-ring='3'] { box-shadow: 0 0 20px 7px var(--frame); }
 .slot[data-ring] { outline: 3px solid var(--frame); outline-offset: -3px; }
 .slot[data-ring]:focus-visible { outline-color: var(--yellow); outline-offset: 2px; }
+
+/* ---------- Long lists: the open cover slides over most of the main screen ---------- */
+.face-in { top: calc(-1 * var(--gy)); left: calc(-1 * var(--gx)); }
+.grip { position: absolute; z-index: 2; display: grid; place-items: center; background: var(--red-deep); color: #fff; border: 2px solid var(--red-dark); border-radius: 12px; box-shadow: 0 2px 4px #0006; font-size: 16px; }
+.grip::after { content: ''; position: absolute; inset: -12px; }
+.grip svg { transition: rotate 0.3s; stroke-width: 3.5; }
+.portrait .grip { left: 50%; top: calc(100% - var(--gy) + var(--hinge) / 2); width: 64px; height: 22px; translate: -50% -50%; }
+.landscape .grip { left: calc(100% - var(--gx) + var(--hinge) / 2); top: calc(50% + var(--high) / 2); width: 22px; height: 58px; translate: -50% -50%; }
+.landscape .grip svg { rotate: -90deg; } .roomy.portrait .grip svg { rotate: 180deg; } .roomy.landscape .grip svg { rotate: 90deg; }
+
+.roomy .page-main .screen { border-radius: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 6); }
+.roomy .page-main .sets-home, .roomy .podium { display: none; }
+.roomy .page-main .books { flex: 1 1 40px; max-height: 48px; }
+.roomy.portrait .page-main .regions { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px; margin: -2px; }
+.roomy.portrait .page-main .regions button { flex: 0 0 86px; border-radius: 6px; padding: 2px 9px; gap: 1px; }
+.roomy .page-main .set-cover { flex-direction: row; gap: 12px; }
+.roomy .page-main .set-cover img { max-width: 42%; max-height: 100%; } .roomy .page-main .set-cover :is(h2, p, .set-bar) { display: none; }
+.roomy .page-main .modes { grid-template: minmax(0, 1fr) / repeat(4, auto); gap: 5px; }
+.roomy .page-main .modes-screen h2, .roomy .page-main .modes span { display: none; }
+.roomy .page-main .modes button { padding: 0 4px; align-items: center; border-radius: 6px; } .roomy .page-main .modes strong { font: 700 15px 'Barlow Semi Condensed', sans-serif; }
+.roomy .page-main .trainer-card { display: grid; grid-template-columns: auto 1fr; justify-content: start; text-align: left; column-gap: 16px; align-content: center; row-gap: 0; }
+.roomy .page-main .trainer-card .avatar { width: 46px; margin: 0 0 0 10px; grid-row: 1 / 3; } .roomy .page-main .trainer-card h2 { font-size: 24px; } .roomy .page-main .trainer-card p:last-child { display: none; }
+.roomy .page-main .screen-card { display: grid; grid-template: 1fr / 1fr; place-items: center; } .roomy .page-main .screen-card > :not(.message) { display: none; } .roomy .page-main .screen-card .message { grid-area: 1 / 1; }
+.roomy .page-main .card-ghost { display: none; }
+.roomy.portrait .packs-main { flex-direction: row; justify-content: center; gap: 18px; text-align: left; }
+.roomy .packs-main .pack { height: 86cqh; } .roomy.portrait .packs-main .pack b { display: none; } .roomy.portrait .pack-ball { width: 32cqh; border-width: 2px; }
+.kinds button { background: var(--red-deep); padding: 0 4px; white-space: nowrap; } .kinds small { font-weight: 500; opacity: 0.85; }
+.kinds [aria-pressed='true'] { background: var(--glow); }
+.roomy .looks { grid-template-columns: repeat(auto-fill, 54px); gap: 6px; } .roomy .looks > * { width: 54px; height: 54px; }
+.roomy .looks button > * { width: 42px; } .roomy .looks [data-ring] { width: 37px; }
+
+/* On its side the title and the button share a line, and rows get longer. */
+.short.roomy .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: auto; grid-template-rows: auto; align-items: center; gap: 6px 10px; }
+.short.roomy .panel > :is(.scroll, .kinds, .level, .set-wait) { grid-column: 1 / -1; }
+.short.roomy .panel > .scroll { align-self: stretch; height: 100%; min-height: 0; }
+.short.roomy .panel > :is(.actions, .key) { grid-row: 1; grid-column: 2; margin: 0; } .short.roomy .panel > .key, .short.roomy .panel .actions .key { min-height: 38px; padding: 0 14px; margin-bottom: 4px; }
+.short.roomy .panel > .actions { padding: 0; }
+.short.roomy .grid { grid-template-columns: repeat(8, 1fr); }
+.short.roomy .page-main .books { flex-direction: row; } .short.roomy .page-main .books small, .short.roomy .page-main .regions span { display: none; }
+.short.roomy .page-main .regions button { padding: 0 4px; align-items: center; } .short.roomy .page-main .regions strong { font-size: 13px; }
+.short.roomy .page-main .set-cover { flex-direction: column; } .short.roomy .page-main .set-cover img { max-width: 90%; max-height: 50%; }
+.short.roomy .page-main .modes { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+.short.roomy .leds { display: none; }
+.short.roomy .panel > .actions .key { white-space: nowrap; }
+.edge[hidden] { display: none; }
+/* With a long list the message shows on the small screen above it. */
+.room:has(.roomy) .toast[data-low='true'] { top: 134px; }

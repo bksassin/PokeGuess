@@ -10,7 +10,7 @@ import {
   indexedDBLocalPersistence, initializeAuth, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signOut as authSignOut,
 } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
+  collection, connectFirestoreEmulator, doc, documentId, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
   serverTimestamp, setDoc, where, writeBatch, type QueryConstraint,
 } from 'firebase/firestore/lite';
 import { completeSave, rememberEmail, type Account } from './accounts';
@@ -125,6 +125,15 @@ export async function fetchBoard(day: number | null, me: { uid: string; score: n
   const which: QueryConstraint[] = day === null ? [] : [where('day', '==', day)];
   const found = await getDocs(query(place, ...which, where('score', '>', 0), orderBy('score', 'desc'), limit(25)));
   const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data().score }) as Rank);
+  if (day !== null && top.length) {
+    // A Daily keeps the name and picture it was posted with; show players as they are now.
+    const players = await getDocs(query(collection(db, 'trainers'), where(documentId(), 'in', top.map((r) => r.id)), limit(top.length)));
+    const now = new Map(players.docs.map((d) => [d.id, d.data()]));
+    for (const r of top) {
+      const known = now.get(r.id);
+      if (known) Object.assign(r, { name: known.name, avatar: known.avatar, frame: known.frame });
+    }
+  }
   if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null };
   const above = await getCount(query(place, ...which, where('score', '>', me.score), orderBy('score', 'desc'), limit(100)));
   return { top, place: above.data().count + 1 };

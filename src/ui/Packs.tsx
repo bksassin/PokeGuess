@@ -104,12 +104,11 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
   const left = packsLeft(save);
   const { level, into, need } = levelOf(save.xp);
   const has = (item: Item) => save.items.includes(item.id) && !opening.unseen.includes(item.id);
-  const section = (kind: Item['kind'], title: string) => {
+  const [tab, setTab] = useState<Item['kind']>('skin');
+  const list = (kind: Item['kind'], title: string) => {
     // What is unlocked comes first.
     const items = ITEMS.filter((i) => i.kind === kind).sort((a, b) => +has(b) - +has(a));
     return (
-      <section>
-        <h3>{title} <small>{items.filter(has).length} / {items.length}</small></h3>
         <div className="looks" role="group" aria-label={title}>
           {kind !== 'avatar' && <button aria-label={kind === 'skin' ? 'Classic red' : 'No frame'} aria-pressed={!save[kind]} onClick={() => reset(kind)}>{kind === 'skin' ? <span className="look look-skin" style={{ '--look': '#d9232e' } as CSSProperties} /> : <Avatar src={avatar} />}</button>}
           {items.map((item) => (has(item) ? (
@@ -118,19 +117,22 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
             <span key={item.id} className="look look-locked" role="img" aria-label={`Not found yet${item.only ? `: ${item.only}` : ''}`} title={item.only}><Lock /></span>
           )))}
         </div>
-      </section>
     );
   };
   return (
     <div className="panel packs-side">
       <h2>My prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
       <LevelBar xp={save.xp} />
-      <div className="wardrobe scroll" tabIndex={0}>
-        <p><strong>{ITEMS.filter(has).length} of {ITEMS.length} unlocked.</strong> Tap a prize to use it.</p>
-        {section('skin', 'Pokédex colors')}
-        {section('frame', 'Frames for your avatar and caught cards')}
-        {section('avatar', 'Avatars')}
-        <p><strong>Special prizes, not found in packs:</strong><br />Finish the Daily Challenge 7 days in a row for the Ember frame, and 30 days in a row for the Master Pokédex color.</p>
+      <div className="books kinds" role="group" aria-label="Kind of prize">
+        {([['skin', 'Colors'], ['frame', 'Frames'], ['avatar', 'Avatars']] as const).map(([kind, name]) => {
+          const all = ITEMS.filter((i) => i.kind === kind);
+          return <button key={kind} aria-pressed={tab === kind} onClick={() => setTab(kind)}>{name} <small>{all.filter(has).length}/{all.length}</small></button>;
+        })}
+      </div>
+      <div className="wardrobe scroll" tabIndex={0} key={tab}>
+        <p>{tab === 'skin' ? 'Tap a color to change your Pokédex.' : tab === 'frame' ? 'Tap a frame to put it on your avatar and caught cards.' : avatar ? 'Tap a picture to make it your avatar.' : 'Sign in to use one as your avatar.'}</p>
+        {tab === 'skin' ? list('skin', 'Pokédex colors') : tab === 'frame' ? list('frame', 'Frames') : list('avatar', 'Avatars')}
+        {tab !== 'avatar' && <p><strong>Special prize, not found in packs:</strong> {tab === 'skin' ? 'finish the Daily Challenge 30 days in a row for the Master color.' : 'finish the Daily Challenge 7 days in a row for the Ember frame.'}</p>}
       </div>
       {left > 0 || opening.busy
         ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>

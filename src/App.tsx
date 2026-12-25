@@ -127,6 +127,8 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('resize', close); };
   }, [soundAt]);
 
+  /** Set by hand with the grip on the hinge, until another page or card is opened. */
+  const [grip, setGrip] = useState<boolean | null>(null);
   const opening = usePackOpening(save, (got) => dispatch({ type: 'open', got }));
   const { level } = levelOf(save.xp);
   const wasLevel = useRef({ level, owner: save.owner });
@@ -346,6 +348,17 @@ export default function App() {
     </>
   );
 
+  const revealing = opening.busy || !!opening.reveal;
+  /** Height of the main screen while a list has most of the room, on pages that have one. */
+  const strip = page === 'dex' ? (openedSet && book === 'sets' ? 84 : book === 'sets' ? 72 : 128)
+    : page === 'packs' ? (revealing ? null : 100)
+    : page === 'modes' ? (mode === 'sets' ? 76 : null)
+    : page === 'account' ? (account || user.newcomer ? 92 : null)
+    : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72 : null;
+  // Browsing gets the room; a card that was picked gets the screen.
+  const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes';
+  useEffect(() => setGrip(null), [open, page, book, species, openedSet, setCard, mode, revealing]);
+
   const main = {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
@@ -384,7 +397,7 @@ export default function App() {
         </h1>
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
-      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, strip, roomy: grip ?? browsing, setRoomy: (on: boolean) => { setGrip(on); play('tap'); }, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
         <div className="sound-menu" data-sound style={soundAt} role="group" aria-label="Sound settings">

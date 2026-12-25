@@ -125,7 +125,7 @@ export function SetsSide({ found, set, cardId, openSet, choose, hunt }: SideProp
         <div className="set-wait"><p>The card database isn't answering.</p><button className="key key-white" onClick={retry}>Try again</button></div>
       ) : <div className="set-wait" role="status"><p>Opening the set…</p></div>}
       <div className="actions">
-        <button className="key key-white" onClick={() => openSet(null)}>All sets</button>
+        <button className="key key-white" onClick={() => (cardId ? choose(null) : openSet(null))}>{cardId ? 'Back to list' : 'All sets'}</button>
         <button className="key key-yellow" onClick={hunt}>Play this set</button>
       </div>
     </div>
