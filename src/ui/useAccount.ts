@@ -111,7 +111,10 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
         await net.publish(latest.current.account!, now);
         Object.assign(meta, { best: now.best, cards: now.bestCards, frame: now.frame ?? '' });
       }
-      if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(who.uid, now)) meta.daily = now.daily.day!;
+      if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(who.uid, now)) {
+        await net.postStandings(who.uid);
+        meta.daily = now.daily.day!;
+      }
       write(syncKey(who.uid), meta);
     };
     syncing.current = work()

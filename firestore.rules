@@ -75,5 +75,58 @@ service cloud.firestore {
       allow create: if me(request.resource.data.uid) && valid(request.resource.data);
       allow delete: if me(resource.data.uid);
     }
+
+    // Who may manage events: one empty document per person, named by their user ID and added by hand
+    // in the Firebase console. Nobody can add themselves.
+    function admin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    match /admins/{uid} {
+      allow get: if me(uid);
+    }
+
+    // Events with prizes. Players see one only once it is shown.
+    match /events/{id} {
+      function text(t, most) { return t is string && t.size() > 0 && t.size() <= most; }
+      function valid(d) {
+        return d.keys().hasOnly(['title', 'from', 'to', 'prizes', 'rules', 'shown', 'winners'])
+          && text(d.title, 40) && d.shown is bool
+          && d.from is int && d.to is int && d.to >= d.from && d.to - d.from < 31
+          && d.prizes is list && d.prizes.size() == 3 && text(d.prizes[0], 50) && text(d.prizes[1], 50) && text(d.prizes[2], 50)
+          && (d.rules == '' || (text(d.rules, 300) && d.rules.matches('^https://.*')))
+          && d.winners is list && d.winners.size() <= 3;
+      }
+      allow get, list: if resource.data.shown == true || admin();
+      allow create, update: if admin() && valid(request.resource.data);
+      allow delete: if admin();
+    }
+
+    // Pictures of an event's prizes.
+    match /photos/{id} {
+      function picture(p) { return p == '' || (p is string && p.size() < 200000 && p[0:23] == 'data:image/jpeg;base64,'); }
+      allow get: if get(/databases/$(database)/documents/events/$(id)).data.shown == true || admin();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['photos'])
+        && request.resource.data.photos is list && request.resource.data.photos.size() == 3
+        && picture(request.resource.data.photos[0]) && picture(request.resource.data.photos[1]) && picture(request.resource.data.photos[2]);
+      allow delete: if admin();
+    }
+
+    // Each player's total in an event, added up by the game from their Dailies. Winners are
+    // added up again from the Dailies themselves before they are announced.
+    match /standings/{id} {
+      function today() { return int(request.time.toMillis() / 86400000) - 20810; }
+      function event(d) { return get(/databases/$(database)/documents/events/$(d.event)).data; }
+      function valid(d) {
+        return d.keys().hasOnly(['event', 'uid', 'name', 'avatar', 'frame', 'score', 'days'])
+          && d.event is string && id == d.event + '_' + d.uid
+          && d.days is int && d.days >= 1 && d.days <= 31
+          && d.score is int && d.score >= 0 && d.score <= d.days * 500 && d.score <= 20 * 500
+          && event(d).shown == true && today() >= event(d).from - 1 && today() <= event(d).to + 2
+          && d.name == get(trainer(d.uid)).data.name && d.avatar == get(trainer(d.uid)).data.avatar
+          && (!('frame' in d) || d.frame == get(trainer(d.uid)).data.get('frame', ''));
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create, update: if me(request.resource.data.uid) && valid(request.resource.data);
+      allow delete: if me(resource.data.uid) || admin();
+    }
   }
 }

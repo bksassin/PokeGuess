@@ -10,11 +10,12 @@ import {
   indexedDBLocalPersistence, initializeAuth, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signOut as authSignOut,
 } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, documentId, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
+  collection, connectFirestoreEmulator, deleteDoc, doc, documentId, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
   serverTimestamp, setDoc, where, writeBatch, type QueryConstraint,
 } from 'firebase/firestore/lite';
 import { completeSave, rememberEmail, type Account } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
+import { fetchEvents, total, type GameEvent, type Photos } from './events';
 import { MAX_PER_CARD, type Save } from './rules';
 
 const TEST = import.meta.env.DEV;
@@ -118,11 +119,15 @@ export async function postDaily(uid: string, { daily }: Save): Promise<boolean> 
 }
 
 export interface Rank { id: string; name: string; avatar: string; frame?: string; score: number }
-export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null }
+export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null; /** The player's own total in an event. */ mine?: number }
 
-export async function fetchBoard(day: number | null, me: { uid: string; score: number } | null): Promise<Board> {
-  const place = collection(db, day === null ? 'trainers' : 'dailies');
-  const which: QueryConstraint[] = day === null ? [] : [where('day', '==', day)];
+/** The all-time board (null), the board of a day (its number) or that of an event (its id). */
+export async function fetchBoard(day: number | string | null, me: { uid: string; score: number } | null): Promise<Board> {
+  const event = typeof day === 'string';
+  const place = collection(db, day === null ? 'trainers' : event ? 'standings' : 'dailies');
+  const which: QueryConstraint[] = day === null ? [] : [where(event ? 'event' : 'day', '==', day)];
+  if (event && me) me = { uid: me.uid, score: (await getDoc(doc(db, 'standings', `${day}_${me.uid}`))).data()?.score ?? 0 };
+  const mine = event ? me?.score : undefined;
   const found = await getDocs(query(place, ...which, where('score', '>', 0), orderBy('score', 'desc'), limit(25)));
   const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data().score }) as Rank);
   if (day !== null && top.length) {
@@ -134,9 +139,70 @@ export async function fetchBoard(day: number | null, me: { uid: string; score: n
       if (known) Object.assign(r, { name: known.name, avatar: known.avatar, frame: known.frame });
     }
   }
-  if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null };
+  if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null, mine };
   const above = await getCount(query(place, ...which, where('score', '>', me.score), orderBy('score', 'desc'), limit(100)));
-  return { top, place: above.data().count + 1 };
+  return { top, place: above.data().count + 1, mine };
+}
+
+/** A player's results on the days of an event, straight from the Dailies. */
+async function resultsIn({ from, to }: GameEvent, uid: string): Promise<{ score: number; marks: string }[]> {
+  const ids = Array.from({ length: to - from + 1 }, (_, i) => `${from + i}_${uid}`);
+  // Thirty at a time is the most Firestore looks up at once.
+  const parts = await Promise.all([ids.slice(0, 30), ids.slice(30)].filter((p) => p.length)
+    .map((part) => getDocs(query(collection(db, 'dailies'), where(documentId(), 'in', part), limit(30)))));
+  return parts.flatMap((p) => p.docs.map((d) => d.data() as { score: number; marks: string }));
+}
+
+/** Brings the player's total up to date in every event that is on. */
+export async function postStandings(uid: string) {
+  const today = Math.floor(Date.now() / 864e5) - FIRST_DAY + 1;
+  // Someone west of UTC may still finish the last day after it is over there.
+  const events = (await fetchEvents()).filter((e) => today >= e.from - 1 && today <= e.to + 2);
+  for (const event of events) {
+    const results = await resultsIn(event, uid);
+    if (!results.length) continue;
+    const place = doc(db, 'standings', `${event.id}_${uid}`);
+    const score = total(results.map((r) => r.score)), was = (await getDoc(place)).data();
+    if (was?.score === score && was.days === results.length) continue;
+    const known = (await getDoc(doc(db, 'trainers', uid))).data()!;
+    await setDoc(place, { event: event.id, uid, name: known.name, avatar: known.avatar, ...(known.frame && { frame: known.frame }), score, days: results.length });
+  }
+}
+
+/** Whether this player manages the events. The database decides again on every change. */
+export const isAdmin = async (uid: string) => (await getDoc(doc(db, 'admins', uid))).exists();
+
+/** All events, the hidden ones too. Only for whoever manages them. */
+export async function fetchAllEvents(): Promise<GameEvent[]> {
+  const found = await getDocs(query(collection(db, 'events'), limit(100)));
+  return found.docs.map((d) => ({ ...d.data(), id: d.id }) as GameEvent).sort((a, b) => b.from - a.from);
+}
+export async function fetchAllPhotos(id: string): Promise<Photos> {
+  return (await getDoc(doc(db, 'photos', id))).data()?.photos ?? [];
+}
+/** Returns the event's id, a new one if it had none. */
+export async function saveEvent({ id, ...event }: GameEvent, photos?: Photos): Promise<string> {
+  const place = id ? doc(db, 'events', id) : doc(collection(db, 'events'));
+  const batch = writeBatch(db);
+  batch.set(place, event);
+  if (photos) batch.set(doc(db, 'photos', place.id), { photos: [0, 1, 2].map((i) => photos[i] ?? '') });
+  await batch.commit();
+  return place.id;
+}
+export async function deleteEvent(id: string) {
+  await deleteDoc(doc(db, 'photos', id));
+  await deleteDoc(doc(db, 'events', id));
+}
+
+export interface Checked { uid: string; name: string; /** What the leaderboard says, and what the Dailies add up to. */ claimed: number; score: number; days: number; perfect: number }
+/** The ten best players of an event, added up again from their Dailies. */
+export async function checkEvent(event: GameEvent): Promise<Checked[]> {
+  const { top } = await fetchBoard(event.id, null);
+  const all = await Promise.all(top.slice(0, 10).map(async ({ id, name, score }) => {
+    const results = await resultsIn(event, id);
+    return { uid: id, name, claimed: score, score: total(results.map((r) => r.score)), days: results.length, perfect: results.filter((r) => r.marks === 'ffffffffff').length };
+  }));
+  return all.sort((a, b) => b.score - a.score);
 }
 
 /** Firebase only deletes accounts that signed in within the last five minutes. */
@@ -161,8 +227,10 @@ export async function deleteAccount(uid: string) {
     dailies.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
   }
+  const totals = await getDocs(query(collection(db, 'standings'), where('uid', '==', uid), limit(100)));
   const mine = await getDoc(doc(db, 'trainers', uid));
   const batch = writeBatch(db);
+  totals.docs.forEach((d) => batch.delete(d.ref));
   batch.delete(doc(db, 'saves', uid));
   if (mine.exists()) {
     batch.delete(doc(db, 'names', mine.data().name.toLowerCase()));

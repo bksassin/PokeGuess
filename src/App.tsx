@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
 import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
@@ -13,6 +13,9 @@ import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
 import { useBack } from './ui/useBack';
+import { EventMain, EventSide, useEvents } from './ui/Events';
+import type { Making } from './ui/Admin';
+import { phaseOf, whenText } from './game/events';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
@@ -26,7 +29,9 @@ import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
 import { PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 
-type Page = 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
+const Admin = lazy(() => import('./ui/Admin'));
+
+type Page = 'events' | 'admin' | 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
 
 const TINTS: Record<string, string> = {
   Fire: '#f0b08a', Water: '#93c6e8', Grass: '#a9d59a', Lightning: '#f2dd86', Psychic: '#cdb2e0', Fighting: '#d9b093',
@@ -62,6 +67,8 @@ export default function App() {
   const [after, setAfter] = useState<Page>('ranks');
   const [page, setPage] = useState<Page>('play');
   const [open, setOpen] = useState(false);
+  /** The event being made or changed, shown as a preview. */
+  const [making, setMaking] = useState<Making | null>(null);
   const [topic, setTopic] = useState<Topic>('play');
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -320,6 +327,16 @@ export default function App() {
   const myScore = board === 'daily' ? dailyScore : save.best;
   const ranks = useBoard(open && page === 'ranks', board === 'daily' ? day : null, account?.uid ?? null, myScore, user.flush);
 
+  const happening = useEvents(!boot.on, open && page === 'events', day, account?.uid ?? null);
+  const { event } = happening;
+  const eventOn = !!event && phaseOf(event, day) === 'on';
+  const flushEvent = useCallback(async () => {
+    await user.flush();
+    // Counts Dailies from before the event was published too. The standings show either way.
+    if (account && eventOn) await import('./game/online').then((net) => net.postStandings(account.uid)).catch((e) => console.warn(e));
+  }, [user.flush, account?.uid, eventOn]);
+  const standings = useBoard(open && page === 'events' && !!event, event?.id ?? '', account?.uid ?? null, dailyScore, flushEvent);
+
   const controls = (
     <>
       {!open && (
@@ -348,6 +365,7 @@ export default function App() {
           <small>{canContinue ? `${paused.region !== undefined ? `${REGIONS[paused.region].name}: ` : paused.set ? 'Set: ' : ''}${paused.score} points, ${paused.lives} ${paused.lives === 1 ? 'life' : 'lives'}` : save.best ? `Best ${save.best}` : 'Name that card'}</small>
         </button>
         {canContinue && <button className="menu-new" onClick={() => openMode(mode === 'daily' ? modeOf(save) : mode)}><span>New run</span></button>}
+        {event && <button className="menu-event" onClick={() => openTo('events')}><span>{phaseOf(event, day) === 'over' ? event.title : `Win: ${event.prizes[0]}`}</span><small>{whenText(event, day)}</small></button>}
         <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily</span><small>{dailyNote}</small></button>
         <button className="menu-packs" onClick={() => openTo('packs')}><span>My prizes</span>{packsLeft(save) > 0 ? <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b> : <small>{save.items.length ? `${save.items.length} unlocked` : ''}</small>}</button>
         <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
@@ -364,10 +382,10 @@ export default function App() {
     : page === 'packs' ? (revealing ? null : 100)
     : page === 'modes' ? (mode === 'sets' ? 76 : null)
     : page === 'account' ? (account || user.newcomer ? 92 : null)
-    : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72
+    : page === 'admin' ? 112 : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72
     : page === 'trainer' && save.history.length > 3 ? 104 : null;
   // Browsing gets the room; a card that was picked gets the screen.
-  const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes' || page === 'trainer';
+  const browsing = page === 'dex' ? (book === 'sets' ? !setCard : !species) : page === 'packs' || page === 'modes' || page === 'trainer' || page === 'admin';
   useEffect(() => setGrip(null), [open, page, book, species, openedSet, setCard, mode, revealing]);
 
   const main = {
@@ -385,7 +403,9 @@ export default function App() {
     trainer: <TrainerMain save={save} />,
     help: <HelpMain topic={topic} />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
-    ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} />,
+    ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} toEvents={() => { setPage('events'); play('tap'); }} />,
+    events: <EventMain event={event} photos={happening.photos} day={day} />,
+    admin: <EventMain event={making?.event ?? event} photos={making ? making.photos : happening.photos} day={day} note={making ? 'Preview' : undefined} />,
   }[page];
   const side = {
     play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); setPage('ranks'); play('tap'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
@@ -398,6 +418,9 @@ export default function App() {
     help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
     ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
+    events: <EventSide {...{ event, day, account }} events={happening.events} failed={happening.failed} frame={save.frame} {...standings} played={dailyScore > 0 || today?.marks!.length === 10} join={() => join('events')}
+      playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} manage={happening.admin ? () => { setPage('admin'); play('tap'); } : undefined} />,
+    admin: <Suspense fallback={<div className="panel"><h2 role="status">One moment…</h2></div>}><Admin {...{ day, making, setMaking }} say={setToast} changed={happening.reload} back={() => { setMaking(null); setPage('events'); }} /></Suspense>,
   }[page];
 
   return (

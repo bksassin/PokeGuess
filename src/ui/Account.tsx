@@ -167,7 +167,7 @@ export type BoardKind = 'best' | 'daily';
 export type BoardState = Board | 'loading' | 'failed';
 
 /** Fetches a leaderboard while its page is open. */
-export function useBoard(shown: boolean, day: number | null, uid: string | null, score: number, flush: () => Promise<void>) {
+export function useBoard(shown: boolean, day: number | string | null, uid: string | null, score: number, flush: () => Promise<void>) {
   const [state, setState] = useState<BoardState>('loading');
   const [tries, retry] = useState(0);
   useEffect(() => {
@@ -184,13 +184,14 @@ export function useBoard(shown: boolean, day: number | null, uid: string | null,
   return { state, retry: () => retry((n) => n + 1) };
 }
 
-export function RanksMain({ state, me, kind, setKind }: { state: BoardState; me: string | null; kind: BoardKind; setKind: (k: BoardKind) => void }) {
+export function RanksMain({ state, me, kind, setKind, toEvents }: { state: BoardState; me: string | null; kind: BoardKind; setKind: (k: BoardKind) => void; toEvents: () => void }) {
   const top = typeof state === 'object' ? state.top.slice(0, 3) : [];
   return (
     <div className="screen screen-text podium-screen">
       <div className="books" role="group" aria-label="Which leaderboard">
         <button aria-pressed={kind === 'best'} onClick={() => setKind('best')}>All time</button>
         <button aria-pressed={kind === 'daily'} onClick={() => setKind('daily')}>Today's Daily</button>
+        <button onClick={toEvents}>Events</button>
       </div>
       <ol className="podium">
         {[0, 1, 2].map((i) => {
@@ -206,14 +207,24 @@ export function RanksMain({ state, me, kind, setKind }: { state: BoardState; me:
   );
 }
 
-interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; frame?: string; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
-
-export function RanksSide({ state, retry, account, frame, score, kind, day, join, playDaily }: RanksSideProps) {
+/** The best players in order, with the player's own row when it is further down. */
+export function Ranking({ board, account, frame, score }: { board: Board; account: Account | null; frame?: string; score: number }) {
   const row = (r: Rank, place: number | string) => (
     <li key={r.id} className={r.id === account?.uid ? 'me' : ''}>
       <i>{place}</i><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b>
     </li>
   );
+  return (
+    <ol className="ranks scroll" tabIndex={0}>
+      {board.top.map((r, i) => row(r, i + 1))}
+      {board.place && account && row({ id: account.uid, name: account.name, avatar: account.avatar, frame, score }, board.place > 100 ? '100+' : board.place)}
+    </ol>
+  );
+}
+
+interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; frame?: string; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
+
+export function RanksSide({ state, retry, account, frame, score, kind, day, join, playDaily }: RanksSideProps) {
   const what = kind === 'daily' ? 'Daily' : 'best';
   return (
     <div className="panel">
@@ -221,12 +232,7 @@ export function RanksSide({ state, retry, account, frame, score, kind, day, join
       {state === 'loading' ? <p className="ranks" role="status">Loading scores…</p>
         : state === 'failed' ? <><p>The leaderboard can't be reached right now.</p><div className="actions push"><button className="key key-white" onClick={retry}>Try again</button></div></>
         : !state.top.length ? <p className="ranks">No scores yet. The first place is free!</p>
-        : (
-          <ol className="ranks scroll" tabIndex={0}>
-            {state.top.map((r, i) => row(r, i + 1))}
-            {state.place && account && row({ id: account.uid, name: account.name, avatar: account.avatar, frame, score }, state.place > 100 ? '100+' : state.place)}
-          </ol>
-        )}
+        : <Ranking board={state} {...{ account, frame, score }} />}
       {!account ? (
         <div className="actions"><button className="key key-yellow" onClick={join}>{score ? `Sign in to post your ${what} of ${score}` : 'Sign in to compete'}</button></div>
       ) : !score && (kind === 'daily'

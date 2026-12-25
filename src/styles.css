@@ -747,3 +747,34 @@ p { line-height: 1.35; }
 .edge[hidden] { display: none; }
 /* With a long list the message shows on the small screen above it. */
 .room:has(.roomy) .toast[data-low='true'] { top: 134px; }
+
+/* Events with prizes. */
+.menu .menu-event, .portrait .menu .menu-event, .compact .menu .menu-event { grid-column: 1 / -1; background: var(--yellow); color: var(--ink); }
+.menu .menu-event span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.portrait .menu .menu-event:not(.menu-main) small, .compact .menu .menu-event:not(.menu-main) small { display: block; flex: none; opacity: 1; font-weight: 700; }
+@media (hover: hover) { .menu .menu-event:not(.menu-main):hover { background: #ffdf6b; } }
+.event-screen { gap: calc(var(--u) * 2); }
+.event-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.event-head h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1; }
+.event-head span { flex: none; padding: 1px 8px; border-radius: 6px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+.event-prizes { flex: 1; min-height: 0; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
+.event-prizes li { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; border-radius: 6px; background: #23454a; text-align: center; line-height: 1.1; }
+.event-prizes img, .prize-blank { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+.prize-blank { display: grid; place-items: center; color: #7fb3a5; } .prize-blank svg { height: 100%; max-height: 64px; max-width: 100%; }
+.event-prizes b { color: var(--yellow); font-size: 1.1em; } .event-prizes li > span:last-child { color: #fff; max-height: 3.3em; overflow: hidden; overflow-wrap: anywhere; font-size: max(13px, calc(var(--u) * 3.5)); }
+.event-prizes .prize-1 { box-shadow: inset 0 0 0 2px var(--yellow); }
+.event-how, .event-past, .event-list, .event-form { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); }
+.event-how > *, .event-list > *, .event-form > * { flex: none; } .event-how a { color: #fff; font-weight: 700; }
+.event-past h3 { display: flex; justify-content: space-between; } .event-past ol { list-style: none; padding: 0; }
+.event-past li { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; } .event-past li span { font-weight: 700; } .event-past li small { margin-left: auto; text-align: right; }
+.event-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 12px; border-radius: 6px; background: var(--screen); color: #fff; text-align: left; }
+.event-list small { grid-column: 1 / -1; color: var(--glow); overflow-wrap: anywhere; } .event-list [aria-pressed='true'] { outline: 3px solid var(--yellow); outline-offset: -3px; } .player-id { user-select: text; }
+.event-state { display: flex; justify-content: space-between; align-items: center; }
+.event-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .event-dates input { min-width: 0; padding: 0 8px; color-scheme: dark; font-size: 16px; }
+.event-prize { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.photo-key { position: relative; height: 46px; display: grid; place-items: center; padding: 0 12px; border-radius: 6px; background: #eef1f2; color: var(--ink); font-weight: 700; cursor: pointer; }
+.photo-key input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .photo-key:focus-within { outline: 3px solid var(--yellow); }
+.event-form .key { min-height: 46px; margin-bottom: 5px; }
+/* While the form has the room, the preview is just names; the grip brings the pictures back. */
+.roomy .event-screen { gap: 5px; padding: 6px 8px; } .roomy .event-screen :is(img, .prize-blank) { display: none; } .roomy .event-prizes li { justify-content: center; }
+.menu .menu-event small { flex: none; } .event-form, .event-how, .event-past, .event-list { padding-right: 6px; } .event-list { padding-top: 3px; }

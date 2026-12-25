@@ -51,7 +51,7 @@ describe.skipIf(!host)('database rules', () => {
 
   it('closes everything else, old data included', async () => {
     for (const db of [a, guest]) {
-      for (const path of ['users/x', 'cards/x', 'events/x', 'anything/x']) {
+      for (const path of ['users/x', 'cards/x', 'admins/x', 'anything/x']) {
         await blocked(getDoc(doc(db, path)));
         await blocked(setDoc(doc(db, path), { a: 1 }));
       }
@@ -127,6 +127,77 @@ describe.skipIf(!host)('database rules', () => {
     await blocked(deleteDoc(doc(g, 'dailies', `${day}_${ash}`)));
     const board = await getDocs(query(collection(guest, 'dailies'), where('day', '==', day), orderBy('score', 'desc'), limit(50)));
     expect(board.docs.some((d) => d.id === `${day}_${ash}`)).toBe(true);
+  });
+
+  describe('events', () => {
+    const day = dayNumber(new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00'));
+    const boss = `boss-${run}`, open = `open-${run}`, draft = `draft-${run}`, over = `over-${run}`;
+    const event = (extra = {}) => ({ title: 'January', from: day - 5, to: day + 5, prizes: ['Card', 'Box', 'Plush'], rules: '', shown: true, winners: [], ...extra });
+    const photos = { photos: ['data:image/jpeg;base64,AAAA', '', ''] };
+    let b: Firestore;
+    beforeAll(async () => {
+      b = as(boss);
+      // As added by hand in the console, which the rules don't apply to.
+      const made = await fetch(`http://${host}/v1/projects/demo-pokeguess/databases/(default)/documents/admins/${boss}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner' }, body: '{}' });
+      expect(made.ok).toBe(true);
+      await setDoc(doc(b, 'events', open), event());
+      await setDoc(doc(b, 'events', draft), event({ shown: false }));
+      await setDoc(doc(b, 'events', over), event({ from: day - 20, to: day - 4 }));
+      for (const id of [open, draft]) await setDoc(doc(b, 'photos', id), photos);
+    });
+
+    it('lets only the admin change them, and nobody become one', async () => {
+      for (const db of [a, guest]) {
+        await blocked(setDoc(doc(db, 'events', open), event({ title: 'Mine' })));
+        await blocked(setDoc(doc(db, 'events', 'new'), event()));
+        await blocked(deleteDoc(doc(db, 'events', open)));
+        await blocked(setDoc(doc(db, 'photos', open), photos));
+        await blocked(setDoc(doc(db, 'admins', ash), {}));
+        await blocked(getDoc(doc(db, 'admins', boss)));
+      }
+      await blocked(setDoc(doc(b, 'admins', ash), {}));
+      expect((await getDoc(doc(a, 'admins', ash))).exists()).toBe(false);
+      expect((await getDoc(doc(b, 'admins', boss))).exists()).toBe(true);
+    });
+
+    it('hides drafts from players', async () => {
+      for (const db of [a, guest]) {
+        expect((await getDoc(doc(db, 'events', open))).exists()).toBe(true);
+        expect((await getDoc(doc(db, 'photos', open))).exists()).toBe(true);
+        await blocked(getDoc(doc(db, 'events', draft)));
+        await blocked(getDoc(doc(db, 'photos', draft)));
+        await blocked(getDocs(query(collection(db, 'events'), limit(50))));
+        const seen = await getDocs(query(collection(db, 'events'), where('shown', '==', true), limit(50)));
+        expect(seen.docs.map((d) => d.id)).toContain(open);
+        expect(seen.docs.map((d) => d.id)).not.toContain(draft);
+      }
+      expect((await getDocs(query(collection(b, 'events'), limit(50)))).docs.map((d) => d.id)).toContain(draft);
+    });
+
+    it('refuses events that make no sense, even from the admin', async () => {
+      const set = (extra: object) => setDoc(doc(b, 'events', `odd-${run}`), event(extra));
+      for (const bad of [{ title: '' }, { to: day - 6 }, { to: day + 26 }, { prizes: ['a', 'b'] }, { prizes: ['a', '', 'c'] }, { rules: 'javascript:1' }, { shown: 1 }, { extra: 1 }]) await blocked(set(bad));
+      await blocked(setDoc(doc(b, 'photos', open), { photos: ['https://evil.example/x.png', '', ''] }));
+    });
+
+    it('takes a player’s own total, within reason and while the event is on', async () => {
+      const { name: known, avatar } = (await getDoc(doc(a, 'trainers', ash))).data()!;
+      const put = (id: string, extra = {}, db = a) => setDoc(doc(db, 'standings', `${id}_${ash}`), { event: id, uid: ash, name: known, avatar, score: 900, days: 2, ...extra });
+      await put(open);
+      await put(open, { score: 1300, days: 3 });
+      await blocked(put(open, { score: 1501, days: 3 }));
+      await blocked(put(open, { score: 10001, days: 25 }));
+      await blocked(put(open, { days: 0, score: 0 }));
+      await blocked(put(open, { name: 'Someone' }));
+      await blocked(put(open, {}, g));
+      await blocked(put(draft));
+      await blocked(put(over));
+      await blocked(put('nowhere'));
+      await blocked(deleteDoc(doc(g, 'standings', `${open}_${ash}`)));
+      const board = await getDocs(query(collection(guest, 'standings'), where('event', '==', open), orderBy('score', 'desc'), limit(25)));
+      expect(board.docs.map((d) => d.data().score)).toEqual([1300]);
+      await deleteDoc(doc(a, 'standings', `${open}_${ash}`));
+    });
   });
 
   it('shows the leaderboard to anyone, a page at a time', async () => {
