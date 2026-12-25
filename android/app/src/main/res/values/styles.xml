@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PokeGuess" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/boot</item>
+        <item name="android:statusBarColor">@color/boot</item>
+        <item name="android:navigationBarColor">@color/boot</item>
+    </style>
+</resources>

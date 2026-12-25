@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.sassinsolutions.pokeguess",
+    "sha256_cert_fingerprints": ["53:E3:90:B9:04:0C:E5:38:9F:A5:85:F5:AC:85:56:D4:EC:19:26:04:1D:AF:E2:15:73:9A:4A:EE:B2:B2:5C:F1"]
+  }
+}]

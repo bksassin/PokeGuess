@@ -10,6 +10,7 @@ import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type 
 import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
+import { useBack } from './ui/useBack';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
@@ -276,13 +277,16 @@ export default function App() {
     menuRef.current?.removeAttribute('inert');
     menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
   }, []);
+  useBack(open, shut);
+  useBack(!!soundAt, () => setSoundAt(null));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       // An enlarged card handles its own keys.
       if (document.querySelector('dialog[open]')) return;
-      if (e.key === 'Escape' && soundAt) return setSoundAt(null);
+      // Escape counts as Back too, so it is stopped here from closing a second thing.
+      if (e.key === 'Escape' && soundAt) { e.preventDefault(); return setSoundAt(null); }
       if (!open) {
         const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
         if (!step) return;
@@ -291,7 +295,7 @@ export default function App() {
         items.at((at + step) % items.length)?.focus();
         return e.preventDefault();
       }
-      if (e.key === 'Escape') return shut();
+      if (e.key === 'Escape') { e.preventDefault(); return shut(); }
       if (page !== 'play' || !run?.question || run.over) return;
       const name = run.question.choices[Number(e.key) - 1];
       if (name && !run.result && !run.wrong.includes(name)) act({ type: 'answer', name, date: new Date().toISOString() });

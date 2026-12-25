@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+// Shows the live site full screen in the phone's browser engine, so the app is always as new as the site.
+// The site vouches for the app in /.well-known/assetlinks.json; without that a browser bar stays on top.
+def host = 'whatsthatpokemon.com'
+
+android {
+    namespace = 'com.sassinsolutions.pokeguess'
+    compileSdk = 36
+    defaultConfig {
+        applicationId 'com.sassinsolutions.pokeguess'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [host: host]
+        resValue 'string', 'asset_statements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\" } }]"
+    }
+    buildFeatures { resValues = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }

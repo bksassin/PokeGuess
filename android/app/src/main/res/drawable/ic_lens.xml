@@ -1,0 +1,7 @@
+<!-- The Pokédex lens and the slanted line of its cover, as in public/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0 80h50l13 -13h45" android:strokeColor="#8f0d18" android:strokeWidth="3.5" />
+    <path android:fillColor="#f4f7f8" android:pathData="M31 47a21 21 0 1 0 42 0a21 21 0 1 0 -42 0" />
+    <path android:fillColor="#2a9fe0" android:pathData="M36.250 47a15.750 15.750 0 1 0 31.500 0a15.750 15.750 0 1 0 -31.500 0" />
+    <path android:fillColor="#c9efff" android:pathData="M40.500 41a5.250 5.250 0 1 0 10.500 0a5.250 5.250 0 1 0 -10.500 0" />
+</vector>
