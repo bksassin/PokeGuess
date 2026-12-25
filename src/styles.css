@@ -455,3 +455,4 @@ p { line-height: 1.35; }
 .key-google { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .avatars .text-link { grid-column: 1 / -1; border-radius: 4px; min-height: 44px; padding: 0 12px; color: inherit; text-decoration: underline; }
 .podium-screen .books { margin-bottom: auto; }
+.address { overflow-wrap: anywhere; }

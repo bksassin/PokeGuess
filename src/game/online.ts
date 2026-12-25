@@ -1,5 +1,5 @@
 /**
- * Real accounts: Google sign-in, saves kept online, and the shared leaderboards.
+ * Real accounts: sign-in with Google or an emailed link, saves kept online, and the shared leaderboards.
  * Loaded only when needed, as Firebase is bigger than the game. What players may read and
  * write is decided by firestore.rules, not here. In development everything goes to the local
  * emulators (`npm run emulators`), never to real players' data.
@@ -7,13 +7,13 @@
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, deleteUser,
-  indexedDBLocalPersistence, initializeAuth, signInWithPopup, signOut as authSignOut,
+  indexedDBLocalPersistence, initializeAuth, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signOut as authSignOut,
 } from 'firebase/auth';
 import {
   collection, connectFirestoreEmulator, doc, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
   serverTimestamp, setDoc, where, writeBatch, type QueryConstraint,
 } from 'firebase/firestore/lite';
-import { completeSave, type Account } from './accounts';
+import { completeSave, rememberEmail, type Account } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
 import { POINTS, type Save } from './rules';
 
@@ -48,6 +48,13 @@ export async function signedIn(): Promise<string | null> {
 }
 /** Must be called straight from a tap, or browsers block the window. */
 export const signInWithGoogle = async () => (await signInWithPopup(auth, google())).user.uid;
+/** Emails a link that signs in whoever opens it and knows the address. */
+export async function sendLink(email: string) {
+  await sendSignInLinkToEmail(auth, email, { url: `${location.origin}/`, handleCodeInApp: true });
+  // The link asks for the address again, unless it is opened in this browser.
+  rememberEmail(email);
+}
+export const signInWithLink = async (email: string, link: string) => (await signInWithEmailLink(auth, email, link)).user.uid;
 export const signOut = () => authSignOut(auth);
 
 export async function fetchAccount(uid: string): Promise<Account | null> {
@@ -121,9 +128,17 @@ export async function fetchBoard(day: number | null, me: { uid: string; score: n
   return { top, place: above.data().count + 1 };
 }
 
-/** Deletes everything kept online about the player, then the account itself. Asks Google again first. */
+/** Firebase only deletes accounts that signed in within the last five minutes. */
+const JUST_NOW = 4 * 60_000;
+
+/** Deletes everything kept online about the player, then the account itself. Asks them to sign in again first. */
 export async function deleteAccount(uid: string) {
-  const { user } = await signInWithPopup(auth, google());
+  let user = auth.currentUser!;
+  if (user.providerData.some((p) => p.providerId === 'google.com')) user = (await signInWithPopup(auth, google())).user;
+  else if (Date.now() - Date.parse(user.metadata.lastSignInTime ?? '') > JUST_NOW) {
+    await sendLink(user.email!);
+    throw new Error('confirm-link');
+  }
   if (user.uid !== uid) {
     await authSignOut(auth);
     throw new Error('other-account');

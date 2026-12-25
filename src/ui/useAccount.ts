@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  adoptPretendAccount, emptyGuest, forgetSave, loadSave, mergeSaves, read, reconcile, rememberAccount, rememberedAccount, storeSave, write, type Account,
+  adoptPretendAccount, emptyGuest, forgetSave, loadSave, mergeSaves, read, reconcile, rememberAccount, rememberedAccount, rememberEmail, storeSave,
+  switchedElsewhere, write, type Account,
 } from '../game/accounts';
 import type { Save } from '../game/rules';
 
@@ -20,11 +21,22 @@ export function startingSave() {
   return loadSave(rememberedAccount()?.uid ?? null);
 }
 
+/** Opened from a sign-in email. */
+const fromLink = () => {
+  const q = new URLSearchParams(location.search);
+  return q.get('mode') === 'signIn' && q.has('oobCode');
+};
+
 function explain(error: unknown): string | null {
   const code = String((error as { code?: string }).code ?? (error as Error).message);
   if (/popup-closed|cancelled-popup|user-cancelled/.test(code)) return null;
   if (/popup-blocked/.test(code)) return 'Your browser blocked the Google window. Allow pop-ups for this site and try again.';
   if (/not-supported|web-storage/.test(code)) return "Google sign-in doesn't work in this browser. Open the game in Safari or Chrome.";
+  if (/invalid-action-code|expired-action-code/.test(code)) return 'That link was already used or is too old. Send yourself a new one.';
+  if (/invalid-email|missing-email/.test(code)) return "That isn't the address the link was sent to. Check it and try again.";
+  if (/quota-exceeded|too-many-requests/.test(code)) return 'Too many emails right now. Use Google, or try again later.';
+  if (/different-credential|email-already/.test(code)) return 'That email already has an account. Use Continue with email.';
+  if (/confirm-link/.test(code)) return 'To be sure it is you, open the link we just emailed you. Then come back here and delete within a few minutes.';
   if (/other-account/.test(code)) return 'That was a different Google account, so nothing was deleted.';
   if (/network|unavailable|Failed to fetch|import/.test(code)) return "Can't reach the internet right now. Try again in a moment.";
   return "That didn't work. Try again in a moment.";
@@ -37,6 +49,8 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   const [account, setAccount] = useState<Account | null>(rememberedAccount);
   /** Signed in with Google, but without a trainer name yet. */
   const [newcomer, setNewcomer] = useState<string | null>(null);
+  /** The page was opened from a sign-in email that hasn't been used yet. */
+  const [link, setLink] = useState(fromLink);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -49,6 +63,7 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   /** Something changed since the last time it was stored online. */
   const dirty = useRef(false);
   const again = useRef(false);
+  const started = useRef<Promise<void>>(Promise.resolve());
 
   const remember = (to: Account | null) => { rememberAccount(to); setAccount(to); latest.current.account = to; };
   /** Shows a save as it is, without counting it as a change made here. */
@@ -122,7 +137,7 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
   useEffect(() => {
     const who = latest.current.account;
     if (who) {
-      void (async () => {
+      started.current = (async () => {
         try {
           const net = await online();
           if ((await net.signedIn()) !== who.uid) {
@@ -153,7 +168,13 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
       else if (Date.now() - hiddenAt > 60_000) void sync();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Signing in or out in another tab, which is where emailed links open, counts here too.
+    const onStorage = (e: StorageEvent) => { if (switchedElsewhere(e.key, latest.current.account?.uid ?? null)) location.reload(); };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('storage', onStorage);
+    };
     // Once, at the start.
   }, []);
 
@@ -192,26 +213,55 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
     }
   };
 
+  type Arrival = 'new' | Account | null;
+  /** Goes on as whoever just signed in: 'new' when a trainer name is still to be chosen. */
+  const arrive = async (signIn: () => Promise<string>): Promise<Arrival> => {
+    let result: Arrival = null;
+    await attempt(async () => {
+      const net = await online();
+      const uid = await signIn();
+      const known = await net.fetchAccount(uid);
+      if (known) await enter(known);
+      else {
+        if (latest.current.account) { remember(null); show(loadSave(null)); }
+        setNewcomer(uid);
+      }
+      result = known ?? 'new';
+    });
+    return result;
+  };
+  const dropLink = () => {
+    history.replaceState(null, '', '/');
+    rememberEmail(null);
+    setLink(false);
+  };
+
   return {
-    account, newcomer, busy, problem,
+    account, newcomer, busy, problem, link,
     /** Waits until everything new is online, so a leaderboard read next is up to date. */
     flush: useCallback(() => (dirty.current ? sync() : syncing.current ?? Promise.resolve()), [sync]),
     clearProblem: () => setProblem(null),
     /** Fetches Firebase ahead of a tap on Sign in, as the window must open at once. */
     prepare: () => void online().catch(() => {}),
-    /** Says 'new' when a trainer name is still to be chosen, or the name of who came back. */
-    signIn: async (): Promise<'new' | Account | null> => {
-      let result: 'new' | Account | null = null;
-      await attempt(async () => {
-        const net = await online();
-        const uid = await net.signInWithGoogle();
-        const known = await net.fetchAccount(uid);
-        if (known) await enter(known);
-        else setNewcomer(uid);
-        result = known ?? 'new';
-      });
-      return result;
-    },
+    signIn: () => arrive(async () => (await online()).signInWithGoogle()),
+    sendLink: (email: string) => attempt(async () => (await online()).sendLink(email)),
+    /** Uses the link this page was opened with. */
+    finishLink: (email: string) => arrive(async () => {
+      const net = await online();
+      await started.current;
+      // Whoever was signed in here gets everything stored before someone else takes over.
+      if (latest.current.account && dirty.current) await sync();
+      try {
+        const uid = await net.signInWithLink(email, location.href);
+        dropLink();
+        return uid;
+      } catch (e) {
+        // Only a mistyped address or a bad connection is worth another try with the same link.
+        if (/action-code/.test(String((e as { code?: string }).code))) dropLink();
+        throw e;
+      }
+    }),
+    dropLink,
     create: (name: string, avatar: string) => attempt(async () => {
       const who = { uid: newcomer!, name, avatar };
       await (await online()).publish(who, { best: 0, bestCards: 0 });

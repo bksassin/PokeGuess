@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
-import { AVATARS, nameProblem, type Account } from '../game/accounts';
+import { AVATARS, nameProblem, rememberedEmail, type Account } from '../game/accounts';
 import type { Board, Rank } from '../game/online';
 import { badgeFor, type Save } from '../game/rules';
 import { Google } from './icons';
@@ -41,12 +41,19 @@ interface SideProps {
   problem: string | null;
   clearProblem: () => void;
   signIn: () => void;
+  /** Opened from a sign-in email, in a browser that doesn't know the address. */
+  link: boolean;
+  sendLink: (email: string) => Promise<boolean>;
+  finishLink: (email: string) => void;
+  dropLink: () => void;
   submit: () => void;
   leave: () => void;
   remove: () => void;
 }
 
-export function AccountSide({ save, account, isNew, draft, setDraft, busy, problem, clearProblem, signIn, submit, leave, remove }: SideProps) {
+export function AccountSide({ save, account, isNew, draft, setDraft, busy, problem, clearProblem, signIn, link, sendLink, finishLink, dropLink, submit, leave, remove }: SideProps) {
+  const [step, setStep] = useState<'start' | 'email' | 'sent'>('start');
+  const [email, setEmail] = useState(() => rememberedEmail() ?? '');
   const [wrong, setWrong] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const shown = wrong ?? problem;
@@ -57,7 +64,7 @@ export function AccountSide({ save, account, isNew, draft, setDraft, busy, probl
     return (
       <div className="panel">
         <h2>Delete your account?</h2>
-        <p>This removes {account.name}, your collection, caught cards and scores for good. Google will ask you to sign in once more.</p>
+        <p>This removes {account.name}, your collection, caught cards and scores for good. You'll be asked to sign in once more.</p>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="actions push">
           <button className="key key-white" onClick={remove}>Delete forever</button>
@@ -98,12 +105,47 @@ export function AccountSide({ save, account, isNew, draft, setDraft, busy, probl
     );
   }
 
+  const go = (to: typeof step) => { setStep(to); setWrong(null); clearProblem(); };
+  if (link || step === 'email') {
+    const onSubmit = async (e: FormEvent) => {
+      e.preventDefault();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return setWrong('Enter an email address, like ash@example.com.');
+      if (link) finishLink(email);
+      else if (await sendLink(email)) go('sent');
+    };
+    return (
+      <form className="panel" onSubmit={onSubmit} noValidate>
+        <label className="field">
+          <span>{link ? 'Which email was the link sent to?' : 'Your email'}</span>
+          <input type="email" name="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={email} aria-invalid={!!shown}
+            onChange={(e) => { setEmail(e.target.value.trim()); setWrong(null); clearProblem(); }} />
+        </label>
+        {shown ? <p className="problem" role="alert">{shown}</p> : !link && <p>We'll send you a link that signs you in. No password needed.</p>}
+        <div className="actions push">
+          <button type="button" className="key key-white" onClick={() => { if (link) dropLink(); go('start'); }}>{link ? 'Cancel' : 'Back'}</button>
+          <button className="key key-yellow">{link ? 'Sign in' : 'Email me a link'}</button>
+        </div>
+      </form>
+    );
+  }
+  if (step === 'sent') {
+    return (
+      <div className="panel">
+        <h2>Check your email</h2>
+        <p>We sent a link to <strong className="address">{email}</strong>. Open it on this device to sign in. Not there? Look in your spam folder.</p>
+        {problem && <p className="problem" role="alert">{problem}</p>}
+        <div className="actions push"><button className="key key-white" onClick={() => go('email')}>Send it again</button></div>
+      </div>
+    );
+  }
+
   return (
     <div className="panel">
       <h2>Sign in</h2>
       <p>New here? This makes your account too.</p>
       {problem && <p className="problem" role="alert">{problem}</p>}
-      <div className="actions push"><button className="key key-white key-google" onClick={signIn}><Google />Continue with Google</button></div>
+      <button className="key key-white key-google push" onClick={signIn}><Google />Continue with Google</button>
+      <button className="key key-white" onClick={() => go('email')}>Continue with email</button>
     </div>
   );
 }

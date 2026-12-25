@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
-import { AVATARS, reconcile } from './game/accounts';
+import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
 import { BADGES, badgeFor, playing, reduce, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
 import { foundBySet, setById, setIdOf } from './game/sets';
@@ -182,12 +182,25 @@ export default function App() {
     setToast(greeting);
     play('hint');
   };
-  const enter = async () => {
+  const enter = async (signIn: () => ReturnType<typeof user.signIn>) => {
     play('tap');
-    const who = await user.signIn();
+    const who = await signIn();
     if (who === 'new') setDraft(blankDraft());
     else if (who) { setDraft(who); welcome(`Welcome back, ${who.name}`); }
   };
+  // Opened from a sign-in email: finish signing in as soon as the game has started.
+  const { link } = user;
+  const linked = useRef(false);
+  useEffect(() => {
+    if (boot.on || !link || linked.current) return;
+    linked.current = true;
+    const email = rememberedEmail();
+    // An old link, opened again.
+    if (account && !email) { user.dropLink(); setToast("You're already signed in"); return; }
+    openTo('account');
+    if (email) void enter(() => user.finishLink(email));
+    // Once per link.
+  }, [boot.on, link]);
   const submitProfile = async () => {
     if (!account) { if (await user.create(draft.name, draft.avatar)) welcome(`Welcome, ${draft.name}`); }
     else if (await user.update(draft.name, draft.avatar)) setToast('Trainer card saved');
@@ -319,7 +332,7 @@ export default function App() {
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
-    account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={enter} submit={submitProfile} />,
+    account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
     ranks: <RanksSide {...ranks} {...{ account, day }} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
   }[page];
 

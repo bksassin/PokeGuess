@@ -37,6 +37,14 @@ export function write(key: string, value: unknown) {
 export const rememberedAccount = () => read<Account | null>(CURRENT, null);
 export const rememberAccount = (account: Account | null) => write(CURRENT, account);
 
+/** The address a sign-in link was last sent to from here. */
+const EMAIL = 'pokeguess.email.v1';
+export const rememberedEmail = () => read<string | null>(EMAIL, null);
+export const rememberEmail = (email: string | null) => write(EMAIL, email);
+
+/** Whether another tab just wrote who is using the game. */
+export const switchedElsewhere = (key: string | null, uid: string | null) => key === CURRENT && (rememberedAccount()?.uid ?? null) !== uid;
+
 /** Makes a complete save out of one that may be older or come from elsewhere. */
 export function completeSave({ muted, ...saved }: Partial<Save> & { muted?: boolean }, uid: string | null): Save {
   // Older saves had one switch for all sound.

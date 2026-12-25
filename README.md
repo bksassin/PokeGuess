@@ -27,7 +27,7 @@ Publish with `npm run build`, then `firebase deploy --only hosting`. After chang
 - `src/game/rules.ts`: scoring, lives, badges and catching, as pure functions
 - `src/game/cards.ts`: cards from the [Pokémon TCG API](https://pokemontcg.io), with retries and a GitHub fallback
 - `src/game/accounts.ts`: progress on this device, and putting two copies together
-- `src/game/online.ts`: Google sign-in, online saves and leaderboards
+- `src/game/online.ts`: sign-in with Google or an emailed link, online saves and leaderboards
 - `firestore.rules`: who may read and write what
 - `src/ui/`: the Pokédex and its screens
 - `src/sound.ts`: music and sound effects
