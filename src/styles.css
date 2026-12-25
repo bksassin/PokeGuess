@@ -408,6 +408,20 @@ p { line-height: 1.35; }
 .modes button:nth-child(3) { border-bottom-left-radius: calc(var(--u) * 6); padding-left: calc(var(--u) * 4); }
 .modes strong { font: 400 max(22px, calc(var(--u) * 6.4)) / 1 'Jersey 15', monospace; color: #fff; }
 .modes [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }
+/* How to play: a topic per button, and its short text on the main screen. */
+.topics { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 84px); align-content: center; gap: calc(var(--u) * 2.5); }
+.topics button { border-radius: 6px; background: var(--screen); color: var(--glow); font: 400 max(22px, calc(var(--u) * 6.4)) / 1 'Jersey 15', monospace; }
+.topics [aria-pressed='true'], .tip-key[aria-pressed='true'] { outline: 3px solid var(--yellow); outline-offset: 0; }
+.tip-key { display: flex; align-items: center; justify-content: center; gap: 8px; } .tip-key[aria-pressed='true'] { outline-color: #fff; }
+.screen-help b { color: #fff; } .screen-help p:not(.fine) { font-size: 1.14em; line-height: 1.25; } .screen-help .facts { font-size: 1.08em; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.8); }
+.facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4); border-radius: 6px; background: #23454a; line-height: 1.15; }
+.facts div:last-child { grid-column: 1 / -1; }
+.facts dd { font: 700 1.15em 'Barlow Semi Condensed', sans-serif; color: #fff; }
+.tips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--u) * 2.5); }
+.tips > * { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: 6px 4px; border-radius: 8px; background: #23454a; color: var(--glow); text-decoration: none; text-align: center; font-size: max(13px, 0.86em); line-height: 1.1; }
+.tips a:active { background: #2d5a57; } .tips [aria-disabled] { outline: 1.5px dashed #bff0dc66; outline-offset: -1.5px; }
+.tips strong { font: 400 max(28px, calc(var(--u) * 8.5)) / 1 'Jersey 15', monospace; color: var(--yellow); }
 .panel .regions { max-height: calc(var(--u) * 70); }
 .panel .regions button { background: var(--screen); color: var(--glow); border-radius: 6px; padding: 2px calc(var(--u) * 2.5); }
 .panel .regions [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--yellow); }

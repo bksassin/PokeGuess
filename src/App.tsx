@@ -9,6 +9,7 @@ import { play, setMusic, setSound, unlock } from './sound';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
 import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
+import { HelpMain, HelpSide, type Topic } from './ui/Help';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
@@ -20,7 +21,7 @@ import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
-import { HelpMain, HelpSide, PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
+import { PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 
 type Page = 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
 
@@ -58,6 +59,7 @@ export default function App() {
   const [after, setAfter] = useState<Page>('ranks');
   const [page, setPage] = useState<Page>('play');
   const [open, setOpen] = useState(false);
+  const [topic, setTopic] = useState<Topic>('play');
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(() => modeOf(save));
@@ -245,6 +247,7 @@ export default function App() {
 
   const openTo = (to: Page) => {
     if (to === 'account') { setAfter('ranks'); setDraft(account ?? blankDraft()); user.clearProblem(); user.prepare(); }
+    if (to === 'help') setTopic('play');
     if (to === 'packs') opening.clear();
     if (to === 'dex') { setSpecies(null); setSetCard(null); }
     setFailed(false);
@@ -372,7 +375,7 @@ export default function App() {
     cards: <CardsMain card={chosen} frame={save.frame} />,
     packs: <PacksMain {...{ save, opening, use }} avatar={account?.avatar ?? null} />,
     trainer: <TrainerMain save={save} />,
-    help: <HelpMain />,
+    help: <HelpMain topic={topic} />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
     ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} />,
   }[page];
@@ -384,7 +387,7 @@ export default function App() {
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
     packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
     trainer: <TrainerSide save={save} />,
-    help: <HelpSide />,
+    help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
     ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
   }[page];

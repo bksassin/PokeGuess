@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countFound, REGIONS } from '../game/dex';
-import { GUESSES, POINTS, RARE_BONUS, START_LIVES, badgeFor, bestFor, nextBadge, rareTier, slotsFor, timesFor, type Action, type Run, type Save } from '../game/rules';
+import { POINTS, START_LIVES, badgeFor, bestFor, nextBadge, rareTier, slotsFor, timesFor, type Action, type Run, type Save } from '../game/rules';
 import { useCountUp } from './celebrate';
 import { DAILY_CARDS } from '../game/daily';
 import { foundBySet, setById } from '../game/sets';
@@ -218,40 +218,6 @@ function Results({ save, run, restart, close, join, showRanks, openPacks }: Omit
         {packs > 0 ? <button className="key key-white" onClick={openPacks}>Open {packs > 1 ? `${packs} packs` : 'your pack'}</button> : <button className="key key-white" onClick={close}>Menu</button>}
         <button className="key key-yellow" onClick={restart}>Play again</button>
       </div>
-    </div>
-  );
-}
-
-export function HelpMain() {
-  return (
-    <div className="screen screen-text scroll" tabIndex={0}>
-      <h2>How to play</h2>
-      <p>A real Pokémon card appears out of focus. Pick its name from four answers.</p>
-      <p>You get {GUESSES} guesses per card. A miss sharpens the picture; a second miss costs a life and ends your streak. You have {START_LIVES} lives.</p>
-      <table><tbody>
-        <tr><th>Right first try</th><td>+{POINTS.first}</td></tr>
-        <tr><th>Right second try</th><td>+{POINTS.second}</td></tr>
-        <tr><th>5 in a row</th><td>×2</td></tr>
-        <tr><th>10 in a row</th><td>×3</td></tr>
-        <tr><th>Rare card</th><td>+{RARE_BONUS[1]} to +{RARE_BONUS[3]}</td></tr>
-        <tr><th>Hint: type and stage</th><td>−{POINTS.hint}</td></tr>
-        <tr><th>Skip the card</th><td>−{POINTS.skip}</td></tr>
-      </tbody></table>
-    </div>
-  );
-}
-
-export function HelpSide() {
-  return (
-    <div className="panel scroll" tabIndex={0}>
-      <h2>Collecting</h2>
-      <p>Every card earns XP. You get a pack for finishing the Daily, at level 2, and every third level after that. Packs hold avatars, Pokédex colors and frames.</p>
-      <p>Every card you name correctly goes in your Pokédex. Find all 1,025 Pokémon to finish it.</p>
-      <p>Catch the cards you like best and use any of them as your avatar. You need an account and a badge. Badges come from how many cards you get through in one run, and each gives you more room.</p>
-      <p>Generation and Sets help you find what's missing. The Daily is ten cards, the same for everyone, one try a day.</p>
-      <p>Closing the Pokédex pauses your run. Your progress is saved on this device.</p>
-      <p className="keys-note">Keyboard: 1–4 to answer, H for a hint, S to skip, Enter for the next card, Esc to close.</p>
-      <p className="fine">A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. Card data and pictures: Pokémon TCG API.</p>
     </div>
   );
 }
