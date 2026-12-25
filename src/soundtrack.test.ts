@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { REGIONS } from './game/dex';
 import { nextSong, songsFor } from './soundtrack';
@@ -8,8 +8,13 @@ const track = { volume: 0.2, menu: ['m'], play: ['a', 'b', 'c'], regions: { Kant
 
 it('lists only songs that are in the project, for regions that exist', () => {
   const songs = [...SOUNDTRACK.menu, ...SOUNDTRACK.play, ...Object.values(SOUNDTRACK.regions).flat()];
-  expect(songs.filter((s) => !existsSync(`public${s}`))).toEqual([]);
+  expect(songs.filter((s) => !existsSync(s.startsWith('/sounds/') ? `public${s}` : decodeURI(`.${s}`)))).toEqual([]);
   expect(Object.keys(SOUNDTRACK.regions)).toEqual(REGIONS.map((r) => r.name));
+});
+
+it('plays every file in the background music folder', () => {
+  const files = readdirSync('src/background-music').filter((f) => /\.(mp3|m4a|ogg|wav)$/i.test(f));
+  expect(SOUNDTRACK.play).toHaveLength(files.length);
 });
 
 it('uses a region\'s own songs, or the usual ones when it has none that work', () => {
