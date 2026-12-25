@@ -1,21 +1,22 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
-import { AVATARS, listAccounts, nameProblem, takenNames, type Account, type Rank } from '../game/accounts';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { AVATARS, nameProblem, type Account } from '../game/accounts';
+import type { Board, Rank } from '../game/online';
 import { badgeFor, type Save } from '../game/rules';
+import { Google } from './icons';
 
 export const Avatar = ({ src }: { src: string }) => <span className="avatar" style={{ '--pic': `url("${src}")` } as CSSProperties} aria-hidden="true" />;
 
-export type Draft = Pick<Account, 'name' | 'avatar' | 'method' | 'email'>;
-export type Step = 'start' | 'email' | 'sent' | 'profile';
+export type Draft = Pick<Account, 'name' | 'avatar'>;
 
 /** Left page: what an account gives you, or the trainer card being made. */
-export function AccountMain({ save, draft, step, account }: { save: Save; draft: Draft; step: Step; account: Account | null }) {
-  if (!account && step !== 'profile') {
+export function AccountMain({ save, draft, making }: { save: Save; draft: Draft; making: boolean }) {
+  if (!making) {
     return (
       <div className="screen screen-text scroll" tabIndex={0}>
         <h2>Become a trainer</h2>
-        <p>An account puts your scores on the leaderboard, lets you catch cards and keeps your badges.</p>
+        <p>Keep your collection safe and play on with it on any device. Catch cards, and get your scores on the leaderboard.</p>
         {save.best > 0 && <p><strong>Your best of {save.best} points comes with you.</strong></p>}
-        <p className="test-note">Test mode: this sign-in is pretend. Everything stays on this device, no email is sent and no password is needed.</p>
+        <p>Other players see only your trainer name, avatar and scores.</p>
       </div>
     );
   }
@@ -32,139 +33,150 @@ export function AccountMain({ save, draft, step, account }: { save: Save; draft:
 interface SideProps {
   save: Save;
   account: Account | null;
+  /** Signed in with Google, still choosing a trainer name. */
+  isNew: boolean;
   draft: Draft;
   setDraft: (d: Draft) => void;
-  step: Step;
-  setStep: (s: Step) => void;
   busy: boolean;
-  enter: (a: Account) => void;
+  problem: string | null;
+  clearProblem: () => void;
+  signIn: () => void;
   submit: () => void;
   leave: () => void;
+  remove: () => void;
 }
 
-export function AccountSide({ save, account, draft, setDraft, step, setStep, busy, enter, submit, leave }: SideProps) {
-  const [problem, setProblem] = useState<string | null>(null);
+export function AccountSide({ save, account, isNew, draft, setDraft, busy, problem, clearProblem, signIn, submit, leave, remove }: SideProps) {
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const shown = wrong ?? problem;
 
   if (busy) return <div className="panel"><h2 role="status">One moment…</h2></div>;
 
-  if (account || step === 'profile') {
+  if (account && deleting) {
+    return (
+      <div className="panel">
+        <h2>Delete your account?</h2>
+        <p>This removes {account.name}, your collection, caught cards and scores for good. Google will ask you to sign in once more.</p>
+        {problem && <p className="problem" role="alert">{problem}</p>}
+        <div className="actions push">
+          <button className="key key-white" onClick={remove}>Delete forever</button>
+          <button className="key key-yellow" onClick={() => { setDeleting(false); clearProblem(); }}>Keep it</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (account || isNew) {
     const changed = !account || draft.name !== account.name || draft.avatar !== account.avatar;
     const pictures = [...new Set([...AVATARS, ...save.caught.map((c) => c.image)])];
     const onSubmit = (e: FormEvent) => {
       e.preventDefault();
-      const wrong = nameProblem(draft.name, takenNames(account?.uid));
-      setProblem(wrong);
-      if (!wrong) submit();
+      const bad = nameProblem(draft.name);
+      setWrong(bad);
+      if (!bad) submit();
     };
     return (
       <form className="panel" onSubmit={onSubmit} noValidate>
         <label className="field">
           <span>Trainer name</span>
-          <input value={draft.name} maxLength={14} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!problem}
-            onChange={(e) => { setDraft({ ...draft, name: e.target.value }); setProblem(null); }} />
+          <input value={draft.name} maxLength={14} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!shown}
+            onChange={(e) => { setDraft({ ...draft, name: e.target.value }); setWrong(null); clearProblem(); }} />
         </label>
-        {problem && <p className="problem" role="alert">{problem}</p>}
+        {shown && <p className="problem" role="alert">{shown}</p>}
         <div className="avatars scroll" role="group" aria-label="Avatar">
           {pictures.map((src, i) => (
             <button type="button" key={src} aria-label={`Avatar ${i + 1}`} aria-pressed={src === draft.avatar} onClick={() => setDraft({ ...draft, avatar: src })}><Avatar src={src} /></button>
           ))}
+          {account && <button type="button" className="text-link" onClick={() => setDeleting(true)}>Delete account</button>}
         </div>
         <div className="actions">
-          {account ? <button type="button" className="key key-white" onClick={leave}>Sign out</button>
-            : <button type="button" className="key key-white" onClick={() => setStep('start')}>Back</button>}
+          <button type="button" className="key key-white" onClick={leave}>{account ? 'Sign out' : 'Cancel'}</button>
           <button className="key key-yellow" disabled={!changed}>{account ? 'Save changes' : 'Create account'}</button>
         </div>
       </form>
     );
   }
 
-  if (step === 'email') {
-    const onSubmit = (e: FormEvent) => {
-      e.preventDefault();
-      if (!/^\S+@\S+\.\S+$/.test(draft.email)) return setProblem('Enter an email address, like ash@example.com.');
-      setStep('sent');
-    };
-    return (
-      <form className="panel" onSubmit={onSubmit} noValidate>
-        <label className="field">
-          <span>Email (a made-up one is fine)</span>
-          <input type="email" inputMode="email" autoComplete="off" value={draft.email} aria-invalid={!!problem}
-            onChange={(e) => { setDraft({ ...draft, email: e.target.value.trim().toLowerCase() }); setProblem(null); }} />
-        </label>
-        {problem && <p className="problem" role="alert">{problem}</p>}
-        <div className="actions push">
-          <button type="button" className="key key-white" onClick={() => setStep('start')}>Back</button>
-          <button className="key key-yellow">Email me a link</button>
-        </div>
-      </form>
-    );
-  }
-
-  if (step === 'sent') {
-    const existing = listAccounts().find((a) => a.method === 'email' && a.email === draft.email);
-    return (
-      <div className="panel">
-        <h2>Check your email</h2>
-        <p>The real game will send a sign-in link to {draft.email}. In test mode, tap below as if you had opened it.</p>
-        <div className="actions push">
-          <button className="key key-white" onClick={() => setStep('email')}>Back</button>
-          <button className="key key-yellow" onClick={() => (existing ? enter(existing) : setStep('profile'))}>Open the link</button>
-        </div>
-      </div>
-    );
-  }
-
-  const accounts = listAccounts();
   return (
     <div className="panel">
       <h2>Sign in</h2>
-      <button className="key key-white" onClick={() => { setDraft({ ...draft, method: 'google', email: '' }); setStep('profile'); }}>Continue with Google</button>
-      <button className="key key-white" onClick={() => { setDraft({ ...draft, method: 'email' }); setStep('email'); }}>Continue with email</button>
-      {accounts.length > 0 && (
-        <>
-          <p>Test accounts on this device</p>
-          <div className="people scroll">
-            {accounts.map((a) => <button key={a.uid} onClick={() => enter(a)}><Avatar src={a.avatar} /><span>{a.name}</span></button>)}
-          </div>
-        </>
-      )}
+      <p>New here? This makes your account too.</p>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      <div className="actions push"><button className="key key-white key-google" onClick={signIn}><Google />Continue with Google</button></div>
     </div>
   );
 }
 
-export function RanksMain({ ranks, me }: { ranks: Rank[]; me: string | null }) {
-  const top = ranks.slice(0, 3);
+export type BoardKind = 'best' | 'daily';
+export type BoardState = Board | 'loading' | 'failed';
+
+/** Fetches a leaderboard while its page is open. */
+export function useBoard(shown: boolean, day: number | null, uid: string | null, score: number, flush: () => Promise<void>) {
+  const [state, setState] = useState<BoardState>('loading');
+  const [tries, retry] = useState(0);
+  useEffect(() => {
+    if (!shown) return;
+    let live = true;
+    setState('loading');
+    (async () => {
+      await flush();
+      const { fetchBoard } = await import('../game/online');
+      return fetchBoard(day, uid ? { uid, score } : null);
+    })().then((board) => { if (live) setState(board); }, (e) => { console.warn(e); if (live) setState('failed'); });
+    return () => { live = false; };
+  }, [shown, day, uid, score, flush, tries]);
+  return { state, retry: () => retry((n) => n + 1) };
+}
+
+export function RanksMain({ state, me, kind, setKind }: { state: BoardState; me: string | null; kind: BoardKind; setKind: (k: BoardKind) => void }) {
+  const top = typeof state === 'object' ? state.top.slice(0, 3) : [];
   return (
     <div className="screen screen-text podium-screen">
-      <h2>Top trainers</h2>
+      <div className="books" role="group" aria-label="Which leaderboard">
+        <button aria-pressed={kind === 'best'} onClick={() => setKind('best')}>All time</button>
+        <button aria-pressed={kind === 'daily'} onClick={() => setKind('daily')}>Today's Daily</button>
+      </div>
       <ol className="podium">
-        {top.map((r, i) => (
-          <li key={r.id} className={`place-${i + 1} ${r.id === me ? 'me' : ''}`}>
-            <Avatar src={r.avatar} /><span>{r.name}</span><b>{r.score}</b><i>{i + 1}</i>
-          </li>
-        ))}
+        {[0, 1, 2].map((i) => {
+          const r = top[i];
+          return (
+            <li key={i} className={`place-${i + 1} ${r && r.id === me ? 'me' : ''}`}>
+              {r && <><Avatar src={r.avatar} /><span>{r.name}</span><b>{r.score}</b></>}<i>{i + 1}</i>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
 }
 
-export function RanksSide({ ranks, me, save, join }: { ranks: Rank[]; me: string | null; save: Save; join: () => void }) {
-  const at = ranks.findIndex((r) => r.id === me);
-  const row = (r: Rank, i: number) => (
-    <li key={r.id} className={r.id === me ? 'me' : ''}>
-      <i>{i + 1}</i><Avatar src={r.avatar} /><span>{r.name}{r.id === me && ' (you)'}</span>{r.sample && <small>Sample</small>}<b>{r.score}</b>
+interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
+
+export function RanksSide({ state, retry, account, score, kind, day, join, playDaily }: RanksSideProps) {
+  const row = (r: Rank, place: number | string) => (
+    <li key={r.id} className={r.id === account?.uid ? 'me' : ''}>
+      <i>{place}</i><Avatar src={r.avatar} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b>
     </li>
   );
+  const what = kind === 'daily' ? 'Daily' : 'best';
   return (
     <div className="panel">
-      <h2>Leaderboard</h2>
-      <ol className="ranks scroll" tabIndex={0}>
-        {ranks.slice(0, 10).map(row)}
-        {at >= 10 && row(ranks[at], at)}
-      </ol>
-      {!me ? (
-        <div className="actions"><button className="key key-yellow" onClick={join}>{save.best ? `Sign in to post your ${save.best}` : 'Sign in to compete'}</button></div>
-      ) : at < 0 && <p>Finish a card to get your name up here.</p>}
+      <h2>{kind === 'daily' ? `Daily #${day}` : 'Leaderboard'}</h2>
+      {state === 'loading' ? <p className="ranks" role="status">Loading scores…</p>
+        : state === 'failed' ? <><p>The leaderboard can't be reached right now.</p><div className="actions push"><button className="key key-white" onClick={retry}>Try again</button></div></>
+        : !state.top.length ? <p className="ranks">No scores yet. The first place is free!</p>
+        : (
+          <ol className="ranks scroll" tabIndex={0}>
+            {state.top.map((r, i) => row(r, i + 1))}
+            {state.place && account && row({ id: account.uid, name: account.name, avatar: account.avatar, score }, state.place > 100 ? '100+' : state.place)}
+          </ol>
+        )}
+      {!account ? (
+        <div className="actions"><button className="key key-yellow" onClick={join}>{score ? `Sign in to post your ${what} of ${score}` : 'Sign in to compete'}</button></div>
+      ) : !score && (kind === 'daily'
+        ? <div className="actions"><button className="key key-yellow" onClick={playDaily}>Play today's Daily</button></div>
+        : <p>Play Classic to get your name up here.</p>)}
     </div>
   );
 }

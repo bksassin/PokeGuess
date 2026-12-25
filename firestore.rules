@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Everything not named here is closed to the web.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function goodName(name) { return name is string && name.matches('^[A-Za-z0-9][A-Za-z0-9_-]{2,13}$'); }
+    // Only card pictures: an avatar is shown to every other player.
+    function goodPicture(url) {
+      return url is string && url.size() < 120
+        && url.matches('^https://images[.](pokemontcg[.]io/[A-Za-z0-9]+/[A-Za-z0-9_!-]+[.]png|scrydex[.]com/pokemon/[A-Za-z0-9_-]+/small)$');
+    }
+    function trainer(uid) { return /databases/$(database)/documents/trainers/$(uid); }
+    function nameDoc(name) { return /databases/$(database)/documents/names/$(name.lower()); }
+
+    // A player's whole progress. Private.
+    match /saves/{uid} {
+      allow get, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['data', 'stamp', 'updated'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000
+        && request.resource.data.stamp is string && request.resource.data.stamp.size() < 40
+        && request.resource.data.updated == request.time;
+    }
+
+    // What everyone sees: name, avatar and best score.
+    match /trainers/{uid} {
+      function valid(d) {
+        return d.keys().hasOnly(['name', 'avatar', 'score', 'cards', 'updated'])
+          && goodName(d.name) && goodPicture(d.avatar)
+          && d.cards is int && d.cards >= 0 && d.cards <= 20000
+          // No card is worth more than 50 points.
+          && d.score is int && d.score >= 0 && d.score <= d.cards * 50
+          && d.updated == request.time;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create, update: if me(uid) && valid(request.resource.data)
+        && getAfter(nameDoc(request.resource.data.name)).data.uid == uid;
+      allow delete: if me(uid) && !existsAfter(nameDoc(resource.data.name));
+    }
+
+    // Holds each trainer name for one player, whatever its capitals.
+    match /names/{key} {
+      allow get: if true;
+      allow create: if me(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && getAfter(trainer(request.auth.uid)).data.name.lower() == key;
+      allow delete: if me(resource.data.uid)
+        && (!existsAfter(trainer(request.auth.uid)) || getAfter(trainer(request.auth.uid)).data.name.lower() != key);
+    }
+
+    // One result per player per day; it can't be changed afterwards.
+    match /dailies/{id} {
+      function today() { return int(request.time.toMillis() / 86400000) - 20810; }
+      function valid(d) {
+        return d.keys().hasOnly(['uid', 'day', 'name', 'avatar', 'score', 'marks'])
+          && d.day is int && d.day >= today() - 1 && d.day <= today() + 1
+          && id == string(d.day) + '_' + d.uid
+          && d.score is int && d.score >= 0 && d.score <= 500
+          && d.marks is string && d.marks.matches('^[fsm]{10}$')
+          && d.name == get(trainer(d.uid)).data.name && d.avatar == get(trainer(d.uid)).data.avatar;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create: if me(request.resource.data.uid) && valid(request.resource.data);
+      allow delete: if me(resource.data.uid);
+    }
+  }
+}

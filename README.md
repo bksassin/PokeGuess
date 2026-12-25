@@ -13,13 +13,22 @@ npm test
 npm run build
 ```
 
-Publish with `npm run build`, then `firebase deploy --only hosting`.
+Sign-in and leaderboards use the Firebase emulators in development, never the real database. They need Java:
+
+```
+npm run emulators    # next to npm run dev
+npm run test:rules   # tries the database rules as different players
+```
+
+Publish with `npm run build`, then `firebase deploy --only hosting`. After changing `firestore.rules` or `firestore.indexes.json`, also `firebase deploy --only firestore`.
 
 ## How it is put together
 
 - `src/game/rules.ts`: scoring, lives, badges and catching, as pure functions
 - `src/game/cards.ts`: cards from the [Pokémon TCG API](https://pokemontcg.io), with retries and a GitHub fallback
-- `src/game/accounts.ts`: **test accounts only**, kept in the browser. Replace this with Firebase Auth and Firestore for real sign-in
+- `src/game/accounts.ts`: progress on this device, and putting two copies together
+- `src/game/online.ts`: Google sign-in, online saves and leaderboards
+- `firestore.rules`: who may read and write what
 - `src/ui/`: the Pokédex and its screens
 - `src/sound.ts`: music and sound effects
 

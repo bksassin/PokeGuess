@@ -1,0 +1,147 @@
+/**
+ * Real accounts: Google sign-in, saves kept online, and the shared leaderboards.
+ * Loaded only when needed, as Firebase is bigger than the game. What players may read and
+ * write is decided by firestore.rules, not here. In development everything goes to the local
+ * emulators (`npm run emulators`), never to real players' data.
+ */
+import { initializeApp } from 'firebase/app';
+import {
+  GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, deleteUser,
+  indexedDBLocalPersistence, initializeAuth, signInWithPopup, signOut as authSignOut,
+} from 'firebase/auth';
+import {
+  collection, connectFirestoreEmulator, doc, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
+  serverTimestamp, setDoc, where, writeBatch, type QueryConstraint,
+} from 'firebase/firestore/lite';
+import { completeSave, type Account } from './accounts';
+import { DAILY_CARDS, FIRST_DAY } from './daily';
+import { POINTS, type Save } from './rules';
+
+const TEST = import.meta.env.DEV;
+const app = initializeApp({
+  // Not a secret: it only says which project this is, and works from the game's own addresses.
+  apiKey: 'AIzaSyCzfH_o7YYMUvdDEXi5wI31LK7FiZ5NthQ',
+  authDomain: 'pokeguess-601ax.firebaseapp.com',
+  projectId: TEST ? 'demo-pokeguess' : 'pokeguess-601ax',
+  appId: '1:540618351482:web:db041477ed6d12d2396cc3',
+});
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver,
+});
+const db = getFirestore(app);
+if (TEST) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8085);
+}
+
+const google = () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+};
+
+/** Who is signed in on this device, once Firebase has looked. */
+export async function signedIn(): Promise<string | null> {
+  await auth.authStateReady();
+  return auth.currentUser?.uid ?? null;
+}
+/** Must be called straight from a tap, or browsers block the window. */
+export const signInWithGoogle = async () => (await signInWithPopup(auth, google())).user.uid;
+export const signOut = () => authSignOut(auth);
+
+export async function fetchAccount(uid: string): Promise<Account | null> {
+  const found = await getDoc(doc(db, 'trainers', uid));
+  return found.exists() ? { uid, name: found.data().name, avatar: found.data().avatar } : null;
+}
+
+/** Saves the public side of an account. Throws 'taken' when someone else has the name. */
+export async function publish({ uid, name, avatar }: Account, { best, bestCards }: Pick<Save, 'best' | 'bestCards'>) {
+  await runTransaction(db, async (t) => {
+    const mine = doc(db, 'trainers', uid);
+    const wanted = doc(db, 'names', name.toLowerCase());
+    const [was, holder] = [await t.get(mine), await t.get(wanted)];
+    if (holder.exists() && holder.data().uid !== uid) throw new Error('taken');
+    const before: string | undefined = was.data()?.name;
+    if (before && before.toLowerCase() !== name.toLowerCase()) t.delete(doc(db, 'names', before.toLowerCase()));
+    if (!holder.exists()) t.set(wanted, { uid });
+    const cards = Math.max(bestCards, was.data()?.cards ?? 0);
+    t.set(mine, { name, avatar, updated: serverTimestamp(), cards, score: Math.min(cards * POINTS.first, Math.max(best, was.data()?.score ?? 0)) });
+  });
+}
+
+export interface Copy { save: Save; stamp: string }
+const unpack = (uid: string, data: { data: string; stamp: string }): Copy => ({ save: completeSave(JSON.parse(data.data), uid), stamp: data.stamp });
+
+export async function fetchSave(uid: string): Promise<Copy | null> {
+  const found = await getDoc(doc(db, 'saves', uid));
+  return found.exists() ? unpack(uid, found.data() as { data: string; stamp: string }) : null;
+}
+
+/**
+ * Stores a save, unless another device has stored one since `seen`. Then nothing is written
+ * and that other copy comes back, to be put together with this one first.
+ */
+export async function pushSave(save: Save, seen: string | null): Promise<{ stamp: string } | { other: Copy }> {
+  const uid = save.owner!;
+  const place = doc(db, 'saves', uid);
+  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return runTransaction(db, async (t) => {
+    const now = await t.get(place);
+    // Stored before but gone now: the account was deleted from another device.
+    if (!now.exists() && seen) throw new Error('gone');
+    if (now.exists() && now.data().stamp !== seen) return { other: unpack(uid, now.data() as { data: string; stamp: string }) };
+    t.set(place, { data: JSON.stringify(save), stamp, updated: serverTimestamp() });
+    return { stamp };
+  });
+}
+
+/** Puts a finished Daily on that day's board. Returns whether there is nothing left to post. */
+export async function postDaily({ uid, name, avatar }: Account, { daily }: Save): Promise<boolean> {
+  // The database only takes results for about today, by its own clock in UTC.
+  const today = Math.floor(Date.now() / 864e5) - FIRST_DAY + 1;
+  if (daily?.marks?.length !== DAILY_CARDS || Math.abs(daily.day! - today) > 1) return true;
+  const place = doc(db, 'dailies', `${daily.day}_${uid}`);
+  if ((await getDoc(place)).exists()) return true;
+  const marks = daily.marks.map((m) => ({ first: 'f', second: 's', miss: 'm' })[m]).join('');
+  await setDoc(place, { uid, day: daily.day, name, avatar, score: daily.score, marks });
+  return true;
+}
+
+export interface Rank { id: string; name: string; avatar: string; score: number }
+export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null }
+
+export async function fetchBoard(day: number | null, me: { uid: string; score: number } | null): Promise<Board> {
+  const place = collection(db, day === null ? 'trainers' : 'dailies');
+  const which: QueryConstraint[] = day === null ? [] : [where('day', '==', day)];
+  const found = await getDocs(query(place, ...which, where('score', '>', 0), orderBy('score', 'desc'), limit(25)));
+  const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, score: d.data().score }) as Rank);
+  if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null };
+  const above = await getCount(query(place, ...which, where('score', '>', me.score), orderBy('score', 'desc'), limit(100)));
+  return { top, place: above.data().count + 1 };
+}
+
+/** Deletes everything kept online about the player, then the account itself. Asks Google again first. */
+export async function deleteAccount(uid: string) {
+  const { user } = await signInWithPopup(auth, google());
+  if (user.uid !== uid) {
+    await authSignOut(auth);
+    throw new Error('other-account');
+  }
+  for (;;) {
+    const dailies = await getDocs(query(collection(db, 'dailies'), where('uid', '==', uid), limit(100)));
+    if (dailies.empty) break;
+    const batch = writeBatch(db);
+    dailies.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  const mine = await getDoc(doc(db, 'trainers', uid));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'saves', uid));
+  if (mine.exists()) {
+    batch.delete(doc(db, 'names', mine.data().name.toLowerCase()));
+    batch.delete(mine.ref);
+  }
+  await batch.commit();
+  await deleteUser(user);
+}

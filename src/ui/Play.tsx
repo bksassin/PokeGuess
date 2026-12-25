@@ -86,9 +86,9 @@ export function Story({ text, open, toggle }: { text: string; open: boolean; tog
   );
 }
 
-interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; rank: number; join: () => void; showRanks: () => void; avatar: string | null; wear: (image: string) => void; day: number; say: (text: string) => void }
+interface SideProps { save: Save; dispatch: (a: Action) => void; restart: () => void; close: () => void; join: () => void; showRanks: (kind: 'best' | 'daily') => void; avatar: string | null; wear: (image: string) => void; day: number; say: (text: string) => void }
 
-export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks, avatar, wear, day, say }: SideProps) {
+export function PlaySide({ save, dispatch, restart, close, join, showRanks, avatar, wear, day, say }: SideProps) {
   const run = save.run;
   const [swapping, setSwapping] = useState(false);
   const cardId = run?.question?.card.id;
@@ -103,11 +103,13 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
     return (
       <div className="panel daily">
         <h2>Daily #{run.day} done!</h2>
-        <DailyDone {...{ save, run, day, say }}><button className="key key-white" onClick={close}>Menu</button></DailyDone>
+        <DailyDone {...{ save, run, day, say }}>
+          <button className="key key-white" onClick={() => (save.owner ? showRanks('daily') : join())}>{save.owner ? 'Leaderboard' : 'Sign in to rank'}</button>
+        </DailyDone>
       </div>
     );
   }
-  if (run.over) return <Results save={save} run={run} {...{ restart, close, rank, join, showRanks }} />;
+  if (run.over) return <Results save={save} run={run} {...{ restart, close, join, showRanks }} />;
 
   if (swapping && q) {
     return (
@@ -184,7 +186,7 @@ export function PlaySide({ save, dispatch, restart, close, rank, join, showRanks
 
 export const isRecord = (save: Save) => !!save.run?.over && !save.run.day && save.run.score > 0 && save.run.score >= bestFor(save, save.run);
 
-function Results({ save, run, restart, close, rank, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear' | 'day' | 'say'> & { run: Run }) {
+function Results({ save, run, restart, close, join, showRanks }: Omit<SideProps, 'dispatch' | 'avatar' | 'wear' | 'day' | 'say'> & { run: Run }) {
   const badge = badgeFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const record = isRecord(save);
@@ -201,7 +203,7 @@ function Results({ save, run, restart, close, rank, join, showRanks }: Omit<Side
       {region && <p>{region.name} Pokémon found: {countFound(save.found, region.from, region.to)} of {region.to - region.from + 1}.</p>}
       {set && <p>{set.name}: {Math.min(set.cards, foundBySet(save.found).get(set.id)?.size ?? 0)} of {set.cards} cards found.</p>}
       {place ? null : save.owner
-        ? rank > 0 && <button className="key key-white" onClick={showRanks}>You're #{rank} on the leaderboard</button>
+        ? <button className="key key-white" onClick={() => showRanks('best')}>See the leaderboard</button>
         : run.score > 0 && <button className="key key-white" onClick={join}>Sign in to post this score</button>}
       <div className="actions">
         <button className="key key-white" onClick={close}>Menu</button>

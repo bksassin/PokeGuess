@@ -90,6 +90,8 @@ export interface Save {
   history: { score: number; cards: number; date: string; region?: number; set?: string }[];
   musicOff: boolean;
   effectsOff: boolean;
+  /** When it was last changed, in ms. Set when stored. */
+  changed?: number;
 }
 
 export type Action =
@@ -104,7 +106,8 @@ export type Action =
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
   | { type: 'toggle'; what: 'musicOff' | 'effectsOff' }
-  | { type: 'switch'; save: Save };
+  | { type: 'switch'; save: Save }
+  | { type: 'replace'; with: (save: Save) => Save };
 
 export const emptySave: Save = {
   owner: null,
@@ -178,6 +181,8 @@ function apply(save: Save, action: Action): Save {
   switch (action.type) {
     case 'switch':
       return action.save;
+    case 'replace':
+      return action.with(save);
     case 'toggle':
       return { ...save, [action.what]: !save[action.what] };
     case 'release':

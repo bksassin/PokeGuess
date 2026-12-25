@@ -251,10 +251,6 @@ p { line-height: 1.35; }
 .avatars { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px 8px; align-content: start; justify-items: center; padding: 6px 4px; }
 .avatars button { border-radius: 50%; } .avatars .avatar { width: 50px; }
 .avatars [aria-pressed='true'] .avatar { box-shadow: 0 0 0 4px var(--yellow); }
-.people { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.people button { flex: none; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 4px; font-weight: 700; text-align: left; }
-.people button + button { border-top: 1px solid #ffffff40; }
-.test-note { border-top: 1px solid #bff0dc44; padding-top: 0.7em; font-size: 0.92em; }
 .trainer-card { align-items: center; justify-content: center; text-align: center; }
 .trainer-card .avatar { width: calc(var(--u) * 34); box-shadow: 0 0 0 calc(var(--u) * 1.2) var(--plate); margin-bottom: calc(var(--u) * 2); }
 .trainer-card h2 { color: #fff; font-size: calc(var(--u) * 10.5); }
@@ -456,3 +452,6 @@ p { line-height: 1.35; }
 .lens, .leds, .controls .knob { flex: none; }
 .controls, .chip { min-width: 0; }
 .chip span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-google { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.avatars .text-link { grid-column: 1 / -1; border-radius: 4px; min-height: 44px; padding: 0 12px; color: inherit; text-decoration: underline; }
+.podium-screen .books { margin-bottom: auto; }

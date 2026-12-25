@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
-import { AVATARS, createAccount, currentAccount, leaderboard, loadSave, signIn, signOut, storeSave, updateAccount, type Account } from './game/accounts';
+import { AVATARS, reconcile } from './game/accounts';
 import { BADGES, badgeFor, playing, reduce, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
-import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, type Draft, type Step } from './ui/Account';
+import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
+import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { Close, Help, SoundOff, SoundOn } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
@@ -26,7 +27,7 @@ const TINTS: Record<string, string> = {
   Darkness: '#9aa3b5', Metal: '#bcc8cf', Fairy: '#f0b9d0', Dragon: '#d8c37c', Colorless: '#d5d3c8',
 };
 
-const blankDraft = (): Draft => ({ name: '', avatar: AVATARS[0], method: 'google', email: '' });
+const blankDraft = (): Draft => ({ name: '', avatar: AVATARS[0] });
 
 /** The name of the region or set that naming this card finishes, if it does. */
 function completes(save: Save, card: Card): string | null {
@@ -41,11 +42,16 @@ function completes(save: Save, card: Card): string | null {
 const modeOf = (save: Save): Mode => (save.run?.set !== undefined ? 'sets' : save.run?.region !== undefined ? 'generation' : 'classic');
 
 export default function App() {
-  const [save, dispatch] = useReducer(reduce, null, () => loadSave(currentAccount()?.uid ?? null));
-  const [account, setAccount] = useState<Account | null>(currentAccount);
+  const [save, dispatch] = useReducer(reduce, null, startingSave);
+  const [toast, setToast] = useState<string | null>(null);
+  const user = useAccount(save, {
+    say: setToast,
+    switchTo: useCallback((next: Save) => dispatch({ type: 'switch', save: next }), []),
+    merge: useCallback((other: Save, isNewer: boolean) => dispatch({ type: 'replace', with: (s) => (s.owner === other.owner ? reconcile(s, other, isNewer) : s) }), []),
+  });
+  const { account } = user;
   const [draft, setDraft] = useState<Draft>(() => account ?? blankDraft());
-  const [step, setStep] = useState<Step>('start');
-  const [busy, setBusy] = useState(false);
+  const [board, setBoard] = useState<BoardKind>('best');
   /** Where signing in leads: back to a card to catch, or to the leaderboard. */
   const [after, setAfter] = useState<Page>('ranks');
   const [page, setPage] = useState<Page>('play');
@@ -64,7 +70,6 @@ export default function App() {
   const [species, setSpecies] = useState<number | null>(null);
   /** Where the sound settings hang, while they are open. */
   const [soundAt, setSoundAt] = useState<{ top: number; right: number } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const room = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
@@ -80,7 +85,6 @@ export default function App() {
   const day = dayNumber();
   const card = run?.question?.card;
 
-  useEffect(() => storeSave(save), [save]);
   const { musicOff, effectsOff } = save;
   useEffect(() => setSound({ musicOff, effectsOff }), [musicOff, effectsOff]);
   useEffect(() => setMusic(open && page === 'play' ? 'play' : 'home'), [open, page]);
@@ -125,9 +129,10 @@ export default function App() {
   const [won, setWon] = useState<string | null>(null);
   const shown = useRef({ badge, owner: save.owner });
   useEffect(() => {
-    // Only a badge won in play is news, not one that arrives by switching account.
-    if (badge && badge !== shown.current.badge && save.owner === shown.current.owner) setWon(badge);
+    // Only a badge won in play is news, not one that arrives with an account or from another device.
+    if (badge && badge !== shown.current.badge && save.owner === shown.current.owner && save.run?.cards === save.bestCards) setWon(badge);
     shown.current = { badge, owner: save.owner };
+    // Only a change of badge matters here.
   }, [badge, save.owner]);
   useEffect(() => {
     if (!won) return;
@@ -145,10 +150,8 @@ export default function App() {
 
   const wear = useCallback((avatar: string, note = 'Avatar changed') => {
     if (!account) return;
-    const changed = { ...account, avatar };
-    setAccount(changed);
-    setDraft(changed);
-    void updateAccount(changed);
+    user.wear(avatar);
+    setDraft({ ...account, avatar });
     setToast(note);
     play('hint');
   }, [account]);
@@ -172,48 +175,35 @@ export default function App() {
     if (lost && lost === account?.avatar && !AVATARS.includes(lost)) wear(AVATARS[0], 'Back to a starter avatar');
   }, [run, save, account, wear]);
 
-  const welcome = (who: Account, theirs: Save, greeting: string) => {
-    dispatch({ type: 'switch', save: theirs });
-    setAccount(who);
-    setDraft(who);
-    setStep('start');
+  const welcome = (greeting: string) => {
     setPicked(null);
+    setFailed(false);
     setPage(after);
-    setToast(`${greeting}, ${who.name}`);
+    setToast(greeting);
     play('hint');
   };
-  const enter = async (who: Account) => {
-    setBusy(true);
-    welcome(who, await signIn(who, save), 'Welcome back');
-    setBusy(false);
+  const enter = async () => {
+    play('tap');
+    const who = await user.signIn();
+    if (who === 'new') setDraft(blankDraft());
+    else if (who) { setDraft(who); welcome(`Welcome back, ${who.name}`); }
   };
   const submitProfile = async () => {
-    setBusy(true);
-    if (account) {
-      const changed = { ...account, name: draft.name, avatar: draft.avatar };
-      await updateAccount(changed);
-      setAccount(changed);
-      setToast('Trainer card saved');
-    } else {
-      const made = await createAccount(draft, save);
-      welcome(made.account, made.save, 'Welcome');
-    }
-    setBusy(false);
+    if (!account) { if (await user.create(draft.name, draft.avatar)) welcome(`Welcome, ${draft.name}`); }
+    else if (await user.update(draft.name, draft.avatar)) setToast('Trainer card saved');
   };
-  const leave = () => {
-    storeSave(save);
-    dispatch({ type: 'switch', save: signOut(save) });
-    setAccount(null);
+  const goodbye = (note: string) => {
     setDraft(blankDraft());
-    setStep('start');
     setPicked(null);
-    setToast('Signed out');
+    setToast(note);
     play('tap');
   };
-  const join = (then: Page) => { setAfter(then); setStep('start'); setPage('account'); play('tap'); };
+  const leave = async () => { if (await user.signOut()) goodbye('Signed out'); };
+  const remove = async () => { if (await user.remove()) goodbye('Account deleted'); };
+  const join = (then: Page) => { setAfter(then); setDraft(blankDraft()); user.clearProblem(); user.prepare(); setPage('account'); play('tap'); };
 
   const openTo = (to: Page) => {
-    if (to === 'account') { setAfter('ranks'); setStep('start'); setDraft(account ?? blankDraft()); }
+    if (to === 'account') { setAfter('ranks'); setDraft(account ?? blankDraft()); user.clearProblem(); user.prepare(); }
     if (to === 'dex') { setSpecies(null); setSetCard(null); }
     setFailed(false);
     setPage(to);
@@ -264,8 +254,9 @@ export default function App() {
   const tint = open && page === 'play' && run?.result && card ? TINTS[card.types[0]] : undefined;
   const chosen = save.caught.find((c) => c.id === picked) ?? save.caught.at(-1) ?? null;
 
-  const ranks = open || paused?.over ? leaderboard(save) : [];
-  const rank = ranks.findIndex((r) => r.id === account?.uid) + 1;
+  const dailyScore = save.daily?.day === day && save.daily.marks!.length === 10 ? save.daily.score : 0;
+  const myScore = board === 'daily' ? dailyScore : save.best;
+  const ranks = useBoard(open && page === 'ranks', board === 'daily' ? day : null, account?.uid ?? null, myScore, user.flush);
 
   const controls = (
     <>
@@ -317,19 +308,19 @@ export default function App() {
     cards: <CardsMain card={chosen} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain />,
-    account: <AccountMain {...{ save, draft, step, account }} />,
-    ranks: <RanksMain ranks={ranks} me={account?.uid ?? null} />,
+    account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
+    ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} kind={board} setKind={(k) => { setBoard(k); play('tap'); }} />,
   }[page];
   const side = {
-    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} rank={rank} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={() => setPage('ranks')} avatar={account?.avatar ?? null} wear={wear} />,
+    play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); setPage('ranks'); play('tap'); }} avatar={account?.avatar ?? null} wear={wear} />,
     modes: <ModesSide {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); setPage('modes'); play('tap'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); setPage('modes'); play('tap'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide />,
-    account: <AccountSide {...{ save, account, draft, setDraft, step, setStep, busy, enter, leave }} submit={submitProfile} />,
-    ranks: <RanksSide ranks={ranks} me={account?.uid ?? null} save={save} join={() => join('ranks')} />,
+    account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={enter} submit={submitProfile} />,
+    ranks: <RanksSide {...ranks} {...{ account, day }} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); setPage('modes'); play('tap'); }} />,
   }[page];
 
   return (

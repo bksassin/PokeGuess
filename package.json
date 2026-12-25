@@ -7,11 +7,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-pokeguess",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-pokeguess \"vitest run rules.online\""
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/jersey-15": "^5.3.1",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

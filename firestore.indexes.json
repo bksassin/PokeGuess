@@ -1,0 +1,8 @@
+{
+  "indexes": [
+    { "collectionGroup": "dailies", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "day", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "saves", "fieldPath": "data", "indexes": [] }
+  ]
+}

@@ -7,7 +7,7 @@ import { askAbout, shuffle, type Card, type Question } from './rules';
 import { setById, setIdOf } from './sets';
 
 export const DAILY_CARDS = 10;
-const FIRST_DAY = Date.UTC(2026, 11, 24) / 864e5;
+export const FIRST_DAY = Date.UTC(2026, 11, 24) / 864e5;
 
 /** Which daily it is where the player lives; the first one is 1. */
 export const dayNumber = (now = new Date()) => Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5 - FIRST_DAY + 1;
