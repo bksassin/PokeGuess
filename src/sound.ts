@@ -1,25 +1,29 @@
+import { nextSong, songsFor, type Place } from './soundtrack';
+import { SOUNDTRACK } from './soundtrack.config';
+
 /**
  * Everything runs through one Web Audio context: iPhones ignore the volume of a plain
  * audio element, so this is the only way to balance music against effects there.
  */
-type Track = 'home' | 'play';
 type Sample = 'correct' | 'miss' | 'center';
 
-const TRACKS: Record<Track, string> = { home: '/sounds/landing1.mp3', play: '/sounds/background1.mp3' };
 /** `from` skips recorded silence. The miss sound was recorded very quietly, hence its gain. */
 const SAMPLES: Record<Sample, { src: string; from: number; length: number; gain: number }> = {
   correct: { src: '/sounds/correct_answer.mp3', from: 0.13, length: 1.6, gain: 0.7 },
   miss: { src: '/sounds/no_sound.mp3', from: 0, length: 0.22, gain: 5 },
   center: { src: '/sounds/playagain.mp3', from: 0.7, length: 3.1, gain: 1.6 },
 };
-const MUSIC_LEVEL = 0.2;
+const MUSIC_LEVEL = SOUNDTRACK.volume;
 
 let ctx: AudioContext | null = null;
 let level: GainNode | null = null;
 let musicOff = false;
 let effectsOff = false;
-let wanted: Track | null = null;
-let playing: Track | null = null;
+let wanted: Place | null = null;
+let playing: Place | null = null;
+/** Songs heard lately, oldest first, and those that wouldn't load. */
+let played: string[] = [];
+const broken = new Set<string>();
 let music: HTMLAudioElement | null = null;
 const buffers: Partial<Record<Sample, AudioBuffer>> = {};
 let sounding: AudioBufferSourceNode[] = [];
@@ -45,17 +49,34 @@ function sync() {
   if (musicOff || !wanted || document.hidden) return music?.pause();
   if (!music) {
     music = new Audio();
-    music.loop = true;
+    music.onended = change;
+    music.onerror = () => {
+      broken.add(played.at(-1)!);
+      change();
+    };
     ctx.createMediaElementSource(music).connect(level);
   }
   if (playing !== wanted) {
-    music.src = TRACKS[wanted];
     playing = wanted;
+    broken.clear();
+    return change();
   }
-  if (music.paused) music.play().catch(() => {});
+  if (music.paused && music.src) music.play().catch(() => {});
 }
 
-export function setMusic(track: Track) { wanted = track; sync(); }
+/** Goes on with another song for the same place. */
+function change() {
+  if (!music || !playing) return;
+  const songs = songsFor(playing, broken);
+  const song = nextSong(songs, played);
+  if (!song) return music.removeAttribute('src');
+  played = songs.every((s) => played.includes(s)) ? [song] : [...played.filter((s) => s !== song), song];
+  music.loop = songs.length === 1;
+  music.src = song;
+  if (!musicOff && !document.hidden) music.play().catch(() => {});
+}
+
+export function setMusic(place: Place) { wanted = place; sync(); }
 export function setSound(off: { musicOff: boolean; effectsOff: boolean }) {
   ({ musicOff, effectsOff } = off);
   if (effectsOff) hush();

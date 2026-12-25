@@ -31,5 +31,6 @@ Publish with `npm run build`, then `firebase deploy --only hosting`. After chang
 - `firestore.rules`: who may read and write what
 - `src/ui/`: the Pokédex and its screens
 - `src/sound.ts`: music and sound effects
+- `src/soundtrack.config.ts`: which songs play where; [how to change them](docs/soundtrack.md)
 
 A fan-made game, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company.

@@ -6,6 +6,8 @@ import { dayNumber } from './game/daily';
 import { itemById, levelOf, packsBetween, packsLeft, type Item } from './game/rewards';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
+import type { Place } from './soundtrack';
+import type { RegionName } from './soundtrack.config';
 import { AccountMain, AccountSide, Avatar, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
 import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
@@ -92,7 +94,8 @@ export default function App() {
 
   const { musicOff, effectsOff } = save;
   useEffect(() => setSound({ musicOff, effectsOff }), [musicOff, effectsOff]);
-  useEffect(() => setMusic(open && page === 'play' ? 'play' : 'home'), [open, page]);
+  const place: Place = !open || page !== 'play' ? 'menu' : run?.region !== undefined ? REGIONS[run.region].name as RegionName : 'play';
+  useEffect(() => setMusic(place), [place]);
   useEffect(() => {
     // Kept for good: phones can switch sound off again after a call or a locked screen.
     window.addEventListener('pointerup', unlock);
