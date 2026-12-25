@@ -309,14 +309,23 @@ export function shuffle<T>(items: T[], rng = Math.random): T[] {
  * One card and three wrong names. All four are different species, and at least two
  * wrong answers have another type, so the type hint is always worth something.
  * With `wanted`, three cards in four are ones it picks out, as long as there are any.
+ * Species in `recent` (dex numbers, the latest last) wait their turn, and names in `shown`
+ * are only used as wrong answers when there is nothing else.
  */
-export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng = Math.random, wanted?: (card: Card) => boolean): Question | null {
+export function makeQuestion(pool: Card[], avoid: Set<string> = new Set(), rng = Math.random, wanted?: (card: Card) => boolean, recent: number[] = [], shown: number[] = []): Question | null {
   const mixed = shuffle(pool, rng);
   const fresh = mixed.filter((c) => !avoid.has(c.id));
-  const card = (wanted && rng() < 0.75 && fresh.find(wanted)) || fresh[0];
+  const before = new Set(recent), just = new Set(recent.slice(-WANTED_REST)), named = new Set(shown);
+  const card = (wanted && rng() < 0.75 && fresh.find((c) => wanted(c) && !just.has(c.dex)))
+    || fresh.find((c) => !before.has(c.dex))
+    // Every species here was played lately: the one longest ago.
+    || fresh.sort((a, b) => recent.lastIndexOf(a.dex) - recent.lastIndexOf(b.dex))[0];
   if (!card) return null;
-  return askAbout(card, mixed, rng);
+  return askAbout(card, [...mixed.filter((c) => !named.has(c.dex)), ...mixed.filter((c) => named.has(c.dex))], rng);
 }
+
+/** Cards before a species still being looked for may come back. */
+const WANTED_REST = 15;
 
 /** A question about one card, with wrong names taken from cards in the order given. */
 export function askAbout(card: Card, mixed: Card[], rng = Math.random): Question | null {

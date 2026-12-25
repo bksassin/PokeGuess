@@ -95,6 +95,31 @@ describe('modes', () => {
   });
 });
 
+describe('variety', () => {
+  const many: Card[] = Array.from({ length: 60 }, (_, i) => ({ id: `v-${i}`, name: `Mon ${Math.floor(i / 2)}`, dex: Math.floor(i / 2) + 1, types: [`T${i % 5}`], stage: 'Basic', hp: '60', set: 'S', year: '2000', rarity: '', artist: '', flavor: '', image: 'x', imageLarge: 'x' }));
+  it('leaves out species played lately while there are others', () => {
+    const recent = Array.from({ length: 28 }, (_, i) => i + 1);
+    for (let i = 0; i < 100; i++) expect(makeQuestion(many, new Set(), Math.random, undefined, recent)!.card.dex).toBeGreaterThan(28);
+  });
+  it('takes the one longest ago when all were played', () => {
+    const recent = [7, ...Array.from({ length: 30 }, (_, i) => i + 1).filter((d) => d !== 7)];
+    expect(makeQuestion(many, new Set(), Math.random, undefined, recent)!.card.dex).toBe(7);
+  });
+  it('does not repeat wrong answers while there are other names', () => {
+    const shown = Array.from({ length: 15 }, (_, i) => i + 1);
+    const lately = new Set(shown.map((d) => `Mon ${d - 1}`));
+    for (let i = 0; i < 100; i++) {
+      const q = makeQuestion(many, new Set(), Math.random, undefined, shown, shown)!;
+      expect(q.choices.filter((n) => lately.has(n))).toEqual([]);
+    }
+  });
+  it('still brings back a wanted species after a short rest', () => {
+    const recent = [3, ...Array.from({ length: 15 }, (_, i) => i + 10)];
+    const asked = Array.from({ length: 200 }, () => makeQuestion(many, new Set(), Math.random, (c) => c.dex === 3, recent)!.card.dex);
+    expect(asked.filter((d) => d === 3).length).toBeGreaterThan(110);
+  });
+});
+
 describe('makeQuestion', () => {
   // Each species keeps one type here, so a name tells its type.
   const pool = Array.from({ length: 60 }, (_, i) => card(i % 20, (i % 20) % 3 ? 'Fire' : 'Water', { id: `x${i}` }));
