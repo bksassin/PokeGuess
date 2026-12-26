@@ -31,7 +31,7 @@ const TOPICS: [Topic, string, string, ReactNode][] = [
   )],
   ['packs', 'Packs', 'Levels and packs', (
     <>
-      <p>Every card earns XP. You get a pack at level 2 and every third level after that, and for finishing the Daily.</p>
+      <p>Every card earns XP. You get a pack at level 2 and every third level after that, for finishing the Daily, and for finding all three Wanted cards of the week.</p>
       <p>Packs hold avatars, Pokédex colors and frames. Find them in My prizes.</p>
     </>
   )],

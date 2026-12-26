@@ -35,6 +35,19 @@ function remember(dex: number) {
   }
 }
 
+/** How often a draw is one of this week's Wanted cards: in Classic, in its region, and in its own set, for those who know it. */
+const WANTED_ODDS = { classic: 1 / 25, region: 1 / 15, set: 1 / 5 };
+/** After one, this many other cards come first. */
+const WANTED_REST = 8;
+function makeHunt(odds: number) {
+  let since = WANTED_REST;
+  return (wanted: string[]): string | undefined => {
+    if (++since <= WANTED_REST || !wanted.length || Math.random() >= odds) return;
+    since = 0;
+    return shuffle(wanted)[0];
+  };
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson(url: string) {
@@ -107,7 +120,8 @@ function makeDeck(region?: number) {
   const { from, to } = region === undefined ? { from: 1, to: SPECIES.length } : REGIONS[region];
   const size = to - from + 1;
   const [rest, namesRest] = region === undefined ? [REST, NAMES_REST] : [Math.floor(size * REGION_REST), Math.floor(size * REGION_NAMES_REST)];
-  let found: Found = {};
+  let found: Found = {}, wanted: string[] = [];
+  const hunt = makeHunt(region === undefined ? WANTED_ODDS.classic : WANTED_ODDS.region);
   let upcoming: Promise<Question> | null = null;
   const used = new Set<string>();
   /** Species shown as wrong answers, the latest last. */
@@ -115,6 +129,8 @@ function makeDeck(region?: number) {
 
   async function prepare(): Promise<Question> {
     const species = await bySpecies();
+    const inReach = [...species.values()].flat().filter((c) => wanted.includes(c.id) && c.dex >= from && c.dex <= to);
+    const special = hunt(inReach.map((c) => c.id));
     for (let attempt = 0; attempt < 8; attempt++) {
       // One card of each species, one the player hasn't found as long as there are any.
       const pool: Card[] = [];
@@ -128,7 +144,8 @@ function makeDeck(region?: number) {
       const recently = recent.filter((dex) => dex >= from && dex <= to).slice(-rest);
       // In a region the last few missing ones may come back sooner, or it would take forever.
       const resting = new Set(recently);
-      const question = makeQuestion(pool, undefined, Math.random, (c) => !found[c.dex] && (region !== undefined || !resting.has(c.dex)), recently, shown);
+      const star = attempt === 0 && inReach.find((c) => c.id === special);
+      const question = star ? askAbout(star, shuffle(pool)) : makeQuestion(pool, undefined, Math.random, (c) => !found[c.dex] && (region !== undefined || !resting.has(c.dex)), recently, shown);
       if (!question) break;
       const { id, dex } = question.card;
       used.add(id);
@@ -147,16 +164,17 @@ function makeDeck(region?: number) {
   }
 
   /** Gets the following card and its picture ready, so it appears at once. */
-  function warm(now: Found): Promise<unknown> {
+  function warm(now: Found, after: string[]): Promise<unknown> {
     found = now;
+    wanted = after;
     if (!upcoming) {
       upcoming = prepare();
       upcoming.catch(() => (upcoming = null));
     }
     return upcoming;
   }
-  async function next(now: Found): Promise<Question> {
-    void warm(now);
+  async function next(now: Found, after: string[]): Promise<Question> {
+    void warm(now, after);
     const question = await upcoming!;
     upcoming = null;
     return question;
@@ -168,10 +186,12 @@ function makeDeck(region?: number) {
 function makeSetDeck(id: string) {
   const used = new Set<string>();
   let last = '';
+  const hunt = makeHunt(WANTED_ODDS.set);
   let upcoming: Promise<Question> | null = null;
 
-  async function prepare(found: Found): Promise<Question> {
+  async function prepare(found: Found, wanted: string[]): Promise<Question> {
     const all = await cardsOf(id);
+    const special = hunt(wanted.filter((w) => all.some((c) => c.id === w)));
     const have = foundBySet(found).get(id) ?? new Set();
     const missing = all.filter((c) => !have.has(c.id));
     const from = missing.length ? missing : all;
@@ -182,7 +202,7 @@ function makeSetDeck(id: string) {
         from.forEach((c) => used.delete(c.id));
         left = from.length > 1 ? from.filter((c) => c.id !== last) : from;
       }
-      const card = shuffle(left)[0];
+      const card = (attempt === 0 && all.find((c) => c.id === special)) || shuffle(left)[0];
       used.add(card.id);
       last = card.id;
       const question = askAbout(card, shuffle(all));
@@ -196,19 +216,19 @@ function makeSetDeck(id: string) {
     }
     throw new Error('Could not load a card.');
   }
-  function warm(found: Found): Promise<unknown> {
+  function warm(found: Found, wanted: string[]): Promise<unknown> {
     if (!upcoming) {
-      upcoming = prepare(found);
+      upcoming = prepare(found, wanted);
       upcoming.catch(() => (upcoming = null));
     }
     return upcoming;
   }
-  async function next(found: Found): Promise<Question> {
-    void warm(found);
+  async function next(found: Found, wanted: string[]): Promise<Question> {
+    void warm(found, wanted);
     let question = await upcoming!;
     // It was picked before the last answer, which may have found that very card.
     const have = foundBySet(found).get(id);
-    if (have?.has(question.card.id)) question = await prepare(found);
+    if (have?.has(question.card.id) && !wanted.includes(question.card.id)) question = await prepare(found, wanted);
     upcoming = null;
     return question;
   }
@@ -222,7 +242,7 @@ async function dailyCard(day: number, at: number): Promise<Question> {
   return question;
 }
 
-const decks = new Map<string, { warm: (found: Found) => Promise<unknown>; next: (found: Found) => Promise<Question> }>();
+const decks = new Map<string, { warm: (found: Found, wanted: string[]) => Promise<unknown>; next: (found: Found, wanted: string[]) => Promise<Question> }>();
 function deck({ region, set }: Partial<Run>) {
   const key = set !== undefined ? `set ${set}` : region !== undefined ? `region ${region}` : 'classic';
   if (!decks.has(key)) decks.set(key, set !== undefined ? makeSetDeck(set) : makeDeck(region));
@@ -230,7 +250,7 @@ function deck({ region, set }: Partial<Run>) {
 }
 
 /** Gets the card after the one in play ready. */
-export const warmUp = (run: Partial<Run> = {}, found: Found = {}): Promise<unknown> =>
-  (run.day ? dailyCard(run.day, run.marks!.length + 1) : deck(run).warm(found));
-export const nextQuestion = (run: Partial<Run>, found: Found): Promise<Question> =>
-  (run.day ? dailyCard(run.day, run.marks!.length) : deck(run).next(found));
+export const warmUp = (run: Partial<Run> = {}, found: Found = {}, wanted: string[] = []): Promise<unknown> =>
+  (run.day ? dailyCard(run.day, run.marks!.length + 1) : deck(run).warm(found, wanted));
+export const nextQuestion = (run: Partial<Run>, found: Found, wanted: string[] = []): Promise<Question> =>
+  (run.day ? dailyCard(run.day, run.marks!.length) : deck(run).next(found, wanted));

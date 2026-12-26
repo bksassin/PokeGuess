@@ -5,6 +5,7 @@
 import { addFound, countFound, mergeFound } from './dex';
 import { isRude } from './names';
 import { itemById, levelOf, welcome } from './rewards';
+import { joinWanted } from './wanted';
 import { emptySave, STARTERS, type Save } from './rules';
 
 export interface Account {
@@ -120,6 +121,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
   // One try a day: a Daily the account already started is the one that counts.
   const daily = (guest.daily?.day ?? 0) > (account.daily?.day ?? 0) ? guest.daily : account.daily;
   const known = new Set(account.caught.map((c) => c.id));
+  const { wanted, packs } = joinWanted(account.wanted, guest.wanted, true);
   return {
     owner: account.owner,
     run: guest.run ?? account.run,
@@ -142,7 +144,8 @@ export function mergeSaves(account: Save, guest: Save): Save {
     found: mergeFound(account.found, guest.found),
     history: [...account.history, ...guest.history].sort((a, b) => b.score - a.score || b.cards - a.cards).slice(0, 10),
     xp: account.xp + guest.xp,
-    packs: { earned: account.packs.earned + guest.packs.earned, opened: account.packs.opened + guest.packs.opened },
+    packs: { earned: account.packs.earned + guest.packs.earned + packs, opened: account.packs.opened + guest.packs.opened },
+    ...(wanted && { wanted }),
     items: union(account.items, guest.items),
     won: union(account.won, guest.won),
     ...wearing(account, guest),
@@ -160,6 +163,7 @@ export function reconcile(here: Save, there: Save, thereIsNewer: boolean): Save 
   const progress = (s: Save) => (s.daily ? s.daily.day! * 100 + s.daily.marks!.length + (s.daily.over ? 0.5 : 0) : 0);
   const daily = progress(older) > progress(newer) ? older.daily : newer.daily;
   const [a, b] = [here.dailyRecord, there.dailyRecord];
+  const { wanted, packs } = joinWanted(here.wanted, there.wanted, false);
   const dates = new Set(newer.history.map((h) => h.date));
   return {
     ...newer,
@@ -180,7 +184,8 @@ export function reconcile(here: Save, there: Save, thereIsNewer: boolean): Save 
       bestStreak: Math.max(a.bestStreak, b.bestStreak),
     },
     xp: Math.max(here.xp, there.xp),
-    packs: { earned: Math.max(here.packs.earned, there.packs.earned), opened: Math.max(here.packs.opened, there.packs.opened) },
+    packs: { earned: Math.max(here.packs.earned, there.packs.earned) + packs, opened: Math.max(here.packs.opened, there.packs.opened) },
+    ...(wanted && { wanted }),
     items: union(newer.items, older.items),
     won: union(newer.won, older.won),
     ...soundOf(here),

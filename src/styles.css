@@ -843,3 +843,17 @@ p { line-height: 1.35; }
   .player-who { gap: 12px; } .player-who > .avatar { width: 62px; } .player-who h2 { font-size: 25px; } .player-facts dd { font-size: 16px; } .player-facts div { padding-inline: 2px; }
   .starters { font-size: 15px; }
 }
+
+/* ---------- Wanted cards ---------- */
+.portrait .menu .menu-third, .compact .menu .menu-third { grid-column: span 2; }
+.posters { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: calc(var(--u) * 2.5); }
+.poster { --paper: min(29cqw, (100cqh - var(--u) * 20) * 0.66); position: relative; justify-self: center; width: var(--paper); padding: calc(var(--paper) * 0.05) calc(var(--paper) * 0.08) calc(var(--paper) * 0.1); background: linear-gradient(160deg, #f6e3b4, #e3c283); color: #4a2a10; box-shadow: 0 3px 8px #0007; text-align: center; }
+.poster:nth-child(1) { transform: rotate(-2deg); } .poster:nth-child(2) { transform: translateY(-3%) rotate(1deg); } .poster:nth-child(3) { transform: rotate(2.5deg); }
+.poster::before { content: ''; position: absolute; z-index: 1; left: 50%; top: calc(var(--paper) * -0.045); width: calc(var(--paper) * 0.1); aspect-ratio: 1; margin-left: calc(var(--paper) * -0.05); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a8a, #c4202c 60%); box-shadow: 0 2px 3px #0006; }
+.poster b { display: block; font: 400 calc(var(--paper) * 0.3) / 1 'Jersey 15', monospace; text-transform: uppercase; }
+.poster figure { position: relative; aspect-ratio: 245 / 342; border-radius: 4.5% / 3.2%; overflow: hidden; background: #c9a868; } .poster img { display: block; width: 100%; height: 100%; }
+.poster[data-got='true'] img { opacity: 0.55; }
+.poster strong { position: absolute; inset: 52% 0 auto; margin: 0 auto; width: 88%; padding: 0.05em 0; transform: rotate(-14deg); border: max(2px, calc(var(--paper) * 0.03)) solid #1d8a45; border-radius: 6px; background: #f3fff2e0; color: #1d8a45; font: 400 calc(var(--paper) * 0.26) / 1.1 'Jersey 15', monospace; text-transform: uppercase; pointer-events: none; }
+.wanted-text { flex: 1; min-height: 0; } .wanted ul { list-style: none; padding: 0; margin-top: 8px; }
+.wanted li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 3px 10px; border-radius: 6px; background: var(--red-deep); font-weight: 700; line-height: 1.1; } .wanted li + li { margin-top: 4px; }
+.wanted li small { display: block; font-weight: 500; opacity: 0.9; } .wanted li b { flex: none; font-size: 0.94em; } .wanted li[data-got='true'] b { padding: 1px 8px; border-radius: 1em; background: #fff; color: #17713a; }

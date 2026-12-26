@@ -24,6 +24,8 @@ import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
 import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
+import { gotIn, stillWanted, weekOf } from './game/wanted';
+import { WantedMain, WantedSide } from './ui/Wanted';
 import { PlayerCard } from './ui/PlayerCard';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
@@ -33,7 +35,7 @@ import { PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
 const Admin = lazy(() => import('./ui/Admin'));
 const AdminMenu = lazy(() => import('./ui/Admin').then((m) => ({ default: m.AdminMenu })));
 
-type Page = 'events' | 'admin' | 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
+type Page = 'wanted' | 'events' | 'admin' | 'play' | 'modes' | 'dex' | 'cards' | 'trainer' | 'help' | 'account' | 'ranks' | 'packs';
 
 const TINTS: Record<string, string> = {
   Fire: '#f0b08a', Water: '#93c6e8', Grass: '#a9d59a', Lightning: '#f2dd86', Psychic: '#cdb2e0', Fighting: '#d9b093',
@@ -126,8 +128,9 @@ export default function App() {
   useEffect(() => {
     if (!needsCard) return;
     let live = true;
-    nextQuestion(run, save.found).then(
-      (question) => { if (live) { dispatch({ type: 'load', question }); void warmUp(run, save.found).catch(() => {}); } },
+    const wanted = stillWanted(save);
+    nextQuestion(run, save.found, wanted).then(
+      (question) => { if (live) { dispatch({ type: 'load', question }); void warmUp(run, save.found, wanted).catch(() => {}); } },
       () => { if (live) setFailed(true); },
     );
     return () => { live = false; };
@@ -213,8 +216,14 @@ export default function App() {
         const stepUp = !run.day && times > timesFor(run.streak);
         play('right', streak, tier);
         if (stepUp) setTimeout(() => play('power'), 500);
-        const done = completes(save, card);
-        if (done) { setToast(`${done} complete!`); setTimeout(() => play('badge'), 1100); }
+        const done = completes(save, card), bounty = stillWanted(save);
+        if (bounty.includes(card.id)) {
+          const last = bounty.length === 1;
+          setToast(last ? 'All three! You won a pack' : `Wanted card found! ${bounty.length - 1} to go`);
+          setTimeout(() => play('badge'), 1100);
+          setParty(Date.now());
+        }
+        else if (done) { setToast(`${done} complete!`); setTimeout(() => play('badge'), 1100); }
         else if (stepUp) setToast(`${streak} in a row: ${times === 3 ? 'triple' : 'double'} points!`);
         else if (tier) setToast(`${rarityName(card.rarity)}!${run.day ? '' : ` +${RARE_BONUS[tier]}`}`);
         if (done || tier === 3) setParty(Date.now());
@@ -418,8 +427,9 @@ export default function App() {
         {event && <button className="menu-event" onClick={() => openTo('events')}><span>{phaseOf(event, day) === 'over' ? event.title : `Win: ${event.prizes[0]}`}</span><small>{whenText(event, day)}</small></button>}
         <button className="menu-daily" onClick={() => openMode('daily')}><span>Daily</span><small>{dailyNote}</small></button>
         <button className="menu-packs" onClick={() => openTo('packs')}><span>My prizes</span>{packsLeft(save) > 0 ? <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b> : <small>{save.items.length ? `${save.items.length} unlocked` : ''}</small>}</button>
-        <button className="menu-dex" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
-        <button onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
+        <button className="menu-third" onClick={() => openTo('wanted')}><span>Wanted</span><small>{gotIn(save, weekOf(day)).length} / 3</small></button>
+        <button className="menu-dex menu-third" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
+        <button className="menu-third" onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
         <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
         <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>Level {level}</small></button>
       </nav>}
@@ -443,6 +453,7 @@ export default function App() {
   const main = {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
+    wanted: <WantedMain save={save} day={day} />,
     dex: (book === 'pokemon' && species) || (book === 'sets' && openedSet)
       ? book === 'sets' ? <SetsMain found={save.found} set={openedSet} cardId={setCard} /> : <PokedexMain {...{ found: save.found, region, chosen: species, setRegion }} />
       : (
@@ -462,6 +473,7 @@ export default function App() {
   const side = {
     play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); go('ranks'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
     modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
+    wanted: <WantedSide {...{ save, day }} openPacks={showPacks} classic={() => { setMode('classic'); go('modes'); }} sets={() => { setMode('sets'); go('modes'); }} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,

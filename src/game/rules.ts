@@ -1,6 +1,8 @@
 /** Game rules and saved progress. Pure functions only, so they can later run on a server too. */
 
 import { addFound, type Found } from './dex';
+import { stillWanted, gotIn, wantedIn, weekOf, WANTED_PACKS, WANTED_XP, type Wanted } from './wanted';
+import { dayNumber } from './daily';
 import { addXp, dailyReward, itemById, openPack, receive, XP, type Rewards } from './rewards';
 
 export interface Card {
@@ -110,6 +112,8 @@ export interface Save extends Rewards {
   answered: number;
   correct: number;
   caught: Card[];
+  /** The Wanted cards named in the latest week that had any. */
+  wanted?: Wanted;
   /** The caught cards shown to other players, by id. */
   team?: string[];
   /** Every card ever named correctly. */
@@ -147,6 +151,14 @@ export const emptySave: Save = {
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
   xp: 0, packs: { earned: 0, opened: 0 }, items: [], won: [],
 };
+
+/** Ticks off a Wanted card, with a pack for the last one. */
+function bounty(save: Save, id: string, date: string): Save {
+  const day = dayNumber(new Date(date)), week = weekOf(day);
+  if (!stillWanted(save, day).includes(id)) return save;
+  const got = [...gotIn(save, week), id], paid = addXp(save, WANTED_XP);
+  return { ...paid, wanted: { week, got }, ...(got.length === wantedIn(week).length && { packs: { ...paid.packs, earned: paid.packs.earned + WANTED_PACKS } }) };
+}
 
 /** The starters once a card is no longer one of them. */
 const without = ({ team }: Save, id: string | undefined) => (team ? { team: team.filter((t) => t !== id) } : {});
@@ -277,7 +289,8 @@ function apply(save: Save, action: Action): Save {
           bestStreak: Math.max(run.bestStreak, streak),
         });
         const how = run.wrong.length ? 'second' : 'first';
-        return { ...mark(addXp(next, XP[how] + (next.run!.fresh ? XP.fresh : 0)), how), found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
+        const done = mark(addXp(next, XP[how] + (next.run!.fresh ? XP.fresh : 0)), how);
+        return { ...bounty(done, q.card.id, action.date), found: addFound(save.found, q.card), answered: save.answered + 1, correct: save.correct + 1 };
       }
       const wrong = [...run.wrong, action.name];
       if (wrong.length < GUESSES) return { ...save, run: { ...run, wrong } };
