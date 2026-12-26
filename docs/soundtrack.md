@@ -41,10 +41,3 @@ Add the new file under a new name and change the address in the list. Phones kee
 ## Check it
 
 Run `npm test`. It fails if a list names a file that isn't there. Then run `npm run dev` and listen.
-
-## Only use music the game may use
-
-Everything in both folders is shared with every visitor. Add only songs you made, or whose license allows use in a published game, and note the source and license here:
-
-| File | Source | License |
-| --- | --- | --- |

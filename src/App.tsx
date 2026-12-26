@@ -1,14 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
-import { AVATARS, reconcile, rememberedEmail } from './game/accounts';
-import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
+import { AVATARS, profileOf, reconcile, rememberedEmail } from './game/accounts';
+import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, STARTERS, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
 import { dayNumber } from './game/daily';
 import { itemById, levelOf, packsBetween, packsLeft, type Item } from './game/rewards';
 import { foundBySet, setById, setIdOf } from './game/sets';
 import { play, setMusic, setSound, unlock } from './sound';
 import type { Place } from './soundtrack';
 import type { RegionName } from './soundtrack.config';
-import { AccountMain, AccountSide, Avatar, BoardTabs, RanksMain, RanksSide, useBoard, type BoardKind, type Draft } from './ui/Account';
+import { AccountMain, AccountSide, Avatar, BoardTabs, RanksMain, RanksSide, SeePlayer, useBoard, type BoardKind, type Draft, type Seen } from './ui/Account';
 import { startingSave, useAccount } from './ui/useAccount';
 import { Dex, type Light } from './ui/Dex';
 import { HelpMain, HelpSide, type Topic } from './ui/Help';
@@ -24,6 +24,7 @@ import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
 import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
+import { PlayerCard } from './ui/PlayerCard';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
@@ -85,6 +86,9 @@ export default function App() {
   /** The set opened in the Pokédex, and the card looked at in it. */
   const [openedSet, setOpenedSet] = useState<string | null>(null);
   const [setCard, setSetCard] = useState<string | null>(null);
+  /** The player whose card is open. */
+  const [player, setPlayer] = useState<Seen | null>(null);
+  const see = useCallback((who: Seen) => { play('tap'); setPlayer(who); }, []);
   const [party, setParty] = useState(0);
   const [species, setSpecies] = useState<number | null>(null);
   /** Where the sound settings hang, while they are open. */
@@ -191,6 +195,14 @@ export default function App() {
     setToast(note);
     play('hint');
   }, [account]);
+
+  const favor = (id: string) => {
+    const team = save.team ?? [], on = !team.includes(id);
+    if (on && team.length >= STARTERS) { setToast('Remove a starter first'); return play('tap'); }
+    dispatch({ type: 'favor', id });
+    if (on) setToast(`Starter ${team.length + 1} of ${STARTERS} picked`);
+    play(on ? 'hint' : 'tap');
+  };
 
   /** Sends an action to the rules, with the matching sound. */
   const act = useCallback((action: Action) => {
@@ -442,7 +454,7 @@ export default function App() {
     packs: <PacksMain {...{ save, opening, use }} avatar={account?.avatar ?? null} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain topic={topic} />,
-    account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} />,
+    account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} uid={account?.uid} />,
     ranks: <RanksMain state={ranks.state} me={account?.uid ?? null} tabs={tabs} />,
     events: <EventMain event={event} photos={happening.photos} day={day} tabs={tabs} />,
     admin: <EventMain event={making?.event ?? event} photos={making ? making.photos : happening.photos} day={day} note={making ? 'Preview' : undefined} />,
@@ -452,7 +464,7 @@ export default function App() {
     modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
-    cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} />,
+    cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,
     packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); go('modes'); }} />,
     trainer: <TrainerSide save={save} />,
     help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
@@ -464,6 +476,7 @@ export default function App() {
   }[page];
 
   return (
+    <SeePlayer value={see}>
     <main className={`room ${boot.on ? 'is-booting' : ''} ${happening.admin && canBack ? 'has-both' : ''}`} ref={room} style={tint ? { backgroundColor: tint } : undefined}>
       {layout && (
         <h1 className="title" data-beside={layout.short} data-hidden={open || boot.on} style={{ '--title-top': `${layout.title.top}px`, height: layout.title.height } as CSSProperties}>
@@ -488,8 +501,10 @@ export default function App() {
       {open && page === 'play' && isRecord(view) && <Confetti />}
       {party > 0 && <Confetti key={party} />}
       {win && <EventWon key={win.event.id} win={win} avatar={account?.avatar ?? null} done={() => setWin(null)} show={() => openTo('packs')} />}
+      {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} done={() => setPlayer(null)} />}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>
+    </SeePlayer>
   );
 }

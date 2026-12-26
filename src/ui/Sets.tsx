@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cardsOf } from '../game/cards';
-import { pictures, type Found } from '../game/dex';
+import { pictures, SPECIES, type Found } from '../game/dex';
 import type { Card } from '../game/rules';
 import { foundBySet, setById, SETS, type CardSet } from '../game/sets';
+import { CardDetails, useCard } from './CardDetails';
 import { Ball } from './icons';
-import { Zoom } from './Zoom';
 
 const SERIES = [...new Set(SETS.map((s) => s.series))].reverse();
 const CARDS = SETS.reduce((sum, s) => sum + s.cards, 0);
@@ -43,7 +43,6 @@ export function SetList({ found, chosen, pick }: { found: Found; chosen?: string
 /** Left page: overall progress, the open set, or one of its cards. */
 export function SetsMain({ found, set, cardId }: { found: Found; set: string | null; cardId: string | null }) {
   const have = useMemo(() => foundBySet(found), [found]);
-  const [cards] = useSetCards(set);
   const info = set ? setById(set) : undefined;
   if (!info) {
     const done = SETS.filter((s) => (have.get(s.id)?.size ?? 0) >= s.cards).length;
@@ -59,17 +58,7 @@ export function SetsMain({ found, set, cardId }: { found: Found; set: string | n
   if (cardId) {
     const entry = Object.values(found).flat().find((e) => e.split('|')[0] === cardId);
     if (!entry) return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>Card {numberOf(cardId)} is still out there. Play this set to find it.</p></div>;
-    const card: Partial<Card> | undefined = cards?.find((c) => c.id === cardId);
-    const picture = { name: card?.name ?? 'Found', ...pictures(entry) };
-    return (
-      <div className="screen screen-card is-shown">
-        <figure className="card card-shown" key={cardId}><img className="card-face" src={picture.image} alt={`${picture.name} card`} /><Zoom card={picture} /></figure>
-        <strong className="message">{picture.name}</strong>
-        <dl className="readout">
-          {[['Card', numberOf(cardId)], ['Type', card?.types?.join(' / ')], ['HP', card?.hp], ['Set', info.name], ['Rarity', card?.rarity || '–']].map(([k, v]) => v && <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>)}
-        </dl>
-      </div>
-    );
+    return <SetCard id={cardId} entry={entry} dex={+Object.keys(found).find((dex) => found[+dex].includes(entry))!} />;
   }
   const got = Math.min(info.cards, have.get(info.id)?.size ?? 0);
   const logo = /^me(2pt5|[3-6]|55c?)$/.test(info.id) ? `https://images.scrydex.com/pokemon/${info.id}-logo/logo` : `https://images.pokemontcg.io/${info.id}/logo.png`;
@@ -82,6 +71,11 @@ export function SetsMain({ found, set, cardId }: { found: Found; set: string | n
       <strong>{got === info.cards ? `All ${got} cards found!` : `${got} of ${info.cards} cards found`}</strong>
     </div>
   );
+}
+
+function SetCard({ id, entry, dex }: { id: string; entry: string; dex: number }) {
+  const card = useCard(id);
+  return <CardDetails card={{ name: SPECIES[dex - 1], dex, ...card, ...pictures(entry) }} loading={card === undefined} />;
 }
 
 function useSetCards(id: string | null) {

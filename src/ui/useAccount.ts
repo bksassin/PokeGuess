@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  adoptPretendAccount, emptyGuest, forgetSave, loadSave, mergeSaves, read, reconcile, rememberAccount, rememberedAccount, rememberEmail, storeSave,
+  adoptPretendAccount, emptyGuest, forgetSave, loadSave, mergeSaves, profileOf, read, reconcile, rememberAccount, rememberedAccount, rememberEmail, storeSave,
   switchedElsewhere, write, type Account,
 } from '../game/accounts';
-import type { Save } from '../game/rules';
+import { emptySave, type Save } from '../game/rules';
 
 const online = () => import('../game/online');
 
 /** What this device knows about the copy online: the last one seen, and what others were already shown. */
-interface Synced { seen: string | null; best: number; cards: number; daily: number; frame: string }
-const nothing: Synced = { seen: null, best: -1, cards: -1, daily: 0, frame: '' };
+interface Synced { seen: string | null; best: number; cards: number; daily: number; shown: string }
+const nothing: Synced = { seen: null, best: -1, cards: -1, daily: 0, shown: '' };
+
+/** What others see besides the scores, to notice a change. How many Pokémon were found goes along with the next one. */
+const shownOf = (save: Save) => { const { frame, skin, team, level } = profileOf(save); return JSON.stringify([frame, skin, team, level]); };
 const syncKey = (uid: string) => `pokeguess.sync.v1.${uid}`;
 
 /** Wait this long after a change before storing it online, so a run isn't a write per card. */
@@ -107,9 +110,9 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
       write(syncKey(who.uid), meta);
       const now = latest.current.save;
       if (!mine()) return;
-      if (now.best > meta.best || now.bestCards > meta.cards || (now.frame ?? '') !== meta.frame) {
+      if (now.best > meta.best || now.bestCards > meta.cards || shownOf(now) !== meta.shown) {
         await net.publish(latest.current.account!, now);
-        Object.assign(meta, { best: now.best, cards: now.bestCards, frame: now.frame ?? '' });
+        Object.assign(meta, { best: now.best, cards: now.bestCards, shown: shownOf(now) });
       }
       if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(who.uid, now)) {
         await net.postStandings(who.uid);
@@ -279,7 +282,7 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
     dropLink,
     create: (name: string, avatar: string) => attempt(async () => {
       const who = { uid: newcomer!, name, avatar };
-      await (await online()).publish(who, { best: 0, bestCards: 0 });
+      await (await online()).publish(who, emptySave);
       await enter(who);
     }),
     update: (name: string, avatar: string) => attempt(async () => {

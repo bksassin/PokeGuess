@@ -1,50 +1,30 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { REGIONS } from '../game/dex';
 import { setById } from '../game/sets';
-import { Ball, Lock } from './icons';
-import { Story } from './Play';
-import { Zoom } from './Zoom';
-import { itemById, levelOf } from '../game/rewards';
+import { CardDetails, framed } from './CardDetails';
+import { Ball, Lock, Star } from './icons';
+import { levelOf } from '../game/rewards';
 import { LevelBar } from './Packs';
-import { Sparks } from './Account';
-import { BADGES, nextBadge, slotsFor, type Card, type Save } from '../game/rules';
-
-/** The player's frame, for the cards they caught. */
-const framed = (frame: string | undefined) => {
-  const item = itemById(frame);
-  return item ? { 'data-ring': item.tier, 'data-frame': item.id, style: { '--frame': item.look } as CSSProperties } : {};
-};
+import { BADGES, nextBadge, slotsFor, STARTERS, type Card, type Save } from '../game/rules';
 
 export function CardsMain({ card, frame }: { card: Card | null; frame?: string }) {
-  const [readingId, setReadingId] = useState<string | null>(null);
   if (!card) return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>Cards you catch show up here.</p></div>;
-  const reading = readingId === card.id;
-  const text = card.flavor || (card.artist && `Illustrated by ${card.artist}`);
-  return (
-    <div className={`screen screen-card is-shown ${reading ? 'is-reading' : ''}`}>
-      <figure className="card card-shown" key={card.id} {...framed(frame)}><img className="card-face" src={card.imageLarge} alt={`${card.name} card`} /><Zoom card={card} />{(itemById(frame)?.tier ?? 0) > 1 && <Sparks />}</figure>
-      <strong className="message">{card.name}</strong>
-      <dl className="readout">
-        {[['No.', String(card.dex).padStart(4, '0')], ['Type', card.types.join(' / ')], ['HP', card.hp], ['Set', card.set], ['Year', card.year], ['Rarity', card.rarity || '–']].map(([k, v]) => (
-          <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-      {text && <Story key={`story-${card.id}`} text={text} open={reading} toggle={() => setReadingId(reading ? null : card.id)} />}
-    </div>
-  );
+  return <CardDetails card={card} frame={frame} sharp />;
 }
 
-interface CardsSideProps { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void; avatar: string | null; wear: (image: string) => void }
+interface CardsSideProps { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void; avatar: string | null; wear: (image: string) => void; favor: (id: string) => void }
 
-export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSideProps) {
+export function CardsSide({ save, card, pick, release, avatar, wear, favor }: CardsSideProps) {
   const [asking, setAsking] = useState<string | null>(null);
   const slots = slotsFor(save.bestCards);
   const next = nextBadge(save.bestCards);
   const sure = !!card && asking === card.id;
   const worn = !!card && card.image === avatar;
+  const team = save.team ?? [];
+  const starter = !!card && team.includes(card.id);
   return (
     <div className="panel">
-      <h2>My cards {slots > 0 && <small>{save.caught.length} / {slots}</small>}</h2>
+      <h2>My cards {slots > 0 && <small>{save.caught.length} / {slots}</small>}{save.caught.length > 0 && <small className="starters"><Star /> Starters {team.length} / {STARTERS}</small>}</h2>
       {slots === 0 ? (
         <>
           <div className="goal">
@@ -62,7 +42,7 @@ export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSide
         <div className="grid scroll">
           {save.caught.map((c) => (
             <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} aria-pressed={c.id === card?.id} {...framed(save.frame)} onClick={() => { pick(c.id); setAsking(null); }}>
-              <img src={c.image} alt={c.name} loading="lazy" />
+              <img src={c.image} alt={`${c.name}${team.includes(c.id) ? ', a starter' : ''}`} loading="lazy" />{team.includes(c.id) && <b className="slot-star"><Star /></b>}
             </button>
           ))}
           {Array.from({ length: Math.max(0, slots - save.caught.length) }, (_, i) => <span key={i} className="slot slot-empty" />)}
@@ -71,8 +51,9 @@ export function CardsSide({ save, card, pick, release, avatar, wear }: CardsSide
       {sure && worn && <p>This is your avatar. Release it and you go back to a starter picture.</p>}
       {card ? (
         <div className="actions">
-          {sure && <button className="key key-white" onClick={() => setAsking(null)}>Keep it</button>}
-          {!sure && <button className="key key-yellow" disabled={worn} onClick={() => wear(card.image)}>{worn ? 'Your avatar' : 'Use as avatar'}</button>}
+          {sure ? <button className="key key-white" onClick={() => setAsking(null)}>Keep it</button>
+            : <button className="key key-yellow" aria-pressed={starter} onClick={() => favor(card.id)}>{starter ? 'Remove starter' : 'Make starter'}</button>}
+          {!sure && <button className="key key-white" disabled={worn} onClick={() => wear(card.image)}>{worn ? 'Your avatar' : 'Use as avatar'}</button>}
           <button className={`key ${sure ? 'key-yellow' : 'key-white'}`} onClick={() => { if (sure) release(card.id); setAsking(sure ? null : card.id); }}>
             {sure ? `Release ${card.name}` : 'Release'}
           </button>

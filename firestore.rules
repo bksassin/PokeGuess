@@ -18,6 +18,14 @@ service cloud.firestore {
     }
     // A frame around the avatar, if any. A test keeps the list the same as in src/game/rewards.ts.
     function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:frost', 'frame:toxic', 'frame:candy', 'frame:gold', 'frame:prism', 'frame:galaxy', 'frame:aurora', 'frame:thunder', 'frame:shadow', 'frame:ember']; }
+    // The color of a Pokédex, checked the same way.
+    function goodSkin(d) { return !('skin' in d) || d.skin in ['skin:ocean', 'skin:forest', 'skin:teal', 'skin:graphite', 'skin:rose', 'skin:violet', 'skin:sunset', 'skin:frost', 'skin:blossom', 'skin:storm', 'skin:midnight', 'skin:toxic', 'skin:coral', 'skin:candy', 'skin:aurora', 'skin:magma', 'skin:galaxy', 'skin:prism', 'skin:gold', 'skin:neon', 'skin:shadow', 'skin:thunder', 'skin:holo', 'skin:master']; }
+    // Pictures of up to five caught cards.
+    function goodTeam(d) {
+      return !('team' in d) || (d.team is list && d.team.size() <= 5
+        && (d.team.size() < 1 || goodPicture(d.team[0])) && (d.team.size() < 2 || goodPicture(d.team[1])) && (d.team.size() < 3 || goodPicture(d.team[2]))
+        && (d.team.size() < 4 || goodPicture(d.team[3])) && (d.team.size() < 5 || goodPicture(d.team[4])));
+    }
     function trainer(uid) { return /databases/$(database)/documents/trainers/$(uid); }
     function nameDoc(name) { return /databases/$(database)/documents/names/$(name.lower()); }
 
@@ -31,11 +39,13 @@ service cloud.firestore {
         && request.resource.data.updated == request.time;
     }
 
-    // What everyone sees: name, avatar with its frame, and best score.
+    // What everyone sees: name, avatar with its frame, best score, and what is on the player card.
     match /trainers/{uid} {
       function valid(d) {
-        return d.keys().hasOnly(['name', 'avatar', 'frame', 'score', 'cards', 'updated'])
-          && goodName(d.name) && goodPicture(d.avatar) && goodFrame(d)
+        return d.keys().hasOnly(['name', 'avatar', 'frame', 'score', 'cards', 'updated', 'skin', 'team', 'level', 'found'])
+          && goodName(d.name) && goodPicture(d.avatar) && goodFrame(d) && goodSkin(d) && goodTeam(d)
+          && (!('level' in d) || (d.level is int && d.level >= 1 && d.level <= 999))
+          && (!('found' in d) || (d.found is int && d.found >= 0 && d.found <= 1025))
           && d.cards is int && d.cards >= 0 && d.cards <= 20000
           // No card is worth more than 200 points: MAX_PER_CARD in src/game/rules.ts.
           && d.score is int && d.score >= 0 && d.score <= d.cards * 200

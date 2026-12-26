@@ -13,7 +13,7 @@ import {
   collection, connectFirestoreEmulator, deleteDoc, doc, documentId, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, runTransaction,
   serverTimestamp, setDoc, where, writeBatch, type QueryConstraint,
 } from 'firebase/firestore/lite';
-import { completeSave, rememberEmail, type Account } from './accounts';
+import { completeSave, profileOf, rememberEmail, type Account, type Profile } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
 import { complete, fetchEvents, total, type GameEvent, type Photos } from './events';
 import { MAX_PER_CARD, type Save } from './rules';
@@ -63,8 +63,15 @@ export async function fetchAccount(uid: string): Promise<Account | null> {
   return found.exists() ? { uid, name: found.data().name, avatar: found.data().avatar } : null;
 }
 
+/** What everyone may see of a player, or null when they are gone. */
+export async function fetchProfile(uid: string): Promise<(Account & Profile) | null> {
+  const found = await getDoc(doc(db, 'trainers', uid));
+  return found.exists() ? { uid, ...(found.data() as Omit<Account, 'uid'> & Profile) } : null;
+}
+
 /** Saves the public side of an account. Throws 'taken' when someone else has the name. */
-export async function publish({ uid, name, avatar }: Account, { best, bestCards, frame }: Pick<Save, 'best' | 'bestCards' | 'frame'>) {
+export async function publish({ uid, name, avatar }: Account, save: Save) {
+  const { score: best, cards: bestCards, ...rest } = profileOf(save);
   await runTransaction(db, async (t) => {
     const mine = doc(db, 'trainers', uid);
     const wanted = doc(db, 'names', name.toLowerCase());
@@ -74,7 +81,7 @@ export async function publish({ uid, name, avatar }: Account, { best, bestCards,
     if (before && before.toLowerCase() !== name.toLowerCase()) t.delete(doc(db, 'names', before.toLowerCase()));
     if (!holder.exists()) t.set(wanted, { uid });
     const cards = Math.max(bestCards, was.data()?.cards ?? 0);
-    t.set(mine, { name, avatar, ...(frame && { frame }), updated: serverTimestamp(), cards, score: Math.min(cards * MAX_PER_CARD, Math.max(best, was.data()?.score ?? 0)) });
+    t.set(mine, { name, avatar, ...rest, updated: serverTimestamp(), cards, score: Math.min(cards * MAX_PER_CARD, Math.max(best, was.data()?.score ?? 0)) });
   });
 }
 

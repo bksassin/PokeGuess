@@ -2,16 +2,31 @@
  * Progress as it is kept on this device, for a guest or an account, and how two copies are
  * put together. The online side is in online.ts.
  */
-import { addFound, mergeFound } from './dex';
+import { addFound, countFound, mergeFound } from './dex';
 import { isRude } from './names';
-import { welcome } from './rewards';
-import { emptySave, type Save } from './rules';
+import { itemById, levelOf, welcome } from './rewards';
+import { emptySave, STARTERS, type Save } from './rules';
 
 export interface Account {
   uid: string;
   name: string;
   avatar: string;
 }
+
+/** What other players see of someone, next to the name and avatar. Profiles from before there was more have only the scores. */
+export interface Profile { score: number; cards: number; frame?: string; skin?: string; /** Pictures of the starters. */ team?: string[]; level?: number; found?: number }
+
+/** The only pictures the database lets others see, by the same pattern as in firestore.rules. */
+const SAFE_PICTURE = /^https:\/\/images\.(pokemontcg\.io\/[A-Za-z0-9]+\/[A-Za-z0-9_!-]+\.png|scrydex\.com\/pokemon\/[A-Za-z0-9_-]+\/small)$/;
+export function profileOf(save: Save): Profile {
+  const team = (save.team ?? []).flatMap((id) => save.caught.find((c) => c.id === id)?.image ?? []).filter((url) => SAFE_PICTURE.test(url));
+  const worn = (id: string | undefined, kind: string) => (itemById(id)?.kind === kind ? id : undefined);
+  const skin = worn(save.skin, 'skin'), frame = worn(save.frame, 'frame');
+  return { score: save.best, cards: save.bestCards, ...(frame && { frame }), ...(skin && { skin }), team: team.slice(0, STARTERS), level: Math.min(999, levelOf(save.xp).level), found: countFound(save.found) };
+}
+
+/** The card on one of those pictures. */
+export const cardIdOf = (url: string) => (/pokemon\/(.+)\/small$/.exec(url) ?? /io\/(.+)\.png$/.exec(url))?.[1].replace('/', '-');
 
 const CURRENT = 'pokeguess.account.v2';
 const saveKey = (uid: string | null) => (uid ? `pokeguess.save.v1.${uid}` : 'pokeguess.save.v1');
@@ -123,6 +138,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
     answered: account.answered + guest.answered,
     correct: account.correct + guest.correct,
     caught: [...account.caught, ...guest.caught.filter((c) => !known.has(c.id))],
+    ...((account.team || guest.team) && { team: union(account.team ?? [], guest.team ?? []).slice(0, STARTERS) }),
     found: mergeFound(account.found, guest.found),
     history: [...account.history, ...guest.history].sort((a, b) => b.score - a.score || b.cards - a.cards).slice(0, 10),
     xp: account.xp + guest.xp,

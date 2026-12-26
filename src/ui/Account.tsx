@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { AVATARS, nameProblem, rememberedEmail, type Account } from '../game/accounts';
 import type { Board, Rank } from '../game/online';
 import { itemById, levelOf } from '../game/rewards';
@@ -19,17 +19,26 @@ export function Avatar({ src, frame }: { src: string | null; frame?: string }) {
   );
 }
 
+/** A player to look at, with what is already known. */
+export type Seen = Pick<Rank, 'id' | 'name'> & Partial<Pick<Rank, 'avatar' | 'frame'>>;
+/** Opens a player's card. */
+export const SeePlayer = createContext<(who: Seen) => void>(() => {});
+export function PlayerButton({ who, children }: { who: Seen; children: ReactNode }) {
+  const see = useContext(SeePlayer);
+  return <button type="button" className="see" onClick={() => see(who)} title={`See ${who.name}'s player card`}>{children}</button>;
+}
+
 export type Draft = Pick<Account, 'name' | 'avatar'>;
 
 /** Left page: what an account gives you, or the trainer card being made. */
-export function AccountMain({ save, draft, making }: { save: Save; draft: Draft; making: boolean }) {
+export function AccountMain({ save, draft, making, uid }: { save: Save; draft: Draft; making: boolean; uid?: string }) {
   if (!making) {
     return (
       <div className="screen screen-text scroll" tabIndex={0}>
         <h2>Become a trainer</h2>
         <p>Keep your collection safe and play on with it on any device. Catch cards, and get your scores on the leaderboard.</p>
         {save.best > 0 && <p><strong>Your best of {save.best} points comes with you.</strong></p>}
-        <p>Other players see only your trainer name, avatar, frame and scores.</p>
+        <p>Other players see only your trainer name, avatar, frame, Pokédex color, level, scores, how many Pokémon you found and the starters you pick.</p>
       </div>
     );
   }
@@ -39,6 +48,7 @@ export function AccountMain({ save, draft, making }: { save: Save; draft: Draft;
       <h2>{draft.name || 'Trainer'}</h2>
       <p>Level {levelOf(save.xp).level} · {badgeFor(save.bestCards)?.name ?? 'No badge yet'}</p>
       <p>Best score {save.best} · {save.caught.length} caught</p>
+      {uid && <PlayerButton who={{ id: uid, name: draft.name || 'Trainer' }}>See your player card</PlayerButton>}
     </div>
   );
 }
@@ -203,7 +213,7 @@ export function RanksMain({ state, me, tabs }: { state: BoardState; me: string |
           const r = top[i];
           return (
             <li key={i} className={`place-${i + 1} ${r && r.id === me ? 'me' : ''}`}>
-              {r && <><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}</span><b>{r.score}</b></>}<i>{i + 1}</i>
+              {r && <PlayerButton who={r}><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}</span><b>{r.score}</b></PlayerButton>}<i>{i + 1}</i>
             </li>
           );
         })}
@@ -216,7 +226,7 @@ export function RanksMain({ state, me, tabs }: { state: BoardState; me: string |
 export function Ranking({ board, account, frame, score }: { board: Board; account: Account | null; frame?: string; score: number }) {
   const row = (r: Rank, place: number | string) => (
     <li key={r.id} className={r.id === account?.uid ? 'me' : ''}>
-      <i>{place}</i><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b>
+      <PlayerButton who={r}><i>{place}</i><Avatar src={r.avatar} frame={r.frame} /><span>{r.name}{r.id === account?.uid && ' (you)'}</span><b>{r.score}</b></PlayerButton>
     </li>
   );
   return (

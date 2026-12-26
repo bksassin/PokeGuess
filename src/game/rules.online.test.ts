@@ -105,6 +105,17 @@ describe.skipIf(!host)('database rules', () => {
     await set({ frame: 'frame:gold' });
   });
 
+  it('takes a player card with real things on it only', async () => {
+    const set = (extra: object) => setDoc(doc(a, 'trainers', ash), trainer(name, { score: 500, cards: 10, frame: 'frame:gold', ...extra }));
+    for (const { id } of ITEMS.filter((i) => i.kind === 'skin')) await set({ skin: id });
+    for (const skin of ['skin:made-up', 'frame:gold', '', 1, null]) await blocked(set({ skin }));
+    const other = 'https://images.scrydex.com/pokemon/me6-1/small';
+    for (const team of [[], [picture], [picture, other, picture, other, picture]]) await set({ team, level: 12, found: 1025 });
+    for (const team of [Array(6).fill(picture), ['https://evil.example/x.png'], [picture, picture, picture, picture, 'javascript:1'], [1], picture, { 0: picture }]) await blocked(set({ team }));
+    for (const extra of [{ level: 0 }, { level: 1000 }, { level: '5' }, { found: -1 }, { found: 1026 }, { found: 1.5 }]) await blocked(set(extra));
+    await set({});
+  });
+
   it('refuses rude names, also without the game', async () => {
     for (const [i, bad] of ['F_uck', 'sh1thead', 'a55', 'big_ass', 'N1gger', 'Hitler88'].entries()) await blocked(join(as(`rude${i}-${run}`), `rude${i}-${run}`, bad));
     for (const [i, fine] of ['Sassin95', 'Yoshi7', 'Cofagrigus', 'Grass'].entries()) await join(as(`fine${i}-${run}`), `fine${i}-${run}`, fine);

@@ -46,6 +46,8 @@ export function pointsFor({ day, wrong }: Pick<Run, 'day' | 'wrong'>, streak: nu
 
 export const START_LIVES = 3;
 export const GUESSES = 2;
+/** How many caught cards a player can show off. */
+export const STARTERS = 5;
 
 export const BADGES = [
   { name: 'Fan', cards: 10, slots: 5, color: '#c9793f' },
@@ -108,6 +110,8 @@ export interface Save extends Rewards {
   answered: number;
   correct: number;
   caught: Card[];
+  /** The caught cards shown to other players, by id. */
+  team?: string[];
   /** Every card ever named correctly. */
   found: Found;
   history: { score: number; cards: number; date: string; region?: number; set?: string }[];
@@ -128,6 +132,7 @@ export type Action =
   | { type: 'next' }
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
+  | { type: 'favor'; id: string }
   | { type: 'open'; got: string[] }
   | { type: 'won'; event: string; items: string[] }
   | { type: 'equip'; what: 'skin' | 'frame'; id: string | undefined }
@@ -142,6 +147,9 @@ export const emptySave: Save = {
   caught: [], found: {}, history: [], musicOff: false, effectsOff: false,
   xp: 0, packs: { earned: 0, opened: 0 }, items: [], won: [],
 };
+
+/** The starters once a card is no longer one of them. */
+const without = ({ team }: Save, id: string | undefined) => (team ? { team: team.filter((t) => t !== id) } : {});
 
 const newRun: Run = {
   score: 0, lives: START_LIVES, cards: 0, streak: 0, bestStreak: 0,
@@ -224,7 +232,12 @@ function apply(save: Save, action: Action): Save {
     case 'toggle':
       return { ...save, [action.what]: !save[action.what] };
     case 'release':
-      return { ...save, caught: save.caught.filter((c) => c.id !== action.id) };
+      return { ...save, caught: save.caught.filter((c) => c.id !== action.id), ...without(save, action.id) };
+    case 'favor': {
+      const team = save.team ?? [];
+      if (team.includes(action.id)) return { ...save, ...without(save, action.id) };
+      return team.length >= STARTERS || !save.caught.some((c) => c.id === action.id) ? save : { ...save, team: [...team, action.id] };
+    }
     case 'open':
       return openPack(save, action.got);
     case 'won':
@@ -291,7 +304,7 @@ function apply(save: Save, action: Action): Save {
       if (!save.owner || !q || run.result !== 'right' || save.caught.some((c) => c.id === q.card.id)) return save;
       const kept = save.caught.filter((c) => c.id !== action.release);
       if (kept.length >= slotsFor(save.bestCards)) return save;
-      return { ...save, caught: [...kept, q.card] };
+      return { ...save, caught: [...kept, q.card], ...without(save, action.release) };
     }
   }
 }

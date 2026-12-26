@@ -183,3 +183,13 @@ describe('sets and the Daily', () => {
     expect(s.run).toMatchObject({ score: 50, result: 'right' });
   });
 });
+
+it('keeps up to five caught cards as starters', () => {
+  const caught = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }) as Save['caught'][number]);
+  let save: Save = { ...emptySave, owner: 'u', caught };
+  for (const id of ['z', 'a', 'b', 'c', 'd', 'e', 'f']) save = reduce(save, { type: 'favor', id });
+  expect(save.team).toEqual(['a', 'b', 'c', 'd', 'e']);
+  save = reduce(save, { type: 'favor', id: 'b' });
+  save = reduce(save, { type: 'release', id: 'c' });
+  expect(save.team).toEqual(['a', 'd', 'e']);
+});

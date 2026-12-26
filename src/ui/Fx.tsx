@@ -94,9 +94,9 @@ const SCENES: Record<Name, ReactNode> = {
  * The scene on a rare Pokédex color, cut to the shape of the shell. It lies under the screen,
  * so it never covers a card; only the menu on the cover lets it shine through. Only movement and opacity change, which phones draw for free.
  */
-export function Fx({ name, d }: { name: Name; d: string }) {
+export function Fx({ name, d }: { name: Name; d?: string }) {
   return (
-    <div className="fx" data-fx={name} style={{ clipPath: `path("${d}")` }} aria-hidden="true">
+    <div className="fx" data-fx={name} style={d ? { clipPath: `path("${d}")` } : undefined} aria-hidden="true">
       <i className="fx-glow" />
       <div className="fx-scene">{SCENES[name]}</div>
     </div>

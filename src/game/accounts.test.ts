@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mergeSaves, nameProblem, reconcile, upgrade } from './accounts';
+import { cardIdOf, mergeSaves, nameProblem, profileOf, reconcile, upgrade } from './accounts';
 import { emptySave, type Save } from './rules';
 
 it('checks trainer names', () => {
@@ -52,4 +52,12 @@ it('keeps whichever copy got furthest in the Daily', () => {
   const at = (day: number, marks: number, streak: number): Save => ({ ...emptySave, owner: 'u', inDaily: true, daily: { day, marks: Array(marks).fill('first'), score: marks * 50 } as unknown as Save['daily'], dailyRecord: { last: day, streak, bestStreak: streak } });
   expect(reconcile(at(4, 3, 1), at(4, 10, 2), false)).toMatchObject({ daily: { score: 500 }, inDaily: false, dailyRecord: { last: 4, streak: 2 } });
   expect(reconcile(at(5, 1, 3), at(4, 10, 2), true)).toMatchObject({ daily: { day: 5 }, dailyRecord: { last: 5, streak: 3 } });
+});
+
+it('shows others only what belongs on a player card, and nothing the database would refuse', () => {
+  const card = (id: string, image: string) => ({ id, image }) as Save['caught'][number];
+  const caught = [card('base1-58', 'https://images.pokemontcg.io/base1/58.png'), card('me6-1', 'https://images.scrydex.com/pokemon/me6-1/small'), card('x-1', 'https://evil.example/x.png')];
+  const shown = profileOf({ ...emptySave, best: 900, bestCards: 12, xp: 60, caught, team: ['me6-1', 'x-1', 'gone-1', 'base1-58'], skin: 'skin:galaxy', frame: 'skin:galaxy', found: { 25: ['base1-58'], 4: ['base1-4'] } });
+  expect(shown).toEqual({ score: 900, cards: 12, skin: 'skin:galaxy', team: [caught[1].image, caught[0].image], level: 2, found: 2 });
+  expect(shown.team!.map(cardIdOf)).toEqual(['me6-1', 'base1-58']);
 });

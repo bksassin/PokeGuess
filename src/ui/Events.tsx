@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { AVATARS, type Account } from '../game/accounts';
 import { BEST_DAYS, featured, fetchEvents, fetchPhotos, giftsFor, past, phaseOf, showDay, whenText, type GameEvent, type Photos } from '../game/events';
 import type { Item } from '../game/rewards';
-import { Avatar, Ranking, type BoardState } from './Account';
+import { Avatar, PlayerButton, Ranking, type BoardState } from './Account';
 import { Confetti } from './celebrate';
 import { Look } from './Packs';
 
@@ -143,7 +143,7 @@ export function EventSide({ events, event, failed, day, account, frame, state, r
           {old.map((e) => (
             <section key={e.id}>
               <h3>{e.title} <small>{showDay(e.to)}</small></h3>
-              <ol>{e.winners.map((w, i) => <li key={w.uid}><b>{PLACES[i]}</b><span>{w.name}</span><small>{e.prizes[i]}</small></li>)}</ol>
+              <ol>{e.winners.map((w, i) => <li key={w.uid}><b>{PLACES[i]}</b><PlayerButton who={{ id: w.uid, name: w.name }}>{w.name}</PlayerButton><small>{e.prizes[i]}</small></li>)}</ol>
             </section>
           ))}
         </div>

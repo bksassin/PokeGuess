@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { countFound, pictures, REGIONS, regionOf, SPECIES, type Found } from '../game/dex';
-import { Ball } from './icons';
-import { Zoom } from './Zoom';
+import { countFound, pictures, REGIONS, SPECIES, type Found } from '../game/dex';
+import { play } from '../sound';
+import { CardDetails, useCard } from './CardDetails';
+import { Back, Ball, Next } from './icons';
 
 const number = (dex: number) => String(dex).padStart(4, '0');
 
@@ -43,30 +44,33 @@ export function PokedexMain({ found, region, chosen, setRegion }: Props & { setR
 
 function Entry({ dex, entries }: { dex: number; entries: string[] }) {
   const [at, setAt] = useState(entries.length - 1);
-  const name = SPECIES[dex - 1];
-  const region = REGIONS[regionOf(dex)].name;
-  if (!entries.length) {
+  const picture = entries.length ? pictures(entries[at] ?? entries[0]) : null;
+  const card = useCard(picture?.id);
+  if (!picture) {
     return <div className="screen screen-wait"><div className="card-ghost"><Ball empty /></div><p>No. {number(dex)} is still out there. Name one of its cards to add it.</p></div>;
   }
-  const card = { name, ...pictures(entries[at] ?? entries[0]) };
+  const turn = (by: number) => { setAt((at + by + entries.length) % entries.length); play('tap'); };
   return (
-    <div className="screen screen-card is-shown">
-      <figure className="card card-shown" key={card.id}><img className="card-face" src={card.image} alt={`${name} card`} /><Zoom card={card} /></figure>
-      <strong className="message">{name}</strong>
-      <dl className="readout">
-        {[['No.', number(dex)], ['Found', `${entries.length} ${entries.length === 1 ? 'card' : 'cards'}`], ['Region', region]].map(([k, v]) => <div key={k} className="known"><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
-      {entries.length > 1 && <div className="story"><button onClick={() => setAt((at + 1) % entries.length)}>Next ({at + 1} of {entries.length})</button></div>}
-    </div>
+    <CardDetails card={{ name: SPECIES[dex - 1], dex, ...card, ...picture }} loading={card === undefined}>
+      {entries.length > 1 ? (
+        <span className="pager" role="group" aria-label="Cards you found of it">
+          <button onClick={() => turn(-1)} aria-label="Card before"><Back /></button>
+          <span className="pager-at" aria-live="polite"><b>{at + 1} of {entries.length}</b> <i>cards</i></span>
+          <button onClick={() => turn(1)} aria-label="Next card"><Next /></button>
+        </span>
+      ) : <span className="pager"><span>1 card found</span></span>}
+    </CardDetails>
   );
 }
 
 /** Right page: every slot in one region. */
 export function PokedexSide({ found, region, chosen, choose, hunt }: Props & { choose: (dex: number | null) => void; hunt: () => void }) {
   const r = REGIONS[region];
+  /** How many cards of the open Pokémon were found. */
+  const mine = chosen ? found[chosen]?.length ?? 0 : 0;
   return (
     <div className="panel">
-      <h2>{r.name} <small>{countFound(found, r.from, r.to)} / {r.to - r.from + 1}</small></h2>
+      {mine ? <h2>{SPECIES[chosen! - 1]} <small>{mine} {mine === 1 ? 'card' : 'cards'} found</small></h2> : <h2>{r.name} <small>{countFound(found, r.from, r.to)} / {r.to - r.from + 1}</small></h2>}
       <div className="grid scroll" key={r.name}>
         {Array.from({ length: r.to - r.from + 1 }, (_, i) => {
           const dex = r.from + i;

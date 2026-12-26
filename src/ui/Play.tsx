@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countFound, REGIONS } from '../game/dex';
 import { POINTS, START_LIVES, badgeFor, bestFor, nextBadge, rareTier, slotsFor, timesFor, type Action, type Run, type Save } from '../game/rules';
+import { Blurred } from './Blurred';
 import { useCountUp } from './celebrate';
 import { DAILY_CARDS } from '../game/daily';
 import { foundBySet, setById } from '../game/sets';
@@ -53,10 +54,10 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
 
   return (
     <div className={`screen screen-card ${shown ? 'is-shown' : ''} ${reading ? 'is-reading' : ''}`}>
-      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-rare={shown ? rareTier(card.rarity) : undefined} data-miss={run.wrong.length} key={card.id}>
-        <img className="card-under" src={card.image} alt="" draggable={false} />
-        <img className="card-face" src={card.image} alt={shown ? `${card.name} card` : 'Blurred Pokémon card'} draggable={false} />
-        <span className="card-name"><img src={card.image} alt="" draggable={false} /></span>
+      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-rare={shown ? rareTier(card.rarity) : undefined} key={card.id}>
+        <Blurred src={card.image} missed={run.wrong.length > 0} />
+        {/* The real picture is only on the page once the answer is in. */}
+        {shown && <img className="card-face card-reveal" src={card.image} alt={`${card.name} card`} draggable={false} />}
         {shown && <Zoom card={card} />}
       </figure>
       <strong className="message" role="status">{message}</strong>

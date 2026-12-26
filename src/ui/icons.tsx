@@ -8,9 +8,12 @@ export const SoundOff = icon('M4 9.5v5h4l5 4v-13l-5 4zM17 9.5l5 5M22 9.5l-5 5');
 export const Chevron = icon('M5 15l7-7 7 7');
 export const Lock = icon('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3');
 export const Back = icon('M14.5 5l-7 7 7 7');
+export const Next = icon('M9.5 5l7 7-7 7');
 export const Close = icon('M6 6l12 12M18 6L6 18');
 export const Help = icon('M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.1');
 export const Enlarge = icon('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7');
+
+export const Star = () => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 1.500l3.200 7 7.600.800-5.700 5.100 1.600 7.500L12 18l-6.700 3.900 1.600-7.500L1.200 9.300l7.600-.800z" /></svg>;
 
 export const Ball = ({ empty = false }: { empty?: boolean }) => (
   <svg viewBox="0 0 24 24" className={`ball ${empty ? 'ball-empty' : ''}`} aria-hidden="true">
