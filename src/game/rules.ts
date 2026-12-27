@@ -139,6 +139,7 @@ export type Action =
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
   | { type: 'favor'; id: string }
+  | { type: 'team'; ids: string[] }
   | { type: 'battled'; won: boolean; day: number; /** The player it was against, if it was one. */ rival?: string }
   | { type: 'open'; got: string[] }
   | { type: 'won'; event: string; items: string[] }
@@ -253,6 +254,8 @@ function apply(save: Save, action: Action): Save {
       if (team.includes(action.id)) return { ...save, ...without(save, action.id) };
       return team.length >= STARTERS || !save.caught.some((c) => c.id === action.id) ? save : { ...save, team: [...team, action.id] };
     }
+    case 'team':
+      return { ...save, team: [...new Set(action.ids)].filter((id) => save.caught.some((c) => c.id === id)).slice(0, STARTERS) };
     case 'battled':
       return { ...addXp(save, battleXp(save.battles, action.day, action.won)), battles: afterBattle(save.battles, action.day, action.won, action.rival) };
     case 'open':

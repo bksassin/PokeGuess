@@ -1,11 +1,13 @@
 /**
- * Battles: five cards against five, one each round, every round about something else. Two rounds favor strong
+ * Battles: five cards against five, one each round. The rounds are always the same five: two favor strong
  * cards, two favor humble ones and one goes by type, so no single kind of team always wins.
  */
-import { shuffle, type Card } from './rules';
+import type { Card } from './rules';
 
-export type Challenge = 'big' | 'fresh' | 'rare' | 'small' | 'old' | 'common' | 'type';
-export const ROUNDS = 5;
+export type Challenge = 'big' | 'old' | 'type' | 'small' | 'rare';
+/** What each round is about, in order. */
+export const ORDER: Challenge[] = ['big', 'old', 'type', 'small', 'rare'];
+export const ROUNDS = ORDER.length;
 
 export interface Fighter { id: string; name: string; type: string; hp: number; year: number; /** 1 for common cards up to 5 for the rarest. */ rank: number; image: string; imageLarge: string }
 
@@ -26,22 +28,15 @@ const BEATS: Record<string, string[]> = {
 };
 const strong = (a: Fighter, b: Fighter) => !!BEATS[a.type]?.includes(b.type);
 
-interface Info { name: string; title: string; how: string; value: (f: Fighter) => string; by: (a: Fighter, b: Fighter) => number }
+interface Info { name: string; title: string; value: (f: Fighter) => string; by: (a: Fighter, b: Fighter) => number }
 /** `by` is above zero when the first card is ahead. */
 export const CHALLENGES: Record<Challenge, Info> = {
-  big: { name: 'Most HP', title: 'Most HP wins', how: 'HP is how much damage a card can take.', value: (f) => `${f.hp} HP`, by: (a, b) => a.hp - b.hp },
-  small: { name: 'Least HP', title: 'Least HP wins', how: 'Small Pokémon have their day here.', value: (f) => `${f.hp} HP`, by: (a, b) => b.hp - a.hp },
-  old: { name: 'Oldest', title: 'Oldest card wins', how: 'The earlier it was printed, the better.', value: (f) => `${f.year}`, by: (a, b) => b.year - a.year },
-  fresh: { name: 'Newest', title: 'Newest card wins', how: 'The later it was printed, the better.', value: (f) => `${f.year}`, by: (a, b) => a.year - b.year },
-  rare: { name: 'Rarest', title: 'Rarest card wins', how: 'From low to high: Common, Rare, Holo, Ultra, Secret.', value: (f) => RANKS[f.rank], by: (a, b) => a.rank - b.rank },
-  common: { name: 'Common', title: 'Most common card wins', how: 'From best to worst: Common, Rare, Holo, Ultra, Secret.', value: (f) => RANKS[f.rank], by: (a, b) => b.rank - a.rank },
-  type: { name: 'Type', title: 'Stronger type wins', how: 'Some types beat others, like Water beats Fire.', value: (f) => f.type, by: (a, b) => Number(strong(a, b)) - Number(strong(b, a)) },
+  big: { name: 'High HP', title: 'Highest HP wins', value: (f) => `${f.hp} HP`, by: (a, b) => a.hp - b.hp },
+  small: { name: 'Low HP', title: 'Lowest HP wins', value: (f) => `${f.hp} HP`, by: (a, b) => b.hp - a.hp },
+  old: { name: 'Oldest', title: 'Oldest card wins', value: (f) => `${f.year}`, by: (a, b) => b.year - a.year },
+  rare: { name: 'Rarest', title: 'Rarest card wins', value: (f) => RANKS[f.rank], by: (a, b) => a.rank - b.rank },
+  type: { name: 'Type', title: 'Stronger type wins', value: (f) => f.type, by: (a, b) => Number(strong(a, b)) - Number(strong(b, a)) },
 };
-
-export function pickChallenges(rng = Math.random): Challenge[] {
-  const two = (from: Challenge[]) => shuffle(from, rng).slice(0, 2);
-  return shuffle<Challenge>([...two(['big', 'fresh', 'rare']), ...two(['small', 'old', 'common']), 'type'], rng);
-}
 
 const beatenBy = (f: Fighter, others: Fighter[], c: Challenge) => others.filter((o) => CHALLENGES[c].by(f, o) > 0);
 /** How well a card does in a round against whichever of the others comes: cards beaten minus cards lost to. */
@@ -58,8 +53,20 @@ export function bestFor(free: Fighter[], others: Fighter[], c: Challenge): Fight
 export function advice(best: Fighter | null, others: Fighter[], c: Challenge): string {
   if (!best) return "None of these can win here. Send one you won't miss.";
   const beaten = beatenBy(best, others, c);
-  if (c === 'type') return `${best.name} is ${best.type}, which beats ${[...new Set(beaten.map((o) => o.type))].join(' and ')}.`;
-  return beaten.length === others.length ? `${best.name} beats all of theirs here.` : `${best.name} beats ${beaten.length} of their ${others.length} here.`;
+  if (c === 'type') return `${best.name}: ${best.type} beats ${[...new Set(beaten.map((o) => o.type))].join(' and ')}.`;
+  return `${best.name} beats ${beaten.length === others.length ? 'all' : `${beaten.length}`} of their cards.`;
+}
+
+/** A team with something for every round: the best card for each, out of those not taken yet. */
+export function balanced(cards: Fighter[]): Fighter[] {
+  const team: Fighter[] = [];
+  for (const c of ['rare', 'old', 'small', 'big', 'type'] as const) {
+    const free = cards.filter((f) => !team.includes(f));
+    const types = new Set(team.map((f) => f.type));
+    const best = c === 'type' ? free.find((f) => !types.has(f.type) && BEATS[f.type]) ?? free[0] : [...free].sort((a, b) => CHALLENGES[c].by(b, a))[0];
+    if (best) team.push(best);
+  }
+  return team;
 }
 
 const ORDERS: number[][] = [];
@@ -93,21 +100,20 @@ export function isWon(rounds: Round[], rng = Math.random): boolean {
 export function story({ challenge, mine, theirs, result }: Round): string {
   const { value } = CHALLENGES[challenge];
   if (!result) {
-    const same = challenge === 'type' ? `${mine.type} and ${theirs.type}: neither beats the other` : challenge === 'old' || challenge === 'fresh' ? `Both are from ${value(mine)}` : challenge === 'rare' || challenge === 'common' ? `Both are ${value(mine)}` : `Both have ${value(mine)}`;
+    const same = challenge === 'type' ? `${mine.type} and ${theirs.type}: neither beats the other` : challenge === 'old' ? `Both are from ${value(mine)}` : challenge === 'rare' ? `Both are ${value(mine)}` : `Both have ${value(mine)}`;
     return `${same}. No point.`;
   }
   const [up, down] = result > 0 ? [mine, theirs] : [theirs, mine];
-  const word = { big: 'is more than', small: 'is less than', old: 'is older than', fresh: 'is newer than', rare: 'is rarer than', common: 'is more common than', type: 'beats' }[challenge];
+  const word = { big: 'is more than', small: 'is less than', old: 'is older than', rare: 'is rarer than', type: 'beats' }[challenge];
   return `${value(up)} ${word} ${value(down)}.`;
 }
 
-/** Computer players, so there is always someone to battle. Five of their cards come along each time. */
-export interface Trainer { name: string; about: string; level: string; luck: number; cards: string[] }
-export const TRAINERS: Trainer[] = [
-  { name: 'Max', about: 'Small cards', level: 'Easy', luck: 40, cards: ['xy11-31', 'sm10-92', 'bw6-56', 'bw2-15', 'bw8-22', 'bw2-87', 'bw9-72', 'bw2-44'] },
-  { name: 'Ray', about: 'Old cards', level: 'Fair', luck: 8, cards: ['neo1-5', 'gym2-26', 'gym2-1', 'gym2-55', 'gym2-49', 'gym2-42', 'gym2-53', 'gym2-28'] },
-  { name: 'Vic', about: 'Rare cards', level: 'Fair', luck: 5, cards: ['sv3-216', 'sv8-216', 'sv8pt5-156', 'sv2-261', 'zsv10pt5-166', 'swsh11-199', 'swsh10-169', 'swsh4-174'] },
-  { name: 'June', about: 'A clever mix', level: 'Hard', luck: 1, cards: ['swsh1-80', 'swsh6-175', 'swsh12-180', 'base1-10', 'neo2-57', 'gym2-70', 'sv3-58', 'sm8-29'] },
+/** Bots to practice with. Five of their cards come along each time. The more `luck`, the worse they plan. */
+export interface Bot { level: string; luck: number; cards: string[] }
+export const BOTS: Bot[] = [
+  { level: 'Easy', luck: 40, cards: ['xy11-31', 'gym2-70', 'gym2-42', 'bw2-15', 'swsh12-180', 'gym2-53'] },
+  { level: 'Medium', luck: 6, cards: ['neo2-57', 'gym2-53', 'xy11-31', 'swsh6-175', 'swsh10-169', 'sm8-29', 'neo1-5'] },
+  { level: 'Hard', luck: 6, cards: ['swsh1-80', 'swsh6-175', 'swsh12-180', 'base1-10', 'neo2-57', 'gym2-70'] },
 ];
 /** Lent to whoever has fewer than five starters. */
 export const LOANERS = ['base1-58', 'swsh12-180', 'base1-46', 'xy11-31', 'sm10-92'];

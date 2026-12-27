@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cardIdOf, type Account, type Profile } from '../game/accounts';
-import { advice, BATTLE_XP, battleXp, beatsHowMany, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, paidLeft, pickChallenges, planFor, playOut, ROUNDS, story, tally, TRAINERS, type Challenge, type Fighter, type Round } from '../game/battle';
+import { advice, balanced, BATTLE_XP, battleXp, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, ORDER, paidLeft, planFor, playOut, ROUNDS, story, tally, BOTS, type Challenge, type Fighter, type Round } from '../game/battle';
 import { cardsOf } from '../game/cards';
 import type { Visit } from '../game/online';
 import { packsBetween, levelOf } from '../game/rewards';
@@ -12,7 +12,9 @@ import { Zoom } from './Zoom';
 
 export interface Foe { name: string; about: string; avatar: string | null; frame?: string; luck: number; /** Card ids. */ cards: string[]; /** The player's id. Leaving goes back to where their card was opened. */ player?: string }
 const faceOf = (id: string) => `https://images.pokemontcg.io/${id.replace('-', '/')}.png`;
-const FOES: Foe[] = TRAINERS.map((t) => ({ name: t.name, about: t.about, avatar: faceOf(t.cards[0]), luck: t.luck, cards: t.cards }));
+/** A robot's face, so nobody takes a bot for a player. */
+const BOT_FACE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#23454a"/><path d="M24 9v6" stroke="#a6ecd2" stroke-width="3"/><circle cx="24" cy="8" r="3" fill="#ffcb1f"/><rect x="10" y="15" width="28" height="22" rx="6" fill="#a6ecd2"/><circle cx="18" cy="25" r="3.500" fill="#17292e"/><circle cx="30" cy="25" r="3.500" fill="#17292e"/><path d="M18 32h12" stroke="#17292e" stroke-width="2.500"/></svg>')}`;
+const FOES: Foe[] = BOTS.map((b) => ({ name: `${b.level} bot`, about: 'Practice bot', avatar: BOT_FACE, luck: b.luck, cards: b.cards }));
 /** Another player's saved starters. The game picks which card goes where for them. */
 export const foeOf = (p: Account & Profile): Foe => ({ name: p.name, about: p.level ? `Level ${p.level}` : 'Player', avatar: p.avatar, frame: p.frame, luck: 3, cards: (p.team ?? []).flatMap((url) => cardIdOf(url) ?? []), player: p.uid });
 
@@ -38,6 +40,8 @@ export function useBattle(save: Save, finish: (won: boolean, rival?: string) => 
   const [foe, setFoe] = useState<Foe | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Whether the team is being picked. */
+  const [picking, setPicking] = useState(false);
   const asked = useRef(0);
 
   const start = useCallback((next: Foe) => {
@@ -47,20 +51,20 @@ export function useBattle(save: Save, finish: (won: boolean, rival?: string) => 
     setFailed(false);
     const theirs = next.player ? next.cards : shuffle(next.cards).slice(0, ROUNDS);
     Promise.all([five(teamOf(save), save), five(theirs)]).then(([mine, others]) => {
-      if (mark === asked.current) setMatch({ mine, theirs: others, rounds: pickChallenges(), plan: Array(ROUNDS).fill(null), at: 0, played: null, step: 0, won: false, xp: 0, level: '' });
+      if (mark === asked.current) setMatch({ mine, theirs: others, rounds: ORDER, plan: Array(ROUNDS).fill(null), at: 0, played: null, step: 0, won: false, xp: 0, level: '' });
     }, () => { if (mark === asked.current) setFailed(true); });
   }, [save]);
-  const leave = useCallback(() => { asked.current++; setFoe(null); setMatch(null); setFailed(false); }, []);
+  const leave = useCallback(() => { asked.current++; setPicking(false); setFoe(null); setMatch(null); setFailed(false); }, []);
 
   const change = (part: Partial<Match>) => setMatch((m) => m && { ...m, ...part });
-  const look = (at: number) => { play('tap'); change({ at }); };
-  /** Sends a card to the round being filled, taking it from another round if it was there. */
+  /** Chooses a round to fill. A card already there goes back to the hand. */
+  const look = (at: number) => { play('tap'); if (match) change({ at, plan: match.plan.map((p, i) => (i === at ? null : p)) }); };
+  /** Sends a card from the hand to the round being filled, and moves on to the next open one. Every card goes once. */
   const send = (card: number) => {
-    if (!match) return;
+    if (!match || match.plan.includes(card) || match.plan[match.at] !== null) return;
     play('tap');
-    const plan = match.plan.map((p, i) => (i === match.at ? (p === card ? null : card) : p === card ? null : p));
-    const after = plan[match.at] === null ? match.at : [...plan.keys()].map((i) => (match.at + 1 + i) % ROUNDS).find((i) => plan[i] === null) ?? match.at;
-    change({ plan, at: after });
+    const plan = match.plan.map((p, i) => (i === match.at ? card : p));
+    change({ plan, at: [...plan.keys()].map((i) => (match.at + 1 + i) % ROUNDS).find((i) => plan[i] === null) ?? match.at });
   };
   const fill = () => { if (match) { play('hint'); change({ plan: planFor(match.mine, match.theirs, match.rounds) }); } };
   const fight = () => {
@@ -80,7 +84,7 @@ export function useBattle(save: Save, finish: (won: boolean, rival?: string) => 
     if (to < ROUNDS) sound(match.played[to]);
     else play(match.won ? 'badge' : 'streakLost');
   };
-  return { foe, match, failed, start, leave, look, send, fill, fight, next };
+  return { picking, setPicking, foe, match, failed, start, leave, look, send, fill, fight, next };
 }
 type Playing = ReturnType<typeof useBattle>;
 
@@ -91,15 +95,24 @@ const Wait = ({ failed, retry }: { failed: boolean; retry: () => void }) => (
   <div className="screen screen-wait" role="status">{failed ? <><p>The cards can't be reached right now.</p><button className="key key-white" onClick={retry}>Try again</button></> : <><i className="ball" /><p>Getting the cards…</p></>}</div>
 );
 
-interface MainProps { save: Save; battle: Playing; me: { avatar: string | null; frame?: string } }
+interface MainProps { save: Save; battle: Playing; me: { avatar: string | null; frame?: string }; pickTeam: (ids: string[], note?: string) => void }
 
 /** Left page: your team, then their five, then each round. */
-export function BattleMain({ save, battle: { foe, match, failed, start }, me }: MainProps) {
+export function BattleMain({ save, battle: { foe, match, failed, start, picking, setPicking }, me, pickTeam }: MainProps) {
+  if (!foe && picking) {
+    const team = (save.team ?? []).flatMap((id) => save.caught.find((c) => c.id === id) ?? []);
+    return (
+      <div className="screen battle-home battle-picking">
+        <h2>Your team</h2>
+        <ul className="five">{Array.from({ length: STARTERS }, (_, i) => { const c = team[i]; return <li key={c?.id ?? i}>{c ? <button onClick={() => pickTeam(team.filter((x) => x !== c).map((x) => x.id))} aria-label={`Take ${c.name} out`}><figure className="slot"><img src={c.image} alt="" /><em>×</em></figure><b>{c.hp} HP</b></button> : <><figure className="slot battle-empty">{i + 1}</figure><b>Empty</b></>}</li>; })}</ul>
+      </div>
+    );
+  }
   if (!foe) {
     const own = (save.team ?? []).filter((id) => save.caught.some((c) => c.id === id)), record = save.battles ?? noBattles;
     return (
       <div className="screen battle-home">
-        <h2>Your team</h2>
+        <h2>Your team {!picking && save.caught.length > 0 && <button className="battle-change" onClick={() => { play('tap'); setPicking(true); }}>{own.length ? 'Change' : 'Pick'}</button>}</h2>
         <ul className="five">{teamOf(save).map((id) => { const c = save.caught.find((x) => x.id === id); return <li key={id}><figure className="slot"><img src={c?.image ?? faceOf(id)} alt="" /></figure><b>{own.includes(id) ? 'Starter' : 'Lent'}</b></li>; })}</ul>
         <dl className="player-facts">{([['Won', record.won], ['Lost', record.lost], ['Best streak', record.best]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
@@ -110,7 +123,7 @@ export function BattleMain({ save, battle: { foe, match, failed, start }, me }: 
     const at = match.rounds[match.at];
     return (
       <div className="screen battle-foe">
-        <div className="battle-who"><Avatar src={foe.avatar} frame={foe.frame} /><div><h2>{foe.name}</h2><p>Their order is a secret.</p></div></div>
+        <div className="battle-who"><Avatar src={foe.avatar} frame={foe.frame} /><div><h2>{foe.name}</h2><p>{foe.player ? 'Their order is a secret.' : 'A computer player to practice with.'}</p></div></div>
         <Five team={match.theirs} at={at} />
       </div>
     );
@@ -143,11 +156,12 @@ const Score = ({ mine, theirs, foe, me }: { mine: number; theirs: number; foe: F
   <div className="battle-score"><div><Avatar src={me.avatar ?? faceOf('base1-58')} frame={me.avatar ? me.frame : undefined} />You</div><b aria-label={`${mine} to ${theirs}`}>{mine} : {theirs}</b><div><Avatar src={foe.avatar} frame={foe.frame} /><span>{foe.name}</span></div></div>
 );
 
-interface SideProps extends MainProps { day: number; toCards: () => void; toRanks: () => void; done: () => void }
+interface SideProps extends MainProps { day: number; toRanks: () => void; done: () => void }
 
 /** Right page: whom to battle, the plan with its hints, and how it went. */
-export function BattleSide({ save, battle, me, day, toCards, toRanks, done }: SideProps) {
+export function BattleSide({ save, battle, me, day, pickTeam, toRanks, done }: SideProps) {
   const { foe, match } = battle;
+  if (!foe && battle.picking) return <TeamSide save={save} change={pickTeam} done={() => { play('hint'); battle.setPicking(false); }} />;
   if (!foe) {
     const own = (save.team ?? []).length, left = paidLeft(save.battles, day);
     return (
@@ -155,10 +169,11 @@ export function BattleSide({ save, battle, me, day, toCards, toRanks, done }: Si
         <h2>Battle</h2>
         <div className="scroll" tabIndex={0}>
           <p>{left ? `Win the most of five rounds. ${BATTLE_XP.won} XP, ${left} left today.` : "You've earned all of today's battle XP. Battle on for your record!"}</p>
-          {own < STARTERS && <p className="battle-tip">{save.caught.length > own ? <><button onClick={toCards}>Pick your five starters</button> to be battle ready.</> : "Catch cards to build your own team."}</p>}
-          <ul>{FOES.map((f, i) => <li key={f.name}><button onClick={() => { play('tap'); battle.start(f); }}><Avatar src={f.avatar} /><span>{f.name} <b>{TRAINERS[i].level}</b><small>{f.about}</small></span></button></li>)}</ul>
+          {own < STARTERS && <p className="battle-tip">{save.caught.length ? <><button onClick={() => { play('tap'); battle.setPicking(true); }}>Pick your five starters</button> to be battle ready.</> : "Catch cards to build your own team."}</p>}
+          <h3>Practice with a bot</h3>
+          <ul>{FOES.map((f, i) => <li key={f.name}><button onClick={() => { play('tap'); battle.start(f); }} aria-label={`Practice against the ${f.name}`}><Avatar src={f.avatar} /><span>{BOTS[i].level}</span></button></li>)}</ul>
         </div>
-        <div className="actions"><button className="key key-white" onClick={toRanks}>Find a player to battle</button></div>
+        <div className="actions"><button className="key key-yellow" onClick={toRanks}>Battle a real player</button></div>
       </div>
     );
   }
@@ -183,30 +198,50 @@ export function BattleSide({ save, battle, me, day, toCards, toRanks, done }: Si
       </div>
     );
   }
-  const at = match.rounds[match.at], info = CHALLENGES[at], ready = !match.plan.includes(null);
-  // The hint goes by the cards still free, and the one already in this round.
-  const free = match.mine.filter((_, i) => { const round = match.plan.indexOf(i); return round < 0 || round === match.at; });
-  const best = bestFor(free, match.theirs, at);
+  const at = match.rounds[match.at], info = CHALLENGES[at], open = match.plan.filter((p) => p === null).length;
+  const best = bestFor(match.mine.filter((_, i) => !match.plan.includes(i)), match.theirs, at);
   return (
     <div className="panel battle-plan">
-      <ol className="battle-tabs" aria-label="Rounds">
-        {match.rounds.map((c, i) => { const card = match.plan[i]; return <li key={c} data-now={i === match.at}><button aria-pressed={i === match.at} onClick={() => battle.look(i)}><span>{CHALLENGES[c].name}</span><i style={card === null ? undefined : { backgroundImage: `url("${match.mine[card].image}")` } as CSSProperties} data-set={card !== null}>{card === null ? i + 1 : ''}</i></button></li>; })}
+      <ol className="battle-slots" aria-label="Rounds">
+        {match.rounds.map((c, i) => {
+          const card = match.plan[i], f = card === null ? null : match.mine[card];
+          return <li key={c}><button data-now={!!open && i === match.at} onClick={() => battle.look(i)} aria-label={`Round ${i + 1}, ${CHALLENGES[c].name}: ${f ? `${f.name}. Tap to take it back` : 'empty'}`}><span>{CHALLENGES[c].name}</span>{f ? <img src={f.image} alt="" /> : <i>{i + 1}</i>}</button></li>;
+        })}
       </ol>
-      <div className="battle-how"><h2>{info.title}</h2><p>{info.how}</p></div>
-      <ul className="five battle-hand">
-        {match.mine.map((f, i) => {
-          const round = match.plan.indexOf(i), beats = beatsHowMany(f, match.theirs, at);
-          return (
-            <li key={f.id}><button onClick={() => battle.send(i)} data-used={round >= 0 && round !== match.at} data-here={round === match.at} data-best={f === best}
-              aria-label={`${f.name}, ${info.value(f)}, beats ${beats} of ${ROUNDS}${f === best ? ', best pick' : ''}${round >= 0 ? `, in round ${round + 1}` : ''}`}>
-              <figure className="slot"><img src={f.image} alt="" />{round >= 0 && <em>{round + 1}</em>}{f === best && <span className="slot-star">★</span>}</figure>
-              <b>{info.value(f)}</b><small>Beats {beats}</small>
+      <div className="battle-how" aria-live="polite">
+        {open ? <><h2>{match.at + 1}. {info.title} <small>Tap a card</small></h2><p>{best && <i>★</i>}{advice(best, match.theirs, at)}</p></>
+          : <><h2>Ready!</h2><p>Changed your mind? Tap a card above to take it back.</p></>}
+      </div>
+      {open > 0 && (
+        <ul className="five battle-hand" aria-label="Your cards">
+          {match.mine.map((f, i) => match.plan.includes(i) ? <li key={f.id} className="battle-gone" /> : (
+            <li key={f.id}><button onClick={() => battle.send(i)} data-best={f === best} aria-label={`Send ${f.name}, ${info.value(f)}${f === best ? ', best pick' : ''}`}>
+              <figure className="slot"><img src={f.image} alt="" />{f === best && <span className="slot-star">★</span>}</figure><b>{info.value(f)}</b>
             </button></li>
-          );
+          ))}
+        </ul>
+      )}
+      <div className="actions"><button className="key key-white" onClick={battle.fill}>Pick for me</button><button className="key key-yellow" disabled={open > 0} onClick={battle.fight}>{open ? `${open} to go` : 'Battle!'}</button></div>
+    </div>
+  );
+}
+
+/** Puts the five starters together with one tap a card. */
+function TeamSide({ save, change, done }: { save: Save; change: (ids: string[], note?: string) => void; done: () => void }) {
+  const team = save.team ?? [], full = team.length >= STARTERS;
+  return (
+    <div className="panel battle-team">
+      <h2>Your cards <small>{team.length} of {STARTERS} picked</small></h2>
+      <p>{full ? 'Your team is ready! Tap a picked card to take it out.' : 'Tap a card to add it. Mix high HP, low HP, old and rare cards.'}</p>
+      <ul className="five scroll" tabIndex={0}>
+        {save.caught.map((c) => {
+          const on = team.includes(c.id);
+          return <li key={c.id}><button aria-pressed={on} onClick={() => (on ? change(team.filter((id) => id !== c.id)) : full ? change(team, 'Take one out first') : change([...team, c.id]))} aria-label={`${c.name}, ${c.hp} HP, ${c.year}`}>
+            <figure className="slot"><img src={c.image} alt="" loading="lazy" />{on && <em>✓</em>}</figure><b>{c.hp} HP</b><small>{c.year}</small>
+          </button></li>;
         })}
       </ul>
-      <p className="battle-hint" aria-live="polite">{best && <i>★</i>}{advice(best, match.theirs, at)}</p>
-      <div className="actions"><button className="key key-white" onClick={battle.fill}>Pick for me</button><button className="key key-yellow" disabled={!ready} onClick={battle.fight}>{ready ? 'Battle!' : `${match.plan.filter((p) => p !== null).length} of ${ROUNDS} set`}</button></div>
+      <div className="actions"><button className="key key-white" onClick={() => change(balanced(save.caught.map(fighterOf)).map((f) => f.id))}>Pick for me</button><button className="key key-yellow" onClick={done}>Done</button></div>
     </div>
   );
 }

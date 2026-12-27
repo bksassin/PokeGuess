@@ -213,6 +213,8 @@ export default function App() {
     play(on ? 'hint' : 'tap');
   };
 
+  const pickTeam = (ids: string[], note?: string) => { if (note) setToast(note); dispatch({ type: 'team', ids }); play('tap'); };
+
   /** Sends an action to the rules, with the matching sound. */
   const act = useCallback((action: Action) => {
     if (action.type === 'answer' && run?.question) {
@@ -333,7 +335,7 @@ export default function App() {
     menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
   }, []);
   /** One step back: out of what is opened on this page first, then to the page before. */
-  const inner = page === 'battle' ? battle.foe && !battle.foe.player && battle.leave : page === 'dex' ? (book === 'pokemon' ? species && (() => setSpecies(null)) : setCard ? () => setSetCard(null) : openedSet && (() => setOpenedSet(null)))
+  const inner = page === 'battle' ? ((battle.foe ? !battle.foe.player : battle.picking) && battle.leave) : page === 'dex' ? (book === 'pokemon' ? species && (() => setSpecies(null)) : setCard ? () => setSetCard(null) : openedSet && (() => setOpenedSet(null)))
     : page === 'admin' && tool && !making && trail.at(-1) !== 'events' && (() => setTool(null));
   const canBack = open && (!!inner || trail.length > 0);
   const back = () => {
@@ -345,7 +347,7 @@ export default function App() {
     setTrail(trail.slice(0, -1));
   };
   useBack(open, shut);
-  useBack(canBack, back, `${trail.length} ${page} ${species} ${openedSet} ${setCard} ${tool} ${battle.foe?.name}`);
+  useBack(canBack, back, `${trail.length} ${page} ${species} ${openedSet} ${setCard} ${tool} ${battle.foe?.name} ${battle.picking}`);
   useBack(!!soundAt, () => setSoundAt(null));
 
   useEffect(() => {
@@ -453,7 +455,7 @@ export default function App() {
     : page === 'packs' ? (revealing ? null : 100)
     : page === 'modes' ? (mode === 'sets' ? 76 : null)
     : page === 'account' ? (account || user.newcomer ? 92 : null)
-    : page === 'battle' ? (battle.match && !battle.match.played && layout?.portrait ? 182 : null)
+    : page === 'battle' ? (((battle.match && !battle.match.played) || (battle.picking && !battle.foe)) && layout?.portrait ? 176 : null)
     : page === 'admin' ? 112 : page === 'ranks' ? 72 : page === 'cards' && save.caught.length > 5 ? 72
     : page === 'trainer' && save.history.length > 0 ? 104 : null;
   // Browsing gets the room; a card that was picked gets the screen.
@@ -466,7 +468,7 @@ export default function App() {
     play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
     wanted: <WantedMain save={save} day={day} />,
-    battle: <BattleMain {...{ save, battle }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} />,
+    battle: <BattleMain {...{ save, battle, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} />,
     dex: (book === 'pokemon' && species) || (book === 'sets' && openedSet)
       ? book === 'sets' ? <SetsMain found={save.found} set={openedSet} cardId={setCard} /> : <PokedexMain {...{ found: save.found, region, chosen: species, setRegion }} />
       : (
@@ -487,7 +489,7 @@ export default function App() {
     play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); go('ranks'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
     modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     wanted: <WantedSide {...{ save, day }} openPacks={showPacks} classic={() => { setMode('classic'); go('modes'); }} sets={() => { setMode('sets'); go('modes'); }} />,
-    battle: <BattleSide {...{ save, battle, day }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} toCards={() => go('cards')} toRanks={() => { setBoard('best'); go('ranks'); }} done={() => { play('tap'); if (battle.foe?.player && trail.length) back(); else battle.leave(); }} />,
+    battle: <BattleSide {...{ save, battle, day, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} toRanks={() => { setBoard('best'); go('ranks'); }} done={() => { play('tap'); if (battle.foe?.player && trail.length) back(); else battle.leave(); }} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,
@@ -528,7 +530,7 @@ export default function App() {
       {party > 0 && <Confetti key={party} />}
       {open && page === 'battle' && battle.match?.won && battle.match.step >= 5 && <Confetti />}
       {win && <EventWon key={win.event.id} win={win} avatar={account?.avatar ?? null} done={() => setWin(null)} show={() => openTo('packs')} />}
-      {visits.length > 0 && !open && !win && <VisitsNews visits={visits} short={(save.team ?? []).length < STARTERS} done={seen} toCards={() => openTo('cards')} />}
+      {visits.length > 0 && !open && !win && <VisitsNews visits={visits} short={(save.team ?? []).length < STARTERS} done={seen} toCards={() => { if (!save.caught.length) return openTo('cards'); openTo('battle'); battle.setPicking(true); }} />}
       {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} done={() => setPlayer(null)} battle={(p) => { setPlayer(null); openTo('battle'); battle.start(foeOf(p)); }} />}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
