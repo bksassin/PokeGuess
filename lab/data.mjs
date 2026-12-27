@@ -1,0 +1,5 @@
+// Splits the captured game screens into pictures and positions.
+import fs from 'node:fs'; const S = process.argv[2] + '/mock/', out = {};
+for (const [v, W] of [['Phone', 360], ['Computer', 1366]]) { const geo = JSON.parse(fs.readFileSync(`${S}geo-${W}.json`)); out[v] = {};
+  for (const set of ['c2', 'c3', 'c4']) for (const n of [0, 1]) { const o = JSON.parse(fs.readFileSync(`${S}${set}-${W}-${n}.json`)); for (const st in o) { const { pics, ...rest } = o[st], ids = Object.keys(pics); if (set === 'c2') for (const id of ids) if (fs.existsSync(`${S}reds2.json`) && JSON.parse(fs.readFileSync(`${S}reds2.json`))[id]) delete pics[id]; for (const id in pics) fs.writeFileSync(`lab/pics/${W}-${st}-${id}.webp`, Buffer.from(pics[id].split(',')[1], 'base64')); const f = rest.rects.find((r) => r.p === 'body').w / geo[st].body.svg[0]; (out[v][st] ??= []).push({ ...rest, f, lines: { body: geo[st].body.pts, in: geo[st].in.pts }, ids: Object.keys(pics) }); } } }
+fs.writeFileSync('lab/shots.json', JSON.stringify(out)); fs.copyFileSync(S + 'faces.json', 'lab/faces.json'); console.log(fs.readdirSync('lab/pics').length, 'pictures');

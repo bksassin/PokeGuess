@@ -1,0 +1,7 @@
+// Builds the preview pages into lab/site/color-test.
+import fs from 'node:fs'; import esbuild from 'esbuild';
+const out = 'lab/site/color-test'; fs.rmSync('lab/site', { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const o = await esbuild.build({ stdin: { contents: `import '@fontsource/jersey-15/400.css';import '@fontsource/barlow-semi-condensed/500.css';import '@fontsource/barlow-semi-condensed/700.css';import './src/styles.css';import './lab/app.css';import './lab/app';`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, minify: true, write: false, outdir: 'out', format: 'iife', jsx: 'automatic', loader: { '.woff': 'dataurl', '.woff2': 'dataurl' }, define: { 'process.env.NODE_ENV': '"production"' }, target: 'es2022' });
+const stamp = Date.now().toString(36); for (const f of o.outputFiles) fs.writeFileSync(`${out}/app-${stamp}.${f.path.endsWith('.js') ? 'js' : 'css'}`, f.contents);
+for (const p of ['index', 'frames', 'sets', 'audit']) fs.writeFileSync(`${out}/${p}.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PokéGuess cosmetics</title><link rel="stylesheet" href="/color-test/app-${stamp}.css"><body><div id="root"></div><script src="/color-test/app-${stamp}.js"></script></body></html>`);
+fs.cpSync('lab/pics', `${out}/pics`, { recursive: true }); console.log('built', o.outputFiles.map((f) => Math.round(f.contents.length / 1024) + ' KB').join(', '));
