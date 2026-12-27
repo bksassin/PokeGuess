@@ -20,6 +20,7 @@ export const Gift = icon('M4 12h16v9H4zM3 7.500h18V12H3zM12 7.500V21M12 7.500C8 
 export const Trophy = icon('M7 3h10v7a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.500 5 3.800 5M17 5h3.500c0 3.500-1.500 5-3.800 5M12 15v5M8 20.500h8');
 export const Person = icon('M12 3.500a4.300 4.300 0 1 0 .01 0M4 21c.5-5 4-7 8-7s7.500 2 8 7');
 
+export const Crown = () => <svg className="crown" viewBox="0 0 24 16" fill="currentColor" aria-hidden="true"><path d="M2 15L0.500 3l6 4.500L12 0l5.500 7.500 6-4.500L22 15z" /></svg>;
 export const Star = () => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 1.500l3.200 7 7.600.800-5.700 5.100 1.600 7.500L12 18l-6.700 3.900 1.600-7.500L1.200 9.300l7.600-.800z" /></svg>;
 
 export const Ball = ({ empty = false }: { empty?: boolean }) => (

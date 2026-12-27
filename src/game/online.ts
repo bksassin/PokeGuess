@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore/lite';
 import { completeSave, profileOf, rememberEmail, type Account, type Profile } from './accounts';
 import { DAILY_CARDS, FIRST_DAY } from './daily';
+import { weekDays, weekOf } from './wanted';
 import { complete, fetchEvents, total, type GameEvent, type Photos } from './events';
 import { MAX_PER_CARD, type Save } from './rules';
 
@@ -148,17 +149,21 @@ export async function forgetVisits(ids: string[]) {
 
 /** The board of wins against other players, asked for in place of an event's. */
 export const BATTLES = 'battles';
+/** The board of a week, by the number `weekOf` gives. */
+export const weekBoard = (week: number) => `week:${week}`;
 export interface Rank { id: string; name: string; avatar: string; frame?: string; score: number }
-export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null; /** The player's own total in an event. */ mine?: number }
+export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null; /** The player's own total in a week or an event. */ mine?: number }
 
-/** The all-time board (null), the one for battles, the board of a day (its number) or that of an event (its id). */
+/** The all-time board (null), the one for battles, the board of a day (its number), of a week (`weekBoard`) or of an event (its id). */
 export async function fetchBoard(day: number | string | null, me: { uid: string; score: number } | null): Promise<Board> {
   const people = day === null || day === BATTLES, by = day === BATTLES ? 'rank' : 'score';
-  const event = typeof day === 'string' && !people;
-  const place = collection(db, people ? 'trainers' : event ? 'standings' : 'dailies');
-  const which: QueryConstraint[] = people ? [] : [where(event ? 'event' : 'day', '==', day)];
-  if (event && me) me = { uid: me.uid, score: (await getDoc(doc(db, 'standings', `${day}_${me.uid}`))).data()?.score ?? 0 };
-  const mine = event ? me?.score : undefined;
+  // Weeks and events add up several Dailies, so the player's own total is looked up too.
+  const added = typeof day === 'string' && !people, week = added && day.startsWith('week:') ? Number(day.slice(5)) : null;
+  const name = people ? 'trainers' : !added ? 'dailies' : week === null ? 'standings' : 'weeks';
+  const place = collection(db, name);
+  const which: QueryConstraint[] = people ? [] : [where(!added ? 'day' : week === null ? 'event' : 'week', '==', week ?? day)];
+  if (added && me) me = { uid: me.uid, score: (await getDoc(doc(db, name, `${week ?? day}_${me.uid}`))).data()?.score ?? 0 };
+  const mine = added ? me?.score : undefined;
   const found = await getDocs(query(place, ...which, where(by, '>', 0), orderBy(by, 'desc'), limit(25)));
   const top = found.docs.map((d) => ({ id: people ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data()[by] }) as Rank);
   if (!people && top.length) {
@@ -175,13 +180,23 @@ export async function fetchBoard(day: number | string | null, me: { uid: string;
   return { top, place: above.data().count + 1, mine };
 }
 
-/** A player's results on the days of an event, straight from the Dailies. */
-async function resultsIn({ from, to }: GameEvent, uid: string): Promise<{ score: number; marks: string }[]> {
+/** A player's results on the days of a week or an event, straight from the Dailies. */
+async function resultsIn({ from, to }: Pick<GameEvent, 'from' | 'to'>, uid: string): Promise<{ score: number; marks: string }[]> {
   const ids = Array.from({ length: to - from + 1 }, (_, i) => `${from + i}_${uid}`);
   // Thirty at a time is the most Firestore looks up at once.
   const parts = await Promise.all([ids.slice(0, 30), ids.slice(30)].filter((p) => p.length)
     .map((part) => getDocs(query(collection(db, 'dailies'), where(documentId(), 'in', part), limit(30)))));
   return parts.flatMap((p) => p.docs.map((d) => d.data() as { score: number; marks: string }));
+}
+
+/** Brings the player's total for the week of a day up to date. */
+export async function postWeek(uid: string, day: number) {
+  const week = weekOf(day), results = await resultsIn(weekDays(week), uid);
+  if (!results.length) return;
+  const place = doc(db, 'weeks', `${week}_${uid}`), score = results.reduce((sum, r) => sum + r.score, 0), was = (await getDoc(place)).data();
+  if (was?.score === score && was.days === results.length) return;
+  const known = (await getDoc(doc(db, 'trainers', uid))).data()!;
+  await setDoc(place, { week, uid, name: known.name, avatar: known.avatar, ...(known.frame && { frame: known.frame }), score, days: results.length });
 }
 
 /** Brings the player's total up to date in every event that is on. */
@@ -266,6 +281,13 @@ export async function deleteAccount(uid: string) {
     }
   }
   const totals = await getDocs(query(collection(db, 'standings'), where('uid', '==', uid), limit(100)));
+  for (;;) {
+    const weeks = await getDocs(query(collection(db, 'weeks'), where('uid', '==', uid), limit(100)));
+    if (weeks.empty) break;
+    const old = writeBatch(db);
+    weeks.docs.forEach((d) => old.delete(d.ref));
+    await old.commit();
+  }
   const mine = await getDoc(doc(db, 'trainers', uid));
   const batch = writeBatch(db);
   totals.docs.forEach((d) => batch.delete(d.ref));

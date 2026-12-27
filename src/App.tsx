@@ -18,22 +18,25 @@ import type { Making, Tool } from './ui/Admin';
 import { phaseOf, unclaimed, whenText } from './game/events';
 import { Back, Calendar, Cards, Close, DexBook, Gift, Help, Person, SoundOff, SoundOn, Trophy } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
-import { BadgeWon, Confetti } from './ui/celebrate';
+import { BadgeWon, Confetti, RegionWon } from './ui/celebrate';
 import { useLayout } from './ui/layout';
 import { Signs } from './ui/Signs';
 import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
 import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
-import { stillWanted } from './game/wanted';
+import { stillWanted, weekOf } from './game/wanted';
+import { duePrize, type RegionPrize } from './game/regions';
 import { WantedMain, WantedSide } from './ui/Wanted';
 import { PlayerCard } from './ui/PlayerCard';
 import { BattleMain, BattleSide, foeOf, lacking, useBattle, useVisits, VisitsNews } from './ui/Battle';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
-import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
+import { addFound, countFound, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
-import { PlayMain, PlaySide, heatOf, isRecord, rarityName } from './ui/Play';
+import { PlayMain, PlaySide, heatOf, isRecord, rarityName, type Thrown } from './ui/Play';
+import { calm, CATCH_MS } from './ui/Catch';
 
+const TrainerCard = lazy(() => import('./ui/TrainerCard'));
 const Admin = lazy(() => import('./ui/Admin'));
 const AdminMenu = lazy(() => import('./ui/Admin').then((m) => ({ default: m.AdminMenu })));
 
@@ -46,14 +49,13 @@ const TINTS: Record<string, string> = {
 
 const blankDraft = (): Draft => ({ name: '', avatar: AVATARS[0] });
 
-/** The name of the region or set that naming this card finishes, if it does. */
+/** The name of the set that naming this card finishes, if it does. Regions have their own prizes. */
 function completes(save: Save, card: Card): string | null {
   const found = addFound(save.found, card);
   if (found === save.found) return null;
   const set = setById(setIdOf(card.id));
   if (set && foundBySet(found).get(set.id)!.size === set.cards) return set.name;
-  const region = REGIONS[regionOf(card.dex)];
-  return !save.found[card.dex] && countFound(found, region.from, region.to) === region.to - region.from + 1 ? region.name : null;
+  return null;
 }
 
 const modeOf = (save: Save): Mode => (save.run?.set !== undefined ? 'sets' : save.run?.region !== undefined ? 'generation' : 'classic');
@@ -99,6 +101,7 @@ export default function App() {
   const [soundAt, setSoundAt] = useState<{ top: number; right: number } | null>(null);
   const room = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [thrown, setThrown] = useState<Thrown | null>(null);
   const sideRef = useRef<HTMLDivElement>(null);
   const layout = useLayout(room);
   const boot = useBoot();
@@ -198,6 +201,24 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [party]);
 
+  /** A region prize being celebrated. Prizes for what was found before there were any arrive the same way. */
+  const [reached, setReached] = useState<RegionPrize | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const due = duePrize(save);
+  const readyForPrize = !!due && !boot.on && !reached && !won && (account?.uid ?? null) === save.owner;
+  useEffect(() => {
+    if (!readyForPrize) return;
+    // Let the "correct" sound finish first.
+    const timer = setTimeout(() => { dispatch({ type: 'region' }); setReached(due); setParty(Date.now()); }, 700);
+    return () => clearTimeout(timer);
+  }, [readyForPrize, due?.id]);
+  useEffect(() => {
+    if (!reached) return;
+    const fanfare = setTimeout(() => play('badge'), 900);
+    const timer = setTimeout(() => setReached(null), 4200);
+    return () => { clearTimeout(fanfare); clearTimeout(timer); };
+  }, [reached]);
+
   const wear = useCallback((avatar: string, note = 'Avatar changed') => {
     if (!account) return;
     user.wear(avatar);
@@ -242,9 +263,11 @@ export default function App() {
       }
     } else if (action.type === 'start') play('restart');
     else if (action.type === 'daily') play('restart');
-    else if (action.type === 'hint' || action.type === 'catch') play(action.type);
+    else if (action.type === 'hint') play('hint');
+    // The ball makes its own sounds.
+    else if (action.type === 'catch') { if (run?.question) setThrown({ id: run.question.card.id, at: Date.now() }); }
     else play('tap');
-    if (action.type === 'catch' && (save.team ?? []).length < STARTERS) setToast('Caught! Pick your starters');
+    if (action.type === 'catch' && (save.team ?? []).length < STARTERS) setTimeout(() => setToast('Caught! Pick your starters'), calm() ? 0 : CATCH_MS);
     dispatch(action);
     // An avatar from a caught card lasts as long as the card is kept.
     const gone = action.type === 'release' ? action.id : action.type === 'catch' ? action.release : undefined;
@@ -385,8 +408,13 @@ export default function App() {
   const chosen = save.caught.find((c) => c.id === picked) ?? save.caught.at(-1) ?? null;
 
   const dailyScore = save.daily?.day === day && save.daily.marks!.length === 10 ? save.daily.score : 0;
-  const myScore = board === 'daily' ? dailyScore : board === 'battles' ? save.battles?.rank ?? 0 : save.best;
-  const ranks = useBoard(open && page === 'ranks', board === 'daily' ? day : board === 'battles' ? 'battles' : null, account?.uid ?? null, myScore, user.flush);
+  const myScore = board === 'daily' || board === 'week' ? dailyScore : board === 'battles' ? save.battles?.rank ?? 0 : save.best;
+  const flushWeek = useCallback(async () => {
+    await user.flush();
+    // Counts Dailies from before there was a board for the week too.
+    if (account) await import('./game/online').then((net) => net.postWeek(account.uid, day)).catch((e) => console.warn(e));
+  }, [user.flush, account?.uid, day]);
+  const ranks = useBoard(open && page === 'ranks', board === 'daily' ? day : board === 'week' ? `week:${weekOf(day)}` : board === 'battles' ? 'battles' : null, account?.uid ?? null, myScore, board === 'week' ? flushWeek : user.flush);
 
   const happening = useEvents(!boot.on, open && page === 'events', day, account?.uid ?? null);
   const { event } = happening;
@@ -470,7 +498,7 @@ export default function App() {
   // Leaderboards and events are side by side, so changing between them isn't a step.
   const tabs = <BoardTabs at={page === 'events' ? 'events' : board} go={(to) => { if (to !== 'events') setBoard(to); setPage(to === 'events' ? 'events' : 'ranks'); play('tap'); }} />;
   const main = {
-    play: <PlayMain run={run} failed={failed} retry={() => setFailed(false)} />,
+    play: <PlayMain thrown={thrown} run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
     wanted: <WantedMain save={save} day={day} />,
     battle: <BattleMain {...{ save, battle, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} />,
@@ -496,10 +524,11 @@ export default function App() {
     wanted: <WantedSide {...{ save, day }} openPacks={showPacks} classic={() => { setMode('classic'); go('modes'); }} sets={() => { setMode('sets'); go('modes'); }} />,
     battle: <BattleSide {...{ save, battle, day, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} toRanks={() => { setBoard('best'); go('ranks'); }} toPlay={() => { setMode('classic'); go('modes'); }} done={() => { play('tap'); if (battle.foe?.player && trail.length) back(); else battle.leave(); }} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
-      hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
+      hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, won: save.won, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,
-    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} toDaily={() => { setMode('daily'); go('modes'); }} />,
-    trainer: <TrainerSide save={save} />,
+    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} day={day}
+      ways={{ play: () => { setMode('classic'); go('modes'); }, daily: () => { setMode('daily'); go('modes'); }, wanted: () => go('wanted'), region: (i) => { setRegion(i); setBook('pokemon'); setSpecies(null); go('dex'); } }} />,
+    trainer: <TrainerSide save={save} share={() => { play('tap'); setSharing(true); }} />,
     help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
     account: <AccountSide {...{ save, account, draft, setDraft, leave, remove }} isNew={!!user.newcomer} busy={user.busy} problem={user.problem} clearProblem={user.clearProblem} signIn={() => enter(user.signIn)} link={link} sendLink={user.sendLink} finishLink={(email) => enter(() => user.finishLink(email))} dropLink={user.dropLink} submit={submitProfile} />,
     ranks: <RanksSide {...ranks} {...{ account, day }} frame={save.frame} score={myScore} kind={board} join={() => join('ranks')} playDaily={() => { setMode('daily'); go('modes'); }} findPlayer={() => { setBoard('best'); play('tap'); }} />,
@@ -538,6 +567,8 @@ export default function App() {
       {win && <EventWon key={win.event.id} win={win} avatar={account?.avatar ?? null} done={() => setWin(null)} show={() => openTo('packs')} />}
       {visits.length > 0 && !open && !win && <VisitsNews visits={visits} short={(save.team ?? []).length < STARTERS} done={seen} toCards={() => { if (!save.caught.length) return openTo('cards'); openTo('battle'); battle.setPicking(true); }} />}
       {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} lacking={lacking(save)} done={() => setPlayer(null)} battle={(p) => { setPlayer(null); openTo('battle'); battle.start(foeOf(p)); }} />}
+      {reached && <RegionWon key={reached.id} prize={reached} />}
+      {sharing && <Suspense><TrainerCard {...{ save, account }} done={() => setSharing(false)} /></Suspense>}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>

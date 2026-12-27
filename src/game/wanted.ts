@@ -47,6 +47,8 @@ export const WANTED_PACKS = 1;
 export const weekOf = (day: number) => Math.floor((day + 2) / 7);
 /** Days until the next three, counting today. */
 export const daysLeft = (day: number) => 7 - ((((day + 2) % 7) + 7) % 7);
+/** The first and last day of a week, Monday to Sunday. */
+export const weekDays = (week: number) => ({ from: week * 7 - 2, to: week * 7 + 4 });
 export const wantedIn = (week: number) => WEEKS[((week % WEEKS.length) + WEEKS.length) % WEEKS.length] ?? [];
 
 export interface Wanted { week: number; got: string[] }

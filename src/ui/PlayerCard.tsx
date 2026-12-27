@@ -53,7 +53,7 @@ export function PlayerCard({ who, own, lacking, done, battle }: { who: Seen; own
               <dl className="player-facts">
                 {([['Best score', p.score.toLocaleString()], ['Longest run', `${p.cards} ${p.cards === 1 ? 'card' : 'cards'}`], ...(p.found === undefined ? [] : [['Pokémon found', `${p.found} / ${SPECIES.length}`]])]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               </dl>
-              {p.fights && <p className="player-record"><strong>Battles</strong> {p.fights[0]} won, {p.fights[1]} lost{p.fights[2] > 1 && `, best streak ${p.fights[2]}`}</p>}
+              {p.fights && p.fights[0] + p.fights[1] > 0 && <p className="player-record"><strong>Battles</strong> {p.fights[0]} won, {p.fights[1]} lost{p.fights[2] > 1 && `, best streak ${p.fights[2]}`}</p>}
               <h3>Starters</h3>
               {team.length ? <ul className="player-team">{team.slice(0, STARTERS).map((url) => <Starter key={url} url={url} frame={frame?.id} />)}</ul>
                 : <p className="player-none">{own ? 'None yet. Pick up to five of your caught cards in My cards.' : 'None picked yet.'}</p>}

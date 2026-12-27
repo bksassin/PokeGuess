@@ -1,5 +1,6 @@
 /** Game rules and saved progress. Pure functions only, so they can later run on a server too. */
 
+import { takeRegionPrize } from './regions';
 import { addFound, type Found } from './dex';
 import { stillWanted, gotIn, wantedIn, weekOf, WANTED_PACKS, WANTED_XP, type Wanted } from './wanted';
 import { afterBattle, battleXp, type Battles } from './battle';
@@ -143,6 +144,7 @@ export type Action =
   | { type: 'battled'; won: boolean; day: number; /** The player it was against, if it was one. */ rival?: string }
   | { type: 'open'; got: string[] }
   | { type: 'won'; event: string; items: string[] }
+  | { type: 'region' }
   | { type: 'equip'; what: 'skin' | 'frame'; id: string | undefined }
   | { type: 'toggle'; what: 'musicOff' | 'effectsOff' }
   | { type: 'switch'; save: Save }
@@ -262,6 +264,8 @@ function apply(save: Save, action: Action): Save {
       return openPack(save, action.got);
     case 'won':
       return receive(save, action.event, action.items);
+    case 'region':
+      return takeRegionPrize(save);
     case 'equip':
       return action.id && (!save.items.includes(action.id) || itemById(action.id)?.kind !== action.what) ? save : { ...save, [action.what]: action.id };
     case 'start': {

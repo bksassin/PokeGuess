@@ -3,6 +3,7 @@ import { drawPack, itemById, ITEMS, levelOf, nextPack, packsLeft, PACK_SIZE, XP,
 import type { Save } from '../game/rules';
 import { play } from '../sound';
 import { Avatar } from './Account';
+import { ComingUp, type Ways } from './Ahead';
 import { Lock } from './icons';
 
 const packs = (n: number) => `${n} ${n === 1 ? 'pack' : 'packs'}`;
@@ -98,14 +99,14 @@ export function PacksMain({ save, opening, use, avatar }: { save: Save; opening:
   );
 }
 
-interface PacksSideProps { save: Save; opening: Opening; use: (item: Item) => void; reset: (what: 'skin' | 'frame') => void; avatar: string | null; dailyDone: boolean; toDaily: () => void }
+interface PacksSideProps { save: Save; opening: Opening; use: (item: Item) => void; reset: (what: 'skin' | 'frame') => void; avatar: string | null; dailyDone: boolean; day: number; ways: Ways }
 
 /** Right page: everything there is to find, and what is being used. */
-export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDaily }: PacksSideProps) {
+export function PacksSide({ save, opening, use, reset, avatar, dailyDone, day, ways }: PacksSideProps) {
   const left = packsLeft(save);
   const next = nextPack(save.xp);
   const has = (item: Item) => save.items.includes(item.id) && !opening.unseen.includes(item.id);
-  const [tab, setTab] = useState<Item['kind']>('skin');
+  const [tab, setTab] = useState<Item['kind'] | 'next'>(left > 0 || opening.busy ? 'skin' : 'next');
   const list = (kind: Item['kind'], title: string) => {
     // What is unlocked comes first.
     const items = ITEMS.filter((i) => i.kind === kind).sort((a, b) => +has(b) - +has(a));
@@ -125,20 +126,23 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
       <h2>Prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
       <LevelBar xp={save.xp} ahead />
       <div className="books kinds" role="group" aria-label="Kind of prize">
+        <button aria-pressed={tab === 'next'} onClick={() => setTab('next')}>Next up</button>
         {([['skin', 'Colors'], ['frame', 'Frames'], ['avatar', 'Avatars']] as const).map(([kind, name]) => {
           const all = ITEMS.filter((i) => i.kind === kind);
           return <button key={kind} aria-pressed={tab === kind} onClick={() => setTab(kind)}>{name} <small>{all.filter(has).length}/{all.length}</small></button>;
         })}
       </div>
       <div className="wardrobe scroll" tabIndex={0} key={tab}>
+        {tab === 'next' ? <ComingUp {...{ save, day, ways }} /> : <>
         <p>{tab === 'skin' ? 'Tap a color to change your Pokédex.' : tab === 'frame' ? 'Tap a frame to put it on your avatar and caught cards.' : avatar ? 'Tap a picture to make it your avatar.' : 'Sign in to use one as your avatar.'}</p>
         {tab === 'skin' ? list('skin', 'Pokédex colors') : tab === 'frame' ? list('frame', 'Frames') : list('avatar', 'Avatars')}
         {tab !== 'avatar' && <p><strong>Special prize, not found in packs:</strong> {tab === 'skin' ? 'finish the Daily Challenge 30 days in a row for the Master color.' : 'finish the Daily Challenge 7 days in a row for the Ember frame.'}</p>}
+        </>}
       </div>
       {left > 0 || opening.busy
         ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>
         : dailyDone ? <p>Next pack at level {next.level}: {next.left} XP to go, or play tomorrow's Daily.</p>
-        : <button className="key key-yellow" onClick={toDaily}>Play the Daily for a pack</button>}
+        : <button className="key key-yellow" onClick={ways.daily}>Play the Daily for a pack</button>}
     </div>
   );
 }

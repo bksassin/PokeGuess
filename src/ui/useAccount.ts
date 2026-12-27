@@ -116,6 +116,7 @@ export function useAccount(save: Save, { switchTo, merge, say }: { switchTo: Swi
       }
       if (now.daily?.marks?.length === 10 && now.daily.day! > meta.daily && await net.postDaily(who.uid, now)) {
         await net.postStandings(who.uid);
+        await net.postWeek(who.uid, now.daily.day!);
         meta.daily = now.daily.day!;
       }
       write(syncKey(who.uid), meta);

@@ -159,11 +159,19 @@ const EFFECTS = {
   /** The Pokémon Center jingle, with the music silent until it ends. */
   restart: () => { duck(0, 3); sample('center'); },
   hint: () => { tone(784, 0, 0.08); tone(988, 0.09, 0.14); },
+  /** A ball flies, takes the card in, and wobbles. */
+  throw: () => { duck(0.3, 2.6); tone(300, 0, 0.42, 'triangle', 0.2, 950); },
+  suck: () => { tone(120, 0, 0.08, 'triangle', 0.4, 60); tone(1500, 0.05, 0.4, 'sine', 0.14, 220); },
+  wobble: () => { tone(150, 0, 0.1, 'triangle', 0.4, 85); tone(420, 0.02, 0.05, 'square', 0.05); },
+  /** Rounds of a battle: ours lands, theirs lands, or neither. */
+  hit: () => { tone(170, 0, 0.16, 'triangle', 0.5, 50); tone(420, 0, 0.09, 'sawtooth', 0.09, 110); [784, 1047, 1319].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.18, 'triangle', 0.17)); },
+  struck: () => { tone(150, 0, 0.2, 'triangle', 0.5, 42); tone(300, 0, 0.12, 'sawtooth', 0.09, 80); tone(330, 0.16, 0.3, 'triangle', 0.18, 165); },
+  clash: () => { tone(200, 0, 0.12, 'triangle', 0.4, 90); tone(1200, 0, 0.06, 'square', 0.05, 700); },
   catch: () => { duck(0.3, 0.6); [392, 392, 523, 784].forEach((f, i) => tone(f, i * 0.12, 0.12)); },
   badge: () => { duck(0.15, 1.5); [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, [0, 0.1, 0.2, 0.3, 0.5, 0.7][i], i > 2 ? 0.28 : 0.09)); },
 };
 export type Effect = keyof typeof EFFECTS;
-const BUZZ: Partial<Record<Effect, number | number[]>> = { open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80], power: [20, 30, 20, 30, 60], tear: [15, 20, 15, 20, 60], prize: 15 };
+const BUZZ: Partial<Record<Effect, number | number[]>> = { throw: 12, suck: 45, wobble: 30, hit: [35, 40, 20], struck: [90, 40, 50], clash: [20, 30, 20], open: 20, close: 20, right: [15, 40, 25], miss: 40, lifeLost: [60, 50, 90], gameOver: [90, 60, 90, 60, 200], catch: [20, 60, 20, 60, 40], badge: [30, 50, 30, 50, 80], power: [20, 30, 20, 30, 60], tear: [15, 20, 15, 20, 60], prize: 15 };
 
 export function play(name: Effect, streak?: number, tier?: number) {
   if (effectsOff) return;

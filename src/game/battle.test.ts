@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { advice, balanced, bestFor, CHALLENGES, fighterOf, fillUp, isWon, joinBattles, LOANERS, ORDER, PAID_BATTLES, roleOf, rolesIn, planFor, playOut, story, tally, BOTS, type Challenge, type Fighter } from './battle';
+import { advice, balanced, bestFor, CHALLENGES, fighterOf, fillUp, isWon, joinBattles, LOANERS, ORDER, PAID_BATTLES, roleOf, rolesIn, withoutBots, planFor, playOut, story, tally, BOTS, type Challenge, type Fighter } from './battle';
 import { emptySave, reduce, shuffle } from './rules';
 import { SETS, setIdOf } from './sets';
 import { unpack, type Row } from './stored';
@@ -100,15 +100,17 @@ test('pays XP for only so many battles a day and keeps the record', () => {
   let save = emptySave;
   for (let i = 0; i < PAID_BATTLES + 2; i++) save = reduce(save, { type: 'battled', won: true, day: 9 });
   expect(save.xp).toBe(PAID_BATTLES * 30);
-  expect(save.battles).toMatchObject({ won: 7, streak: 7, best: 7 });
+  // Bots leave no mark on the record.
+  expect(save.battles).toMatchObject({ won: 0, lost: 0, streak: 0, best: 0 });
   save = reduce(save, { type: 'battled', won: false, day: 10 });
   expect(save.xp).toBe(PAID_BATTLES * 30 + 10);
-  expect(save.battles).toMatchObject({ lost: 1, streak: 0, best: 7 });
+  expect(save.battles).toMatchObject({ won: 0, lost: 0 });
   for (const rival of ['a', 'a', 'b']) save = reduce(save, { type: 'battled', won: true, day: 10, rival });
   save = reduce(save, { type: 'battled', won: false, day: 10, rival: 'c' });
-  expect(save.battles!.rank).toBe(2);
+  expect(save.battles).toMatchObject({ rank: 2, won: 3, lost: 1, streak: 0, best: 3 });
   save = reduce(save, { type: 'battled', won: true, day: 11, rival: 'a' });
   expect(save.battles!.rank).toBe(3);
   expect(joinBattles(save.battles, save.battles, false).battles).toEqual(save.battles);
-  expect(joinBattles(save.battles, save.battles, true).battles!.won).toBe(22);
+  expect(joinBattles(save.battles, save.battles, true).battles!.won).toBe(8);
+  expect(withoutBots({ day: 5, paid: 2, won: 9, lost: 4, streak: 3, best: 6, rank: 2 })).toMatchObject({ won: 2, lost: 0, streak: 0, best: 0, rank: 2, paid: 2 });
 });

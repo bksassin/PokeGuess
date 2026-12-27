@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { CHALLENGES, fighterOf, ORDER, roundFor, type Challenge, type Fighter } from '../game/battle';
 import { REGIONS } from '../game/dex';
 import { setById } from '../game/sets';
 import { CardDetails, framed } from './CardDetails';
 import { Ball, Lock, Star } from './icons';
 import { levelOf } from '../game/rewards';
+import { play } from '../sound';
 import { LevelBar } from './Packs';
 import { BADGES, nextBadge, slotsFor, STARTERS, type Card, type Save } from '../game/rules';
 
@@ -12,6 +14,8 @@ export function CardsMain({ card, frame }: { card: Card | null; frame?: string }
   return <CardDetails card={card} frame={frame} sharp />;
 }
 
+type Order = 'new' | 'round' | 'hp' | 'rare';
+interface Listed { c: Card; f: Fighter; round: Challenge }
 interface CardsSideProps { save: Save; card: Card | null; pick: (id: string) => void; release: (id: string) => void; avatar: string | null; wear: (image: string) => void; favor: (id: string) => void }
 
 export function CardsSide({ save, card, pick, release, avatar, wear, favor }: CardsSideProps) {
@@ -22,6 +26,13 @@ export function CardsSide({ save, card, pick, release, avatar, wear, favor }: Ca
   const worn = !!card && card.image === avatar;
   const team = save.team ?? [];
   const starter = !!card && team.includes(card.id);
+  const [order, setOrder] = useState<Order>('new');
+  const listed = useMemo(() => {
+    const own = save.caught.filter((c) => team.includes(c.id)).map(fighterOf);
+    const all = save.caught.map((c) => { const f = fighterOf(c); return { c, f, round: roundFor(f, own) }; }).reverse();
+    const by = { new: () => 0, round: (a: Listed, b: Listed) => ORDER.indexOf(a.round) - ORDER.indexOf(b.round), hp: (a: Listed, b: Listed) => b.f.hp - a.f.hp, rare: (a: Listed, b: Listed) => b.f.rank - a.f.rank }[order];
+    return all.sort(by);
+  }, [save.caught, save.team, order]);
   return (
     <div className="panel">
       <h2>My cards {slots > 0 && <small>{save.caught.length} / {slots}</small>}{save.caught.length > 0 && <small className="starters"><Star /> Starters {team.length} / {STARTERS}</small>}</h2>
@@ -39,14 +50,21 @@ export function CardsSide({ save, card, pick, release, avatar, wear, favor }: Ca
           </div>
         </>
       ) : (
-        <div className="grid scroll">
-          {save.caught.map((c) => (
+        <>
+        {save.caught.length > 5 && (
+          <div className="books kinds sorts" role="group" aria-label="Sort by">
+            {([['new', 'Newest'], ['round', 'Round'], ['hp', 'HP'], ['rare', 'Rarest']] as const).map(([id, name]) => <button key={id} aria-pressed={order === id} onClick={() => { setOrder(id); play('tap'); }}>{name}</button>)}
+          </div>
+        )}
+        <div className="grid scroll" key={order}>
+          {listed.map(({ c, round }) => (
             <button key={c.id} className={`slot ${c.image === avatar ? 'slot-avatar' : ''}`} aria-pressed={c.id === card?.id} {...framed(save.frame)} onClick={() => { pick(c.id); setAsking(null); }}>
-              <img src={c.image} alt={`${c.name}${team.includes(c.id) ? ', a starter' : ''}`} loading="lazy" />{team.includes(c.id) && <b className="slot-star"><Star /></b>}
+              <img src={c.image} alt={`${c.name}, best in the ${CHALLENGES[round].name} round${team.includes(c.id) ? ', a starter' : ''}`} loading="lazy" /><small className="slot-round">{CHALLENGES[round].name}</small>{team.includes(c.id) && <b className="slot-star"><Star /></b>}
             </button>
           ))}
           {Array.from({ length: Math.max(0, slots - save.caught.length) }, (_, i) => <span key={i} className="slot slot-empty" />)}
         </div>
+        </>
       )}
       {sure && worn && <p>This is your avatar. Release it and you go back to a starter picture.</p>}
       {card ? (
@@ -85,7 +103,7 @@ export function TrainerMain({ save }: { save: Save }) {
   );
 }
 
-export function TrainerSide({ save }: { save: Save }) {
+export function TrainerSide({ save, share }: { save: Save; share: () => void }) {
   const accuracy = save.answered ? Math.round((save.correct / save.answered) * 100) : 0;
   return (
     <div className="panel">
@@ -112,6 +130,7 @@ export function TrainerSide({ save }: { save: Save }) {
           </table>
         </div>
       ) : <p>Your ten best runs will be listed here, with the points, cards played and date of each.</p>}
+      <div className="actions push"><button className="key key-yellow" onClick={share}>Share my card</button></div>
     </div>
   );
 }

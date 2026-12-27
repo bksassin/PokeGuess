@@ -10,6 +10,7 @@ import { DailyDone } from './Daily';
 import { LevelBar } from './Packs';
 import { Ball } from './icons';
 import { Zoom } from './Zoom';
+import { Catch, CATCH_MS } from './Catch';
 
 /** How hot a streak looks: warm from 3, then with every step in points. */
 export const heatOf = (streak: number) => (streak >= 10 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0);
@@ -18,9 +19,14 @@ export const rarityName = (rarity: string) => (rarity.includes('_') ? rarity.toL
 
 const dexNo = (n: number) => String(n).padStart(4, '0');
 
-export function PlayMain({ run, failed, retry }: { run: Run | null; failed: boolean; retry: () => void }) {
+/** The card a ball was just thrown at, and when. */
+export interface Thrown { id: string; at: number }
+
+export function PlayMain({ run, failed, retry, thrown }: { run: Run | null; failed: boolean; retry: () => void; thrown: Thrown | null }) {
   const q = run?.question;
   const [readingId, setReadingId] = useState<string | null>(null);
+  /** The card whose ball has shut. */
+  const [gotId, setGotId] = useState<string | null>(null);
   if (!run || !q) {
     return (
       <div className="screen screen-wait" role="status">
@@ -38,6 +44,7 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
   const { card } = q;
   const shown = run.result !== null;
   const reading = shown && readingId === card.id;
+  const got = shown && gotId === card.id, flying = shown && thrown?.id === card.id && Date.now() - thrown.at < CATCH_MS;
   const typeKnown = shown || run.hint;
   const rows: [string, string | null][] = [
     ['No.', shown ? dexNo(card.dex) : null],
@@ -47,19 +54,21 @@ export function PlayMain({ run, failed, retry }: { run: Run | null; failed: bool
     ['Set', shown ? card.set : null],
     ['Year', shown ? card.year : null],
   ];
-  const message = run.result === 'right' ? `Correct! It's ${card.name}.`
+  const message = got ? `Gotcha! ${card.name} is yours.` : flying ? 'Go, Poké Ball!'
+    : run.result === 'right' ? `Correct! It's ${card.name}.`
     : run.result === 'wrong' ? `It was ${card.name}.`
     : run.wrong.length ? 'Not that one. One more try!'
     : `Who's that ${run.region === undefined ? '' : `${REGIONS[run.region].name} `}Pokémon?`;
 
   return (
     <div className={`screen screen-card ${shown ? 'is-shown' : ''} ${reading ? 'is-reading' : ''}`}>
-      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-rare={shown ? rareTier(card.rarity) : undefined} key={card.id}>
+      <figure className={`card ${shown ? 'card-shown' : ''} card-${run.result ?? 'open'}`} data-rare={shown ? rareTier(card.rarity) : undefined} data-caught={got || flying || undefined} key={card.id}>
         <Blurred src={card.image} missed={run.wrong.length > 0} />
         {/* The real picture is only on the page once the answer is in. */}
         {shown && <img className="card-face card-reveal" src={card.image} alt={`${card.name} card`} draggable={false} />}
         {shown && <Zoom card={card} />}
       </figure>
+      {flying && <Catch key={`catch-${card.id}`} done={() => setGotId(card.id)} />}
       <strong className="message" role="status">{message}</strong>
       <dl className="readout">
         {rows.map(([label, value]) => (

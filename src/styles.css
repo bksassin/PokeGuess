@@ -900,3 +900,77 @@ p { line-height: 1.35; }
 .event-form, .event-how, .event-past, .event-list { padding-right: 6px; } .event-list { padding-top: 3px; }
 /* The smallest phones with a paused run and an event at once. */
 @container (max-height: 225px) { .has-run .menu-main span { font-size: 25px; } }
+
+/* ---------- Catching a card: 2.9 s in all, in step with BEATS in Catch.tsx ---------- */
+.card[data-caught] { animation: taken 2.9s both; }
+@keyframes taken { 0%, 16% { transform: none; filter: none; } 20% { transform: scale(1.03); filter: brightness(2.2) saturate(0.4); } 29%, 86% { transform: scale(0.02); filter: brightness(3); } 95% { transform: scale(1.05); filter: none; } 100% { transform: none; filter: none; } }
+.catch { grid-area: card; place-self: stretch; position: relative; z-index: 2; pointer-events: none; }
+.catch-ball { position: absolute; left: 50%; top: 50%; width: clamp(62px, 26cqh, 130px); aspect-ratio: 1; translate: -50% -50%; overflow: visible; filter: drop-shadow(0 4px 5px #0008); animation: thrown 2.9s both; }
+@keyframes thrown {
+  0% { transform: translate(230%, 170%) rotate(-620deg) scale(0.7); animation-timing-function: ease-out; } 9% { transform: translate(100%, -70%) rotate(-290deg); animation-timing-function: ease-in; }
+  16%, 30% { transform: none; animation-timing-function: ease-in; } 34% { transform: translateY(45%); } 36.5% { transform: translateY(22%); animation-timing-function: ease-in; } 39%, 42% { transform: translateY(45%) rotate(0); }
+  44% { transform: translate(-9%, 45%) rotate(-24deg); } 48% { transform: translate(7%, 45%) rotate(18deg); } 51%, 54% { transform: translateY(45%); } 56% { transform: translate(9%, 45%) rotate(24deg); } 60% { transform: translate(-7%, 45%) rotate(-18deg); } 63%, 66% { transform: translateY(45%); }
+  68% { transform: translate(-9%, 45%) rotate(-24deg); } 72% { transform: translate(7%, 45%) rotate(18deg); } 75%, 77% { transform: translateY(45%); opacity: 1; } 79% { transform: translateY(45%) scale(1.18); } 82%, 86% { transform: translateY(45%); opacity: 1; } 91%, 100% { transform: translateY(45%) scale(1.5); opacity: 0; }
+}
+.catch-ball g { transform-origin: 8% 50%; animation: lid 2.9s both; } @keyframes lid { 0%, 15% { transform: none; } 18%, 27% { transform: rotate(-38deg); } 30%, 100% { transform: none; } }
+.catch-flash { position: absolute; left: 50%; top: 50%; height: 120%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #fff, #ffffff80 40%, transparent); opacity: 0; animation: catch-flash 0.55s 0.44s; }
+@keyframes catch-flash { 25% { opacity: 0.9; } from { transform: scale(0.2); } to { opacity: 0; transform: scale(1); } }
+.catch span { position: absolute; left: 50%; top: calc(50% + clamp(62px, 26cqh, 130px) * 0.45); width: 0; height: 0; } .catch span svg { position: absolute; width: 24px; height: 24px; margin: -12px; color: var(--yellow); opacity: 0; animation: star-out 0.75s 2.26s ease-out; }
+@keyframes star-out { from { opacity: 1; transform: scale(0.3); } 65% { opacity: 1; } to { opacity: 0; transform: translateY(calc(clamp(62px, 26cqh, 130px) * -1.15)) scale(1.1) rotate(90deg); } }
+
+/* ---------- Rounds of a battle: the hit lands after 0.83 s, HIT_MS in Battle.tsx ---------- */
+.duel > div { position: relative; } .duel > [data-up='true'] { z-index: 1; animation: charge 0.6s 0.5s; } .duel > [data-down='true'] { animation: knocked 0.55s 0.83s; } .duel > [data-tie='true'] { animation: clash 0.6s 0.5s; }
+@keyframes charge { 28% { transform: translateX(calc(var(--d) * -14%)) rotate(calc(var(--d) * -5deg)); animation-timing-function: ease-in; } 55% { transform: translateX(calc(var(--d) * 62%)) rotate(calc(var(--d) * 7deg)) scale(1.06); animation-timing-function: ease-out; } }
+@keyframes clash { 28% { transform: translateX(calc(var(--d) * -14%)); animation-timing-function: ease-in; } 55% { transform: translateX(calc(var(--d) * 26%)) rotate(calc(var(--d) * 5deg)); animation-timing-function: ease-out; } 75% { transform: translateX(calc(var(--d) * -8%)); } }
+@keyframes knocked { 28% { transform: translateX(calc(var(--d) * -24%)) rotate(calc(var(--d) * -15deg)); } 60% { transform: translateX(calc(var(--d) * 4%)) rotate(calc(var(--d) * 3deg)); } }
+.duel > [data-down='true'] img { animation: dim 0.3s 0.83s backwards, duel-in 0.45s var(--ease) backwards; } @keyframes dim { from { opacity: 1; } }
+.duel > [data-up='true'] img { animation: light-up 0.3s 0.83s backwards, duel-in 0.45s var(--ease) backwards; } @keyframes light-up { from { box-shadow: 0 0 0 0 transparent; } }
+.duel em { position: absolute; left: 50%; top: 34%; translate: -50% -50%; font: 400 58px/1 'Jersey 15', monospace; color: var(--yellow); text-shadow: 0 3px 0 #17292e, 0 0 10px #17292e; opacity: 0; animation: point 1s 0.95s; } @keyframes point { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.2); } 40%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-40%); } }
+.burst { position: absolute; left: 50%; top: 40%; width: 0; height: 0; z-index: 2; } .burst u { position: absolute; width: 0; height: 0; }
+.burst u::before { content: ''; position: absolute; width: 24px; height: 24px; margin: -12px; background: var(--c); opacity: 0; filter: drop-shadow(0 0 5px var(--c)); clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 81% 100%, 50% 77%, 19% 100%, 29% 61%, 0 38%, 38% 35%); animation: burst 0.6s 0.8s ease-out; }
+@keyframes burst { from { opacity: 1; transform: scale(0.4); } 60% { opacity: 1; } to { opacity: 0; transform: translateY(calc(var(--far) * -2.1)) scale(1.25); } }
+.burst[data-shape='fire'] u::before { clip-path: polygon(50% 0, 64% 28%, 74% 20%, 88% 58%, 78% 88%, 50% 100%, 22% 88%, 12% 58%, 30% 32%, 40% 40%); width: 30px; height: 34px; margin: -17px -15px; }
+.burst[data-shape='water'] u::before { clip-path: polygon(50% 0, 72% 38%, 82% 66%, 70% 91%, 50% 100%, 30% 91%, 18% 66%, 28% 38%); height: 32px; margin-top: -16px; }
+.burst[data-shape='bolt'] u::before { clip-path: polygon(58% 0, 16% 56%, 46% 56%, 34% 100%, 86% 38%, 54% 38%, 74% 0); height: 38px; margin-top: -19px; }
+.burst[data-shape='leaf'] u::before { clip-path: polygon(50% 0, 80% 26%, 86% 56%, 66% 86%, 50% 100%, 34% 86%, 14% 56%, 20% 26%); width: 17px; height: 32px; margin: -16px -8px; }
+.burst[data-shape='ring'] u::before { clip-path: circle(50%); width: 19px; height: 19px; margin: -9px; background: radial-gradient(circle, #fff 0 18%, var(--c) 45%); }
+.battle-score b i { display: inline-block; font-style: normal; } .battle-score b [data-up='true'] { animation: score-up 0.45s; } @keyframes score-up { 40% { transform: scale(1.5) translateY(-6%); color: var(--yellow); } }
+.battle-watch > p { min-height: 2.6em; }
+@media (prefers-reduced-motion: reduce) { .catch { display: none; } }
+
+/* My cards: sorting, and the round each card is best in. */
+.sorts button { min-height: 36px; }
+.slot-round { position: absolute; inset: auto 0 0; padding: 2px 0 3px; background: #15262be8; color: #fff; font: 600 max(12px, 0.78em)/1 'Barlow Semi Condensed', sans-serif; text-align: center; white-space: nowrap; }
+.slot[data-ring] .slot-round { inset: auto 3px 3px; border-radius: 0 0 3px 3px; }
+
+/* Regions: a star once complete, and what the next prize takes. */
+.regions strong svg { margin-left: 4px; color: var(--yellow); vertical-align: -0.1em; }
+.region-prize { display: flex; align-items: center; gap: 6px; line-height: 1.2; } .region-prize svg { flex: none; }
+.region-won strong { font-size: 32px; }
+.short.roomy .panel > .region-prize { grid-column: 1 / -1; }
+
+/* Leaderboard */
+.crown { width: 42%; margin-bottom: -2px; color: var(--yellow); animation: crown 0.5s 0.75s var(--ease) backwards; }
+@keyframes crown { from { opacity: 0; transform: translateY(-16px) rotate(-14deg); } }
+.podium i { transform-origin: bottom; animation: stand 0.5s var(--ease) backwards; } .podium .see { animation: stand-up 0.4s var(--ease) backwards; }
+.podium .place-3 i { animation-delay: 0.05s; } .podium .place-2 i { animation-delay: 0.2s; } .podium .place-1 i { animation-delay: 0.35s; }
+.podium .place-3 .see { animation-delay: 0.2s; } .podium .place-2 .see { animation-delay: 0.35s; } .podium .place-1 .see { animation-delay: 0.5s; }
+@keyframes stand { from { transform: scaleY(0); } } @keyframes stand-up { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .crown, .podium i, .podium .see { animation: none; } }
+
+/* Prizes: what is coming up. */
+.coming { list-style: none; padding: 0; display: grid; gap: 7px; }
+.coming button { width: 100%; min-height: 58px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 3px 9px; padding: 8px 10px; border-radius: 8px; background: var(--screen); color: var(--glow); text-align: left; line-height: 1.15; }
+.coming button > svg { font-size: 23px; } .coming button > svg:first-child { grid-row: span 2; } .coming button > svg:nth-of-type(2) { font-size: 16px; opacity: 0.7; }
+.coming span { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; } .coming strong { color: #fff; } .coming em { font-style: normal; font-weight: 700; color: var(--yellow); }
+.coming small { grid-column: 2; font-size: max(13px, 0.86em); } .coming i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #2b484d; overflow: hidden; }
+.coming b { display: block; height: 100%; border-radius: 3px; background: var(--yellow); }
+.short .coming { grid-template-columns: 1fr 1fr; }
+
+/* The trainer card as a picture. */
+.share-card { --u: 4px; --tap: 44px; position: fixed; inset: 0; margin: auto; padding: 0; border: 0; background: none; color: #fff; max-width: none; max-height: none; overflow: visible; }
+.share-card::backdrop { background: #071215e6; }
+.share-body { position: relative; display: grid; gap: 12px; }
+.share-card img, .share-wait { display: block; width: min(100vw - 32px, 440px, (100dvh - 150px) * 0.8); aspect-ratio: 4 / 5; border-radius: 14px; background: #15262b; }
+.share-side { display: grid; gap: 8px; } .share-side p { text-align: center; } .share-side .key { flex: 1; display: grid; place-items: center; text-align: center; text-decoration: none; }
+@media (max-height: 480px) and (orientation: landscape) { .share-body { grid-template-columns: auto 190px; align-items: end; } .share-card img, .share-wait { width: calc((100dvh - 24px) * 0.8); } .share-side .actions { flex-direction: column; } }

@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { dayNumber } from './daily';
 import { rarestGifts } from './events';
 import { ITEMS } from './rewards';
+import { weekOf } from './wanted';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 const run = Date.now().toString(36);
@@ -168,6 +169,23 @@ describe.skipIf(!host)('database rules', () => {
     await blocked(deleteDoc(doc(g, 'dailies', `${day}_${ash}`)));
     const board = await getDocs(query(collection(guest, 'dailies'), where('day', '==', day), orderBy('score', 'desc'), limit(50)));
     expect(board.docs.some((d) => d.id === `${day}_${ash}`)).toBe(true);
+  });
+
+  it('takes a player’s own total for this week, within reason', async () => {
+    const day = Math.floor(Date.now() / 864e5) - 20810, week = weekOf(day), known = (await getDoc(doc(a, 'trainers', ash))).data()!;
+    const put = (w: number, extra = {}, db = a) => setDoc(doc(db, 'weeks', `${w}_${ash}`), { week: w, uid: ash, name: known.name, avatar: known.avatar, score: 900, days: 2, ...extra });
+    await blocked(put(week, { score: 1001 }));
+    await blocked(put(week, { days: 8 }));
+    await blocked(put(week, { name: 'Someone' }));
+    await blocked(put(week + 2));
+    await blocked(put(week - 2));
+    await blocked(put(week, {}, g));
+    await put(week);
+    await put(week, { score: 1300, days: 3 });
+    await blocked(deleteDoc(doc(g, 'weeks', `${week}_${ash}`)));
+    const board = await getDocs(query(collection(guest, 'weeks'), where('week', '==', week), orderBy('score', 'desc'), limit(25)));
+    expect(board.docs.map((d) => d.data().score)).toContain(1300);
+    await deleteDoc(doc(a, 'weeks', `${week}_${ash}`));
   });
 
   describe('events', () => {

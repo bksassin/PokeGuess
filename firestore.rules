@@ -91,6 +91,25 @@ service cloud.firestore {
       allow delete: if me(resource.data.uid);
     }
 
+    // Each player's Dailies of a week added up by the game, Monday to Sunday.
+    match /weeks/{id} {
+      // The week of a day, as weekOf in src/game/wanted.ts.
+      function week(shift) { return int((int(request.time.toMillis() / 86400000) - 20810 + shift + 2) / 7); }
+      function valid(d) {
+        return d.keys().hasOnly(['week', 'uid', 'name', 'avatar', 'frame', 'score', 'days'])
+          && d.week is int && d.week >= week(-1) && d.week <= week(1)
+          && id == string(d.week) + '_' + d.uid
+          && d.days is int && d.days >= 1 && d.days <= 7
+          && d.score is int && d.score >= 0 && d.score <= d.days * 500
+          && d.name == get(trainer(d.uid)).data.name && d.avatar == get(trainer(d.uid)).data.avatar
+          && (!('frame' in d) || d.frame == get(trainer(d.uid)).data.get('frame', ''));
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create, update: if me(request.resource.data.uid) && valid(request.resource.data);
+      allow delete: if me(resource.data.uid);
+    }
+
     // Tells a player that someone battled their team, until they have seen it. One a day from each player.
     match /battles/{id} {
       function today() { return int(request.time.toMillis() / 86400000) - 20810; }

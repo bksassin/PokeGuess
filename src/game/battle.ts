@@ -88,6 +88,12 @@ export function rolesIn(team: Fighter[]): (Fighter | undefined)[] {
   return ORDERS.reduce((best, order) => (total(order) > total(best) ? order : best)).map((card) => team[card]);
 }
 
+/** The round a card has in a team, or would get if it joined. Next to a full team, the one it suits best. */
+export function roundFor(f: Fighter, team: Fighter[]): Challenge {
+  const on = team.some((t) => t.id === f.id);
+  return !on && team.length >= ROUNDS ? roleOf(f) : ORDER[rolesIn(on ? team : [...team, f]).findIndex((p) => p?.id === f.id)];
+}
+
 /** Sends every card where it does best on the whole: for each round, which card. The more `luck`, the less it is thought through. */
 export function planFor(team: Fighter[], others: Fighter[], rounds: Challenge[], luck = 0, rng = Math.random): number[] {
   const values = team.map((f) => rounds.map((c) => worth(f, others, c) + (rng() - 0.5) * luck));
@@ -133,17 +139,21 @@ export const LOANERS = ['base1-58', 'swsh12-180', 'base1-46', 'xy11-31', 'sm10-9
 /** Five card ids: a team's own, filled up with borrowed ones. */
 export const fillUp = (team: string[]) => [...team, ...LOANERS.filter((id) => !team.includes(id))].slice(0, ROUNDS);
 
-export interface Battles { day: number; /** Battles that paid XP that day. */ paid: number; won: number; lost: number; streak: number; best: number; /** Wins against other players, for the ranking: one a day against each. */ rank?: number; /** The players beaten that day. */ beat?: string[] }
-export const noBattles: Battles = { day: 0, paid: 0, won: 0, lost: 0, streak: 0, best: 0 };
+/** Won, lost and streaks are against real players only; bots pay XP but leave no mark. */
+export interface Battles { /** Kept without bots from the start. */ real?: true; day: number; /** Battles that paid XP that day. */ paid: number; won: number; lost: number; streak: number; best: number; /** Wins against other players, for the ranking: one a day against each. */ rank?: number; /** The players beaten that day. */ beat?: string[] }
+export const noBattles: Battles = { real: true, day: 0, paid: 0, won: 0, lost: 0, streak: 0, best: 0 };
 export const BATTLE_XP = { won: 30, lost: 10 };
 /** Only so many battles a day pay XP. */
 export const PAID_BATTLES = 5;
 export const paidLeft = (b: Battles | undefined, day: number) => PAID_BATTLES - (b?.day === day ? b.paid : 0);
 export const battleXp = (b: Battles | undefined, day: number, won: boolean) => (paidLeft(b, day) > 0 ? BATTLE_XP[won ? 'won' : 'lost'] : 0);
+/** Records from when bots counted too can't be told apart, except for the wins behind the ranking: those stay. */
+export const withoutBots = (b: Battles): Battles => (b.real ? b : { ...b, real: true, won: b.rank ?? 0, lost: 0, streak: 0, best: 0 });
 export function afterBattle(b: Battles = noBattles, day: number, won: boolean, rival?: string): Battles {
+  if (!rival) return { ...b, beat: b.day === day ? b.beat : [], day, paid: PAID_BATTLES - Math.max(0, paidLeft(b, day) - 1) };
   const streak = won ? b.streak + 1 : 0;
-  const today = (b.day === day && b.beat) || [], counts = won && !!rival && !today.includes(rival);
-  return { rank: (b.rank ?? 0) + Number(counts), beat: counts ? [...today, rival] : today, day, paid: Math.min(PAID_BATTLES, (b.day === day ? b.paid : 0) + 1), won: b.won + Number(won), lost: b.lost + Number(!won), streak, best: Math.max(b.best, streak) };
+  const today = (b.day === day && b.beat) || [], counts = won && !today.includes(rival);
+  return { real: true, rank: (b.rank ?? 0) + Number(counts), beat: counts ? [...today, rival] : today, day, paid: Math.min(PAID_BATTLES, (b.day === day ? b.paid : 0) + 1), won: b.won + Number(won), lost: b.lost + Number(!won), streak, best: Math.max(b.best, streak) };
 }
 /** Two records put together: added up for a guest's joining an account, or the most of both for two copies of the same one. */
 export function joinBattles(newer: Battles | undefined, older: Battles | undefined, add: boolean): { battles?: Battles } {
@@ -151,5 +161,5 @@ export function joinBattles(newer: Battles | undefined, older: Battles | undefin
   const both = (a: number, b: number) => (add ? a + b : Math.max(a, b));
   const day = Math.max(newer.day, older.day), paid = (b: Battles) => (b.day === day ? b.paid : 0);
   const beat = [newer, older].flatMap((b) => (b.day === day && b.beat) || []);
-  return { battles: { rank: both(newer.rank ?? 0, older.rank ?? 0), beat: [...new Set(beat)], day, paid: Math.min(PAID_BATTLES, both(paid(newer), paid(older))), won: both(newer.won, older.won), lost: both(newer.lost, older.lost), streak: newer.streak, best: Math.max(newer.best, older.best) } };
+  return { battles: { real: true, rank: both(newer.rank ?? 0, older.rank ?? 0), beat: [...new Set(beat)], day, paid: Math.min(PAID_BATTLES, both(paid(newer), paid(older))), won: both(newer.won, older.won), lost: both(newer.lost, older.lost), streak: newer.streak, best: Math.max(newer.best, older.best) } };
 }

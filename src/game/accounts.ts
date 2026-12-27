@@ -5,7 +5,7 @@
 import { addFound, countFound, mergeFound } from './dex';
 import { isRude } from './names';
 import { itemById, levelOf, welcome } from './rewards';
-import { joinBattles } from './battle';
+import { joinBattles, withoutBots } from './battle';
 import { joinWanted } from './wanted';
 import { emptySave, STARTERS, type Save } from './rules';
 
@@ -66,7 +66,7 @@ export const switchedElsewhere = (key: string | null, uid: string | null) => key
 /** Makes a complete save out of one that may be older or come from elsewhere. */
 export function completeSave({ muted, ...saved }: Partial<Save> & { muted?: boolean }, uid: string | null): Save {
   // Older saves had one switch for all sound.
-  return upgrade({ ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...(!saved.packs && welcome(saved.correct ?? 0)), ...saved, owner: uid }, !saved.found);
+  return upgrade({ ...emptySave, ...(muted && { musicOff: true, effectsOff: true }), ...(!saved.packs && welcome(saved.correct ?? 0)), ...saved, ...(saved.battles && { battles: withoutBots(saved.battles) }), owner: uid }, !saved.found);
 }
 export const loadSave = (uid: string | null): Save => completeSave(read(saveKey(uid), {}), uid);
 export const storeSave = (save: Save) => write(saveKey(save.owner), save);

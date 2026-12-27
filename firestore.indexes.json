@@ -1,6 +1,7 @@
 {
   "indexes": [
     { "collectionGroup": "dailies", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "day", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" }] },
+    { "collectionGroup": "weeks", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "week", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" }] },
     { "collectionGroup": "standings", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "event", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" }] }
   ],
   "fieldOverrides": [

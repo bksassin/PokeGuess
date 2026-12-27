@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { calm } from './Catch';
 import { cardIdOf, type Account, type Profile } from '../game/accounts';
-import { advice, balanced, BATTLE_XP, battleXp, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, ORDER, paidLeft, roleOf, rolesIn, planFor, playOut, ROUNDS, story, tally, BOTS, type Challenge, type Fighter, type Round } from '../game/battle';
+import { advice, balanced, BATTLE_XP, battleXp, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, ORDER, paidLeft, rolesIn, roundFor, planFor, playOut, ROUNDS, story, tally, BOTS, type Challenge, type Fighter, type Round } from '../game/battle';
 import { cardsOf } from '../game/cards';
 import type { Visit } from '../game/online';
 import { packsBetween, levelOf } from '../game/rewards';
-import { shuffle, STARTERS, type Save } from '../game/rules';
+import { BADGES, shuffle, slotsFor, STARTERS, type Save } from '../game/rules';
 import { setById, setIdOf } from '../game/sets';
 import { play } from '../sound';
 import { Avatar, PlayerButton } from './Account';
@@ -38,6 +39,9 @@ async function five(ids: string[], save?: Save): Promise<Fighter[]> {
   const team = await load(ids, save);
   return team.length >= ROUNDS ? team.slice(0, ROUNDS) : load(fillUp(team.map((f) => f.id)), save);
 }
+
+/** When the winning card hits the other, in ms after a round begins. The moves in styles.css (.duel) keep the same time. */
+const HIT_MS = 830;
 
 export function useBattle(save: Save, finish: (won: boolean, rival?: string) => void, day: number) {
   const [foe, setFoe] = useState<Foe | null>(null);
@@ -79,16 +83,24 @@ export function useBattle(save: Save, finish: (won: boolean, rival?: string) => 
     change({ played, won, xp, step: 0, level: now > before ? `Level ${now}!${packsBetween(before, now) ? ' You earned a pack' : ''}` : '' });
     // Counted from here on, so leaving a lost battle early doesn't undo it.
     finish(won, foe.player);
-    sound(played[0]);
+    play('tap');
   };
-  const sound = (r: Round) => play(r.result > 0 ? 'prize' : r.result < 0 ? 'miss' : 'tap', 0, 2);
+  /** The latest round whose hit has landed; its result isn't told before that. */
+  const [landed, setLanded] = useState(-1);
+  const { played, step = 0 } = match ?? {};
+  useEffect(() => {
+    if (!played) return setLanded(-1);
+    if (step >= ROUNDS) return;
+    const timer = setTimeout(() => { const { result } = played[step]; setLanded(step); play(result > 0 ? 'hit' : result ? 'struck' : 'clash'); }, calm() ? 0 : HIT_MS);
+    return () => clearTimeout(timer);
+  }, [played, step]);
   const next = (to: number) => {
     if (!match?.played) return;
     change({ step: to });
-    if (to < ROUNDS) sound(match.played[to]);
+    if (to < ROUNDS) play('tap');
     else play(match.won ? 'badge' : 'streakLost');
   };
-  return { picking, setPicking, foe, match, failed, start, leave, look, send, fill, fight, next };
+  return { landed, picking, setPicking, foe, match, failed, start, leave, look, send, fill, fight, next };
 }
 type Playing = ReturnType<typeof useBattle>;
 
@@ -98,6 +110,16 @@ const Five = ({ team, at }: { team: Fighter[]; at: Challenge }) => (
 const Wait = ({ failed, retry }: { failed: boolean; retry: () => void }) => (
   <div className="screen screen-wait" role="status">{failed ? <><p>The cards can't be reached right now.</p><button className="key key-white" onClick={retry}>Try again</button></> : <><i className="ball" /><p>Getting the cards…</p></>}</div>
 );
+
+/** Each type hits in its own color and shape; other rounds with stars. */
+const HITS: Record<string, [string, string?]> = {
+  Fire: ['#ff7a1a', 'fire'], Water: ['#39a9ff', 'water'], Lightning: ['#ffe03a', 'bolt'], Grass: ['#5fd35a', 'leaf'], Psychic: ['#c678ff', 'ring'],
+  Fighting: ['#e0793c'], Darkness: ['#5a4a86', 'ring'], Metal: ['#c9d6df', 'bolt'], Fairy: ['#ff9ad5'], Dragon: ['#d9a441', 'fire'], Colorless: ['#ffffff'],
+};
+const Burst = ({ type }: { type: string }) => {
+  const [color, shape] = HITS[type] ?? ['#ffcb1f'];
+  return <span className="burst" data-shape={shape ?? 'star'} style={{ '--c': color } as CSSProperties} aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <u key={i} style={{ rotate: `${i * 40 + 12}deg`, '--far': `${100 + (i % 3) * 45}%` } as CSSProperties} />)}</span>;
+};
 
 interface MainProps { save: Save; battle: Playing; me: { avatar: string | null; frame?: string }; pickTeam: (ids: string[], note?: string) => void }
 
@@ -127,7 +149,7 @@ export function BattleMain({ save, battle: { foe, match, failed, start, picking,
     const at = match.rounds[match.at];
     return (
       <div className="screen battle-foe">
-        <div className="battle-who"><Avatar src={foe.avatar} frame={foe.frame} /><div><h2>{foe.name}</h2><p>{foe.player ? 'Their order is a secret.' : 'A computer player to practice with.'}</p></div></div>
+        <div className="battle-who"><Avatar src={foe.avatar} frame={foe.frame} /><div><h2>{foe.name}</h2><p>{foe.player ? 'Their order is a secret.' : "Just practice: it isn't on your record."}</p></div></div>
         <Five team={match.theirs} at={at} />
       </div>
     );
@@ -139,7 +161,7 @@ export function BattleMain({ save, battle: { foe, match, failed, start, picking,
         <h2 role="status">{match.won ? 'You win!' : `${foe.name} wins`}</h2>
         <Score {...{ mine, theirs, foe, me }} />
         {mine === theirs && <p>A tie! The coin flip goes to {match.won ? 'you' : foe.name}.</p>}
-        <p><strong>{match.xp ? `+${match.xp} XP` : 'No XP left today'}</strong>{match.won && (save.battles?.streak ?? 0) > 1 && ` · ${save.battles!.streak} wins in a row`}</p>
+        <p><strong>{match.xp ? `+${match.xp} XP` : 'No XP left today'}</strong>{foe.player && match.won && (save.battles?.streak ?? 0) > 1 && ` · ${save.battles!.streak} wins in a row`}</p>
         {match.level && <p><strong>{match.level}</strong></p>}
       </div>
     );
@@ -149,15 +171,15 @@ export function BattleMain({ save, battle: { foe, match, failed, start, picking,
     <div className="screen battle-round" key={match.step}>
       <h2>{info.title} <small>{match.step + 1} of {ROUNDS}</small></h2>
       <div className="duel">
-        {([[r.mine, 1], [r.theirs, -1]] as const).map(([f, side]) => <div key={side} data-up={r.result === side} data-down={r.result === -side}><img src={f.image} alt={f.name} /><b>{info.value(f)}</b><small>{f.name}</small></div>)}
-        <i>VS</i>
+        {([[r.mine, 1], [r.theirs, -1]] as const).map(([f, side]) => <div key={side} data-up={r.result === side} data-down={r.result === -side} data-tie={!r.result} style={{ '--d': side } as CSSProperties}><img src={f.image} alt={f.name} />{r.result === -side && <Burst type={r.challenge === 'type' ? (side > 0 ? r.theirs : r.mine).type : ''} />}{r.result === side && <em>+1</em>}<b>{info.value(f)}</b><small>{f.name}</small></div>)}
+        <i>VS</i>{!r.result && <Burst type="" />}
       </div>
     </div>
   );
 }
 
 const Score = ({ mine, theirs, foe, me }: { mine: number; theirs: number; foe: Foe; me: MainProps['me'] }) => (
-  <div className="battle-score"><div><Avatar src={me.avatar ?? faceOf('base1-58')} frame={me.avatar ? me.frame : undefined} />You</div><b aria-label={`${mine} to ${theirs}`}>{mine} : {theirs}</b><div><Avatar src={foe.avatar} frame={foe.frame} /><span>{foe.name}</span></div></div>
+  <div className="battle-score"><div><Avatar src={me.avatar ?? faceOf('base1-58')} frame={me.avatar ? me.frame : undefined} />You</div><b aria-label={`${mine} to ${theirs}`}><i key={`a${mine}`} data-up={mine > 0}>{mine}</i> : <i key={`b${theirs}`} data-up={theirs > 0}>{theirs}</i></b><div><Avatar src={foe.avatar} frame={foe.frame} /><span>{foe.name}</span></div></div>
 );
 
 interface SideProps extends MainProps { day: number; toRanks: () => void; toPlay: () => void; done: () => void }
@@ -173,19 +195,19 @@ export function BattleSide({ save, battle, me, day, pickTeam, toRanks, toPlay, d
         <h2>Battle</h2>
         <div className="scroll" tabIndex={0}>
           {!missing && <p>{left ? `Win the most of five rounds. ${BATTLE_XP.won} XP, ${left} left today.` : "You've earned all of today's battle XP. Battle on for your record!"}</p>}
-          {missing > 0 && <p className="battle-tip"><strong>You need 5 starters to battle real players.</strong> You have {STARTERS - missing}. {save.owner ? 'Bots lend you the rest.' : 'Sign in to catch cards.'}</p>}
+          {missing > 0 && <p className="battle-tip"><strong>You need 5 starters to battle real players.</strong> {slotsFor(save.bestCards) ? `You have ${STARTERS - missing}. ${save.owner ? 'Bots lend you the rest.' : 'Sign in to catch cards.'}` : `Get through ${BADGES[0].cards} cards in one run to start catching.`}</p>}
           <h3>Practice with a bot</h3>
           <ul>{FOES.map((f, i) => <li key={f.name}><button onClick={() => { play('tap'); battle.start(f); }} aria-label={`Practice against the ${f.name}`}><Avatar src={f.avatar} /><span>{BOTS[i].level}</span></button></li>)}</ul>
         </div>
         <div className="actions">{!missing ? <button className="key key-yellow" onClick={toRanks}>Battle a real player</button>
-          : toCatch > 0 ? <button className="key key-yellow" onClick={toPlay}>Catch {toCatch} more {toCatch === 1 ? 'card' : 'cards'}</button>
+          : toCatch > 0 ? <button className="key key-yellow" onClick={toPlay}>{slotsFor(save.bestCards) ? `Catch ${toCatch} more ${toCatch === 1 ? 'card' : 'cards'}` : 'Play for your first cards'}</button>
             : <button className="key key-yellow" onClick={() => { play('tap'); battle.setPicking(true); }}>Pick {missing} more {missing === 1 ? 'starter' : 'starters'}</button>}</div>
       </div>
     );
   }
   if (!match) return <div className="panel"><h2>{foe.name}</h2></div>;
   if (match.played) {
-    const over = match.step >= ROUNDS, shown = match.played.slice(0, match.step + 1), { mine, theirs } = tally(shown);
+    const over = match.step >= ROUNDS, hit = battle.landed >= match.step, now = match.played[match.step], shown = match.played.slice(0, match.step + (over || hit ? 1 : 0)), { mine, theirs } = tally(shown);
     if (over) return (
       <div className="panel">
         <ul className="battle-list scroll" tabIndex={0}>{match.played.map((r) => <li key={r.challenge} data-result={r.result}><b>{CHALLENGES[r.challenge].name}</b><span>{CHALLENGES[r.challenge].value(r.mine)} vs {CHALLENGES[r.challenge].value(r.theirs)}</span><i>{r.result > 0 ? 'Won' : r.result ? 'Lost' : 'Tie'}</i></li>)}</ul>
@@ -196,7 +218,7 @@ export function BattleSide({ save, battle, me, day, pickTeam, toRanks, toPlay, d
       <div className="panel battle-watch">
         <Score {...{ mine, theirs, foe, me }} />
         <ol className="battle-tabs">{match.rounds.map((c, i) => <li key={c} data-now={i === match.step} data-result={shown[i]?.result}>{CHALLENGES[c].name}</li>)}</ol>
-        <p role="status"><strong>{shown.at(-1)!.result > 0 ? 'You win this round! ' : shown.at(-1)!.result ? 'They win this round. ' : ''}</strong>{story(shown.at(-1)!)}</p>
+        <p role="status">{hit ? <><strong>{now.result > 0 ? 'You win this round! ' : now.result ? 'They win this round. ' : ''}</strong>{story(now)}</> : `${now.mine.name} against ${now.theirs.name}…`}</p>
         <div className="actions">
           {match.step < ROUNDS - 1 && <button className="key key-white" onClick={() => battle.next(ROUNDS)}>Skip to the end</button>}
           <button className="key key-yellow" onClick={() => battle.next(match.step + 1)}>{match.step < ROUNDS - 1 ? 'Next round' : 'See who won'}</button>
@@ -236,15 +258,13 @@ export function BattleSide({ save, battle, me, day, pickTeam, toRanks, toPlay, d
 function TeamSide({ save, change, done }: { save: Save; change: (ids: string[], note?: string) => void; done: () => void }) {
   const team = save.team ?? [], full = team.length >= STARTERS;
   const own = save.caught.filter((c) => team.includes(c.id)).map(fighterOf);
-  /** The round a card has in the team, or would get if it were added. */
-  const roundFor = (f: Fighter, on: boolean) => (full && !on ? roleOf(f) : ORDER[rolesIn(on ? own : [...own, f]).findIndex((p) => p?.id === f.id)]);
   return (
     <div className="panel battle-team">
       <h2>Your cards <small>{team.length} of {STARTERS} picked</small></h2>
       <p>{full ? 'Ready! You still choose which card goes to which round in every battle.' : `Pick ${STARTERS - team.length} more to battle real players. Under each card is the round it's for.`}</p>
       <ul className="five scroll" tabIndex={0}>
         {save.caught.map((c) => {
-          const on = team.includes(c.id), f = fighterOf(c), what = CHALLENGES[roundFor(f, on)];
+          const on = team.includes(c.id), f = fighterOf(c), what = CHALLENGES[roundFor(f, own)];
           return <li key={c.id}><button aria-pressed={on} onClick={() => (on ? change(team.filter((id) => id !== c.id)) : full ? change(team, 'Take one out first') : change([...team, c.id]))} aria-label={`${c.name}, good for ${what.name}, ${what.value(f)}`}>
             <figure className="slot"><img src={c.image} alt="" loading="lazy" />{on && <em>✓</em>}</figure><b>{what.name}</b><small>{what.value(f)}</small>
           </button></li>;

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { countFound, pictures, REGIONS, SPECIES, type Found } from '../game/dex';
+import { regionPrizes } from '../game/regions';
 import { play } from '../sound';
 import { CardDetails, useCard } from './CardDetails';
-import { Back, Ball, Next } from './icons';
+import { Back, Ball, Gift, Next, Star } from './icons';
 
 const number = (dex: number) => String(dex).padStart(4, '0');
 
@@ -33,7 +34,7 @@ export function PokedexMain({ found, region, chosen, setRegion }: Props & { setR
           const all = r.to - r.from + 1;
           return (
             <button key={r.name} aria-pressed={i === region} onClick={() => setRegion(i)}>
-              <strong>{r.name}</strong><span>{got} / {all}</span>
+              <strong>{r.name}{got === all && <Star />}</strong><span>{got} / {all}</span>
               <i aria-hidden="true"><b style={{ width: `${(got / all) * 100}%` }} /></i>
             </button>
           );
@@ -64,13 +65,15 @@ function Entry({ dex, entries }: { dex: number; entries: string[] }) {
 }
 
 /** Right page: every slot in one region. */
-export function PokedexSide({ found, region, chosen, choose, hunt }: Props & { choose: (dex: number | null) => void; hunt: () => void }) {
+export function PokedexSide({ found, won, region, chosen, choose, hunt }: Props & { won: string[]; choose: (dex: number | null) => void; hunt: () => void }) {
   const r = REGIONS[region];
+  const [prize] = regionPrizes({ found, won }, region).filter((p) => p.got < p.need);
   /** How many cards of the open Pokémon were found. */
   const mine = chosen ? found[chosen]?.length ?? 0 : 0;
   return (
     <div className="panel">
       {mine ? <h2>{SPECIES[chosen! - 1]} <small>{mine} {mine === 1 ? 'card' : 'cards'} found</small></h2> : <h2>{r.name} <small>{countFound(found, r.from, r.to)} / {r.to - r.from + 1}</small></h2>}
+      {!mine && prize && <p className="region-prize"><Gift /> Find {prize.need - prize.got} more to win {prize.packs} {prize.packs === 1 ? 'pack' : 'packs'}</p>}
       <div className="grid scroll" key={r.name}>
         {Array.from({ length: r.to - r.from + 1 }, (_, i) => {
           const dex = r.from + i;
