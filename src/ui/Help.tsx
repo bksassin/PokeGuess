@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { GUESSES, POINTS, RARE_BONUS, START_LIVES } from '../game/rules';
 import { isLive, tipsFor } from './tips';
 
-export type Topic = 'play' | 'points' | 'packs' | 'modes' | 'cards' | 'about' | 'tip';
+export type Topic = 'play' | 'points' | 'packs' | 'modes' | 'cards' | 'battle' | 'about' | 'tip';
 
 const FACTS: [string, string][] = [
   ['First try', `+${POINTS.first}`], ['Second try', `+${POINTS.second}`],
@@ -32,7 +32,7 @@ const TOPICS: [Topic, string, string, ReactNode][] = [
   ['packs', 'Packs', 'Levels and packs', (
     <>
       <p>Every card earns XP. You get a pack at level 2 and every third level after that, for finishing the Daily, and for finding all three Wanted cards of the week.</p>
-      <p>Packs hold avatars, Pokédex colors and frames. Find them in My prizes.</p>
+      <p>Packs hold avatars, Pokédex colors and frames. Find them in Prizes.</p>
     </>
   )],
   ['cards', 'Collecting', 'Collecting', (
@@ -40,6 +40,13 @@ const TOPICS: [Topic, string, string, ReactNode][] = [
       <p>Name a card right and it goes in your Pokédex. There are 1,025 Pokémon to find.</p>
       <p>Catch your favorites to use as your avatar. You need an account and a badge.</p>
       <p>Go further in one run for better badges and more room.</p>
+    </>
+  )],
+  ['battle', 'Battles', 'Battles', (
+    <>
+      <p>Send one of your five starters to each round. Whoever wins the most rounds wins. A coin flip decides a tie.</p>
+      <p>A star marks your best card for a round, so you don't need to know the real card game.</p>
+      <p>Tap a player's avatar to battle their starters, even while they're away. Your cards are never lost.</p>
     </>
   )],
   ['about', 'About', 'About', (

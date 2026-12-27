@@ -12,7 +12,7 @@ interface Synced { seen: string | null; best: number; cards: number; daily: numb
 const nothing: Synced = { seen: null, best: -1, cards: -1, daily: 0, shown: '' };
 
 /** What others see besides the scores, to notice a change. How many Pokémon were found goes along with the next one. */
-const shownOf = (save: Save) => { const { frame, skin, team, level } = profileOf(save); return JSON.stringify([frame, skin, team, level]); };
+const shownOf = (save: Save) => { const { frame, skin, team, level, fights, rank } = profileOf(save); return JSON.stringify([frame, skin, team, level, fights, rank]); };
 const syncKey = (uid: string) => `pokeguess.sync.v1.${uid}`;
 
 /** Wait this long after a change before storing it online, so a run isn't a write per card. */

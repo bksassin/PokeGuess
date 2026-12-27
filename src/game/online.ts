@@ -125,19 +125,43 @@ export async function postDaily(uid: string, { daily }: Save): Promise<boolean> 
   return true;
 }
 
+/** Someone's battle against this player's team while they were away. */
+export interface Visit { id: string; from: string; name: string; avatar: string; /** Whether the visitor won. */ won: boolean }
+/** Lets a player know their team was battled: the first battle a day. */
+export async function tellBattle(uid: string, to: string, won: boolean) {
+  const day = Math.floor(Date.now() / 864e5) - FIRST_DAY + 1;
+  const place = doc(db, 'battles', `${day}_${uid}_${to}`);
+  if ((await getDoc(place)).exists()) return;
+  const known = (await getDoc(doc(db, 'trainers', uid))).data()!;
+  await setDoc(place, { to, from: uid, day, name: known.name, avatar: known.avatar, won, at: serverTimestamp() });
+}
+export async function fetchVisits(uid: string): Promise<Visit[]> {
+  if ((await signedIn()) !== uid) return [];
+  const found = await getDocs(query(collection(db, 'battles'), where('to', '==', uid), limit(50)));
+  return found.docs.map((d) => ({ id: d.id, ...d.data() }) as Visit & { at: { seconds: number } }).sort((a, b) => b.at.seconds - a.at.seconds);
+}
+export async function forgetVisits(ids: string[]) {
+  const batch = writeBatch(db);
+  ids.forEach((id) => batch.delete(doc(db, 'battles', id)));
+  await batch.commit();
+}
+
+/** The board of wins against other players, asked for in place of an event's. */
+export const BATTLES = 'battles';
 export interface Rank { id: string; name: string; avatar: string; frame?: string; score: number }
 export interface Board { top: Rank[]; /** The player's own place when it is below the top; 101 means past 100. */ place: number | null; /** The player's own total in an event. */ mine?: number }
 
-/** The all-time board (null), the board of a day (its number) or that of an event (its id). */
+/** The all-time board (null), the one for battles, the board of a day (its number) or that of an event (its id). */
 export async function fetchBoard(day: number | string | null, me: { uid: string; score: number } | null): Promise<Board> {
-  const event = typeof day === 'string';
-  const place = collection(db, day === null ? 'trainers' : event ? 'standings' : 'dailies');
-  const which: QueryConstraint[] = day === null ? [] : [where(event ? 'event' : 'day', '==', day)];
+  const people = day === null || day === BATTLES, by = day === BATTLES ? 'rank' : 'score';
+  const event = typeof day === 'string' && !people;
+  const place = collection(db, people ? 'trainers' : event ? 'standings' : 'dailies');
+  const which: QueryConstraint[] = people ? [] : [where(event ? 'event' : 'day', '==', day)];
   if (event && me) me = { uid: me.uid, score: (await getDoc(doc(db, 'standings', `${day}_${me.uid}`))).data()?.score ?? 0 };
   const mine = event ? me?.score : undefined;
-  const found = await getDocs(query(place, ...which, where('score', '>', 0), orderBy('score', 'desc'), limit(25)));
-  const top = found.docs.map((d) => ({ id: day === null ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data().score }) as Rank);
-  if (day !== null && top.length) {
+  const found = await getDocs(query(place, ...which, where(by, '>', 0), orderBy(by, 'desc'), limit(25)));
+  const top = found.docs.map((d) => ({ id: people ? d.id : d.data().uid, name: d.data().name, avatar: d.data().avatar, frame: d.data().frame, score: d.data()[by] }) as Rank);
+  if (!people && top.length) {
     // A Daily keeps the name and picture it was posted with; show players as they are now.
     const players = await getDocs(query(collection(db, 'trainers'), where(documentId(), 'in', top.map((r) => r.id)), limit(top.length)));
     const now = new Map(players.docs.map((d) => [d.id, d.data()]));
@@ -147,7 +171,7 @@ export async function fetchBoard(day: number | string | null, me: { uid: string;
     }
   }
   if (!me || me.score <= 0 || top.some((r) => r.id === me.uid)) return { top, place: null, mine };
-  const above = await getCount(query(place, ...which, where('score', '>', me.score), orderBy('score', 'desc'), limit(100)));
+  const above = await getCount(query(place, ...which, where(by, '>', me.score), orderBy(by, 'desc'), limit(100)));
   return { top, place: above.data().count + 1, mine };
 }
 
@@ -233,6 +257,13 @@ export async function deleteAccount(uid: string) {
     const batch = writeBatch(db);
     dailies.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
+  }
+  for (const side of ['to', 'from']) {
+    for (;;) {
+      const battles = await getDocs(query(collection(db, 'battles'), where(side, '==', uid), limit(100)));
+      if (battles.empty) break;
+      await forgetVisits(battles.docs.map((d) => d.id));
+    }
   }
   const totals = await getDocs(query(collection(db, 'standings'), where('uid', '==', uid), limit(100)));
   const mine = await getDoc(doc(db, 'trainers', uid));

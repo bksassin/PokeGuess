@@ -173,7 +173,7 @@ export function AccountSide({ save, account, isNew, draft, setDraft, busy, probl
   );
 }
 
-export type BoardKind = 'best' | 'daily';
+export type BoardKind = 'best' | 'daily' | 'battles';
 export type BoardState = Board | 'loading' | 'failed';
 
 /** Fetches a leaderboard while its page is open. */
@@ -198,7 +198,7 @@ export function useBoard(shown: boolean, day: number | string | null, uid: strin
 export function BoardTabs({ at, go }: { at: BoardKind | 'events'; go: (to: BoardKind | 'events') => void }) {
   return (
     <div className="books" role="group" aria-label="Which leaderboard">
-      {([['best', 'All time'], ['daily', "Today's Daily"], ['events', 'Events']] as const).map(([id, name]) => <button key={id} aria-pressed={at === id} onClick={() => go(id)}>{name}</button>)}
+      {([['best', 'All time'], ['daily', 'Daily'], ['battles', 'Battles'], ['events', 'Events']] as const).map(([id, name]) => <button key={id} aria-pressed={at === id} onClick={() => go(id)}>{name}</button>)}
     </div>
   );
 }
@@ -237,21 +237,22 @@ export function Ranking({ board, account, frame, score }: { board: Board; accoun
   );
 }
 
-interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; frame?: string; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void }
+interface RanksSideProps { state: BoardState; retry: () => void; account: Account | null; frame?: string; score: number; kind: BoardKind; day: number; join: () => void; playDaily: () => void; findPlayer: () => void }
 
-export function RanksSide({ state, retry, account, frame, score, kind, day, join, playDaily }: RanksSideProps) {
-  const what = kind === 'daily' ? 'Daily' : 'best';
+export function RanksSide({ state, retry, account, frame, score, kind, day, join, playDaily, findPlayer }: RanksSideProps) {
   return (
     <div className="panel">
-      <h2>{kind === 'daily' ? `Daily #${day}` : 'Leaderboard'}</h2>
+      <h2>{kind === 'daily' ? `Daily #${day}` : kind === 'battles' ? 'Best battlers' : 'Leaderboard'}</h2>
+      {kind === 'battles' && <p>Wins against other players. Each player counts once a day.</p>}
       {state === 'loading' ? <p className="ranks" role="status">Loading scores…</p>
         : state === 'failed' ? <><p>The leaderboard can't be reached right now.</p><div className="actions push"><button className="key key-white" onClick={retry}>Try again</button></div></>
-        : !state.top.length ? <p className="ranks">No scores yet. The first place is free!</p>
+        : !state.top.length ? <p className="ranks">{kind === 'battles' ? 'No wins yet.' : 'No scores yet.'} The first place is free!</p>
         : <Ranking board={state} {...{ account, frame, score }} />}
       {!account ? (
-        <div className="actions"><button className="key key-yellow" onClick={join}>{score ? `Sign in to post your ${what} of ${score}` : 'Sign in to compete'}</button></div>
+        <div className="actions"><button className="key key-yellow" onClick={join}>{score ? kind === 'battles' ? 'Sign in to post your wins' : `Sign in to post your ${kind === 'daily' ? 'Daily' : 'best'} of ${score}` : 'Sign in to compete'}</button></div>
       ) : !score && (kind === 'daily'
         ? <div className="actions"><button className="key key-yellow" onClick={playDaily}>Play today's Daily</button></div>
+        : kind === 'battles' ? <div className="actions"><button className="key key-yellow" onClick={findPlayer}>Find a player to battle</button></div>
         : <p>Play Classic to get your name up here.</p>)}
     </div>
   );

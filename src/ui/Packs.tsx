@@ -122,7 +122,7 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, toDail
   };
   return (
     <div className="panel packs-side">
-      <h2>My prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
+      <h2>Prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
       <LevelBar xp={save.xp} ahead />
       <div className="books kinds" role="group" aria-label="Kind of prize">
         {([['skin', 'Colors'], ['frame', 'Frames'], ['avatar', 'Avatars']] as const).map(([kind, name]) => {

@@ -26,6 +26,9 @@ service cloud.firestore {
         && (d.team.size() < 1 || goodPicture(d.team[0])) && (d.team.size() < 2 || goodPicture(d.team[1])) && (d.team.size() < 3 || goodPicture(d.team[2]))
         && (d.team.size() < 4 || goodPicture(d.team[3])) && (d.team.size() < 5 || goodPicture(d.team[4])));
     }
+    // Battles won and lost, and the longest streak of wins, which can't be more than were won.
+    function count(n) { return n is int && n >= 0 && n <= 99999; }
+    function goodFights(f) { return f is list && f.size() == 3 && count(f[0]) && count(f[1]) && count(f[2]) && f[2] <= f[0]; }
     function trainer(uid) { return /databases/$(database)/documents/trainers/$(uid); }
     function nameDoc(name) { return /databases/$(database)/documents/names/$(name.lower()); }
 
@@ -42,10 +45,12 @@ service cloud.firestore {
     // What everyone sees: name, avatar with its frame, best score, and what is on the player card.
     match /trainers/{uid} {
       function valid(d) {
-        return d.keys().hasOnly(['name', 'avatar', 'frame', 'score', 'cards', 'updated', 'skin', 'team', 'level', 'found'])
+        return d.keys().hasOnly(['name', 'avatar', 'frame', 'score', 'cards', 'updated', 'skin', 'team', 'level', 'found', 'fights', 'rank'])
           && goodName(d.name) && goodPicture(d.avatar) && goodFrame(d) && goodSkin(d) && goodTeam(d)
           && (!('level' in d) || (d.level is int && d.level >= 1 && d.level <= 999))
           && (!('found' in d) || (d.found is int && d.found >= 0 && d.found <= 1025))
+          && (!('fights' in d) || goodFights(d.fights))
+          && (!('rank' in d) || (count(d.rank) && 'fights' in d && d.rank <= d.fights[0]))
           && d.cards is int && d.cards >= 0 && d.cards <= 20000
           // No card is worth more than 200 points: MAX_PER_CARD in src/game/rules.ts.
           && d.score is int && d.score >= 0 && d.score <= d.cards * 200
@@ -84,6 +89,23 @@ service cloud.firestore {
       allow list: if request.query.limit <= 100;
       allow create: if me(request.resource.data.uid) && valid(request.resource.data);
       allow delete: if me(resource.data.uid);
+    }
+
+    // Tells a player that someone battled their team, until they have seen it. One a day from each player.
+    match /battles/{id} {
+      function today() { return int(request.time.toMillis() / 86400000) - 20810; }
+      function mine(d) { return request.auth != null && (d.to == request.auth.uid || d.from == request.auth.uid); }
+      function valid(d) {
+        return d.keys().hasOnly(['to', 'from', 'day', 'name', 'avatar', 'won', 'at'])
+          && d.day is int && d.day >= today() - 1 && d.day <= today() + 1
+          && d.to is string && d.to != d.from && id == string(d.day) + '_' + d.from + '_' + d.to
+          && d.won is bool && d.at == request.time && exists(trainer(d.to))
+          && d.name == get(trainer(d.from)).data.name && d.avatar == get(trainer(d.from)).data.avatar;
+      }
+      allow get: if request.auth != null && (resource == null || mine(resource.data));
+      allow list: if mine(resource.data) && request.query.limit <= 100;
+      allow create: if me(request.resource.data.from) && valid(request.resource.data);
+      allow delete: if mine(resource.data);
     }
 
     // Who may manage events: one empty document per person, named by their user ID and added by hand

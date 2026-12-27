@@ -2,6 +2,7 @@
 
 import { addFound, type Found } from './dex';
 import { stillWanted, gotIn, wantedIn, weekOf, WANTED_PACKS, WANTED_XP, type Wanted } from './wanted';
+import { afterBattle, battleXp, type Battles } from './battle';
 import { dayNumber } from './daily';
 import { addXp, dailyReward, itemById, openPack, receive, XP, type Rewards } from './rewards';
 
@@ -114,6 +115,7 @@ export interface Save extends Rewards {
   caught: Card[];
   /** The Wanted cards named in the latest week that had any. */
   wanted?: Wanted;
+  battles?: Battles;
   /** The caught cards shown to other players, by id. */
   team?: string[];
   /** Every card ever named correctly. */
@@ -137,6 +139,7 @@ export type Action =
   | { type: 'catch'; release?: string }
   | { type: 'release'; id: string }
   | { type: 'favor'; id: string }
+  | { type: 'battled'; won: boolean; day: number; /** The player it was against, if it was one. */ rival?: string }
   | { type: 'open'; got: string[] }
   | { type: 'won'; event: string; items: string[] }
   | { type: 'equip'; what: 'skin' | 'frame'; id: string | undefined }
@@ -250,6 +253,8 @@ function apply(save: Save, action: Action): Save {
       if (team.includes(action.id)) return { ...save, ...without(save, action.id) };
       return team.length >= STARTERS || !save.caught.some((c) => c.id === action.id) ? save : { ...save, team: [...team, action.id] };
     }
+    case 'battled':
+      return { ...addXp(save, battleXp(save.battles, action.day, action.won)), battles: afterBattle(save.battles, action.day, action.won, action.rival) };
     case 'open':
       return openPack(save, action.got);
     case 'won':

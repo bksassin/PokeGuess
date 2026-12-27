@@ -111,9 +111,38 @@ describe.skipIf(!host)('database rules', () => {
     for (const skin of ['skin:made-up', 'frame:gold', '', 1, null]) await blocked(set({ skin }));
     const other = 'https://images.scrydex.com/pokemon/me6-1/small';
     for (const team of [[], [picture], [picture, other, picture, other, picture]]) await set({ team, level: 12, found: 1025 });
+    await set({ fights: [3, 1, 2] });
+    for (const fights of [[1, 2], [1, 0, 2], [-1, 0, 0], [1.5, 0, 0], ['1', 0, 0], [1, 1, 1, 1], 5]) await blocked(set({ fights }));
+    await set({ fights: [3, 1, 2], rank: 3 });
+    for (const extra of [{ rank: 1 }, { fights: [3, 1, 2], rank: 4 }, { fights: [3, 1, 2], rank: -1 }]) await blocked(set(extra));
     for (const team of [Array(6).fill(picture), ['https://evil.example/x.png'], [picture, picture, picture, picture, 'javascript:1'], [1], picture, { 0: picture }]) await blocked(set({ team }));
     for (const extra of [{ level: 0 }, { level: 1000 }, { level: '5' }, { found: -1 }, { found: 1026 }, { found: 1.5 }]) await blocked(set(extra));
     await set({});
+  });
+
+  it('tells a player of a battle once a day, and nobody else', async () => {
+    const day = Math.floor(Date.now() / 864e5) - 20810, from = `brock-${run}`, b = as(from), called = `Brock${run}`.slice(0, 14);
+    await join(b, from, called);
+    const id = `${day}_${from}_${ash}`, note = { to: ash, from, day, name: called, avatar: picture, won: true, at: serverTimestamp() };
+    const tell = (db: Firestore, extra = {}, at = id) => setDoc(doc(db, 'battles', at), { ...note, ...extra });
+    for (const extra of [{ name: 'Someone' }, { avatar: 'x' }, { won: 1 }, { extra: 1 }, { day: day + 5 }, { to: 'nobody' }, { at: 5 }]) await blocked(tell(b, extra));
+    await blocked(tell(b, {}, 'other-id'));
+    await blocked(tell(b, { to: 'nobody' }, `${day}_${from}_nobody`));
+    await blocked(tell(b, { to: from }, `${day}_${from}_${from}`));
+    for (const db of [a, g, guest]) await blocked(tell(db));
+    expect((await getDoc(doc(b, 'battles', id))).exists()).toBe(false);
+    await tell(b);
+    await blocked(tell(b, { won: false }));
+    const list = (db: Firestore, side: string, uid: string) => getDocs(query(collection(db, 'battles'), where(side, '==', uid), limit(50)));
+    expect((await list(a, 'to', ash)).size).toBe(1);
+    expect((await list(b, 'from', from)).size).toBe(1);
+    for (const db of [g, guest]) {
+      await blocked(list(db, 'to', ash));
+      await blocked(getDoc(doc(db, 'battles', id)));
+      await blocked(deleteDoc(doc(db, 'battles', id)));
+    }
+    await deleteDoc(doc(a, 'battles', id));
+    expect((await list(a, 'to', ash)).size).toBe(0);
   });
 
   it('refuses rude names, also without the game', async () => {

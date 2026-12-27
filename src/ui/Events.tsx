@@ -62,7 +62,7 @@ export function EventWon({ win, avatar, done, show }: { win: Win; avatar: string
         <p>{event.title}</p>
         {items.length > 0 && <ul>{items.map((i) => <li key={i.id}><Look item={i} avatar={avatar ?? AVATARS[0]} /><strong>{i.name}</strong><small>{{ skin: 'Pokédex color', frame: 'Frame', avatar: 'Avatar' }[i.kind]}</small></li>)}</ul>}
         {test ? <p>This is what the winner sees. Nothing was added to your prizes.</p>
-          : items.length > 0 && <p>They're in My prizes now. Anything you already had became a pack.</p>}
+          : items.length > 0 && <p>They're in Prizes now. Anything you already had became a pack.</p>}
         {event.ships !== false && <p>We'll email you about sending <strong>{event.prizes[place]}</strong>.</p>}
         <div className="actions">
           <button className="key key-white" onClick={() => ref.current!.close()}>Close</button>
@@ -132,7 +132,7 @@ export function EventSide({ events, event, failed, day, account, frame, state, r
         <div className="event-how scroll" tabIndex={0}>
           <p>Play the Daily from <strong>{showDay(event.from)}</strong> to <strong>{showDay(event.to)}</strong>.{event.to - event.from >= BEST_DAYS && ` Your best ${BEST_DAYS} days count, so missing a few is fine.`}</p>
           <p>The top three win. We check the scores before we announce the winners here.</p>
-          <p>You need an account{event.ships !== false ? ', and we ship to the US only' : '. Prizes go straight to the winners\' My prizes'}. It's free, and tips don't change your chances.</p>
+          <p>You need an account{event.ships !== false ? ', and we ship to the US only' : '. Prizes go straight to the winners\' Prizes page'}. It's free, and tips don't change your chances.</p>
           {event.rules && <p><a href={event.rules} target="_blank" rel="noopener noreferrer">Read the official rules</a></p>}
           <p className="fine">Not sponsored or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company.</p>
         </div>

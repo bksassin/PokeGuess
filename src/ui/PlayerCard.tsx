@@ -19,7 +19,7 @@ function Starter({ url, frame }: { url: string; frame?: string }) {
 type State = (Account & Profile) | 'loading' | 'failed' | 'gone';
 
 /** A player's highlights in their own Pokédex: its color, their frame, scores and starters. `own` is the player looking, whose latest is on this device. */
-export function PlayerCard({ who, own, done }: { who: Seen; own?: Account & Profile; done: () => void }) {
+export function PlayerCard({ who, own, done, battle }: { who: Seen; own?: Account & Profile; done: () => void; battle: (player: Account & Profile) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<State>(own ?? 'loading');
   const [tries, retry] = useState(0);
@@ -53,6 +53,7 @@ export function PlayerCard({ who, own, done }: { who: Seen; own?: Account & Prof
               <dl className="player-facts">
                 {([['Best score', p.score.toLocaleString()], ['Longest run', `${p.cards} ${p.cards === 1 ? 'card' : 'cards'}`], ...(p.found === undefined ? [] : [['Pokémon found', `${p.found} / ${SPECIES.length}`]])]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               </dl>
+              {p.fights && <p className="player-record"><strong>Battles</strong> {p.fights[0]} won, {p.fights[1]} lost{p.fights[2] > 1 && `, best streak ${p.fights[2]}`}</p>}
               <h3>Starters</h3>
               {team.length ? <ul className="player-team">{team.slice(0, STARTERS).map((url) => <Starter key={url} url={url} frame={frame?.id} />)}</ul>
                 : <p className="player-none">{own ? 'None yet. Pick up to five of your caught cards in My cards.' : 'None picked yet.'}</p>}
@@ -60,6 +61,7 @@ export function PlayerCard({ who, own, done }: { who: Seen; own?: Account & Prof
                 <li><span className="look look-skin" data-fx={skin?.fx} style={{ '--look': skin?.look ?? '#d9232e' } as CSSProperties} /><span><small>Pokédex</small>{skin?.name ?? 'Classic red'}</span></li>
                 <li><Avatar src={null} frame={frame?.id} /><span><small>Frame</small>{frame?.name ?? 'No frame'}</span></li>
               </ul>
+              {!own && team.length > 0 && <button className="key key-yellow player-fight" onClick={() => battle(p)}>Battle {p.name}</button>}
             </>
           ) : (
             <div className="player-wait" role="status">

@@ -5,6 +5,7 @@
 import { addFound, countFound, mergeFound } from './dex';
 import { isRude } from './names';
 import { itemById, levelOf, welcome } from './rewards';
+import { joinBattles } from './battle';
 import { joinWanted } from './wanted';
 import { emptySave, STARTERS, type Save } from './rules';
 
@@ -15,7 +16,7 @@ export interface Account {
 }
 
 /** What other players see of someone, next to the name and avatar. Profiles from before there was more have only the scores. */
-export interface Profile { score: number; cards: number; frame?: string; skin?: string; /** Pictures of the starters. */ team?: string[]; level?: number; found?: number }
+export interface Profile { score: number; cards: number; frame?: string; skin?: string; /** Pictures of the starters. */ team?: string[]; level?: number; found?: number; /** Battles won and lost, and the longest streak of wins. */ fights?: number[]; /** Wins against other players, as ranked. */ rank?: number }
 
 /** The only pictures the database lets others see, by the same pattern as in firestore.rules. */
 const SAFE_PICTURE = /^https:\/\/images\.(pokemontcg\.io\/[A-Za-z0-9]+\/[A-Za-z0-9_!-]+\.png|scrydex\.com\/pokemon\/[A-Za-z0-9_-]+\/small)$/;
@@ -23,7 +24,7 @@ export function profileOf(save: Save): Profile {
   const team = (save.team ?? []).flatMap((id) => save.caught.find((c) => c.id === id)?.image ?? []).filter((url) => SAFE_PICTURE.test(url));
   const worn = (id: string | undefined, kind: string) => (itemById(id)?.kind === kind ? id : undefined);
   const skin = worn(save.skin, 'skin'), frame = worn(save.frame, 'frame');
-  return { score: save.best, cards: save.bestCards, ...(frame && { frame }), ...(skin && { skin }), team: team.slice(0, STARTERS), level: Math.min(999, levelOf(save.xp).level), found: countFound(save.found) };
+  return { score: save.best, cards: save.bestCards, ...(frame && { frame }), ...(skin && { skin }), team: team.slice(0, STARTERS), level: Math.min(999, levelOf(save.xp).level), found: countFound(save.found), ...(save.battles && { fights: [save.battles.won, save.battles.lost, save.battles.best].map((n) => Math.min(99999, n)), rank: Math.min(99999, save.battles.rank ?? 0) }) };
 }
 
 /** The card on one of those pictures. */
@@ -146,6 +147,7 @@ export function mergeSaves(account: Save, guest: Save): Save {
     xp: account.xp + guest.xp,
     packs: { earned: account.packs.earned + guest.packs.earned + packs, opened: account.packs.opened + guest.packs.opened },
     ...(wanted && { wanted }),
+    ...joinBattles(account.battles, guest.battles, true),
     items: union(account.items, guest.items),
     won: union(account.won, guest.won),
     ...wearing(account, guest),
@@ -186,6 +188,7 @@ export function reconcile(here: Save, there: Save, thereIsNewer: boolean): Save 
     xp: Math.max(here.xp, there.xp),
     packs: { earned: Math.max(here.packs.earned, there.packs.earned) + packs, opened: Math.max(here.packs.opened, there.packs.opened) },
     ...(wanted && { wanted }),
+    ...joinBattles(newer.battles, older.battles, false),
     items: union(newer.items, older.items),
     won: union(newer.won, older.won),
     ...soundOf(here),
