@@ -567,5 +567,5 @@ const crystalTrim = (c: C, k: Case, m: Moment) => {
 /* ---------- The sets ---------- */
 const set = (id: string, name: string, tint: string, red: string, draw: Frame['draw'], face: Skin['face'], trim: Skin['trim'], skin = id): [Frame, Skin] => [{ id, name, tier: 3, tint, draw }, { id: skin, name, tier: 3, tint, red, plate: '#e6eaeb', face, trim }];
 const SETS = [set('splash', 'Splash', '#6ad2ff', '#0a3c74', splashFrame, splashFace, splashTrim), set('boulder', 'Boulder', '#ffb05a', '#4a3020', boulderFrame, boulderFace, boulderTrim), set('mind', 'Mind Power', '#ff8af0', '#4a1580', mindFrame, mindFace, mindTrim), set('wings', 'Angel Wings', '#ffffff', '#35659a', wingsFrame, wingsFace, wingsTrim), set('shadow', 'Shadow', '#a04fff', '#2a1548', shadowFrame, shadowFace, shadowTrim), set('prism', 'Rainbow Crystal', '#a0f0ff', '#3a2a6e', prismFrame, crystalFace, crystalTrim, 'crystal')];
-export const POLISHED2_FRAMES: Frame[] = SETS.map(([f]) => f);
+export const POLISHED2_FRAMES: Frame[] = SETS.map(([f]) => (f.id === 'prism' ? { ...f, name: 'Prism' } : f));
 export const POLISHED2_SKINS: Skin[] = SETS.map(([, k]) => k);

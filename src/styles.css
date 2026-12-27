@@ -677,11 +677,29 @@ p { line-height: 1.35; }
 [data-frame='frame:thunder'] { --hues: #1c2350, #ffe94a 10%, #fff 14%, #1c2350 26%, #1c2350 38%, #ffe94a 47%, #1c2350 58%, #1c2350 72%, #fff 80%, #ffe94a 85%, #1c2350; }
 [data-frame='frame:shadow'] { --hues: #120a1c, #a01fff 20%, #120a1c 38%, #e0204f 56%, #120a1c 72%, #6a1fd0 86%, #120a1c; }
 [data-frame='frame:cotton'] { --hues: #ff9ccf, #fff0f8 14%, #cda6ff 32%, #f8efff 46%, #8ed2ff 62%, #ecfaff 76%, #ff9ccf; }
+[data-frame='frame:tide'] { --hues: #0f5f9e, #6ad2ff 18%, #e8fbff 28%, #1f86d0 50%, #7fe0e8 74%, #0f5f9e; }
+[data-frame='frame:dusk'] { --hues: #4a2a7a, #ff7a5a 22%, #ffc86a 38%, #d0508a 58%, #6a3a9a 80%, #4a2a7a; }
+[data-frame='frame:jade'] { --hues: #0f6a4a, #7ff0bc 18%, #1f9a6a 38%, #c8ffe4 52%, #17805a 74%, #0f6a4a; }
+[data-frame='frame:garnet'] { --hues: #5a0818, #ff5a78 18%, #a01030 36%, #ffb0bc 50%, #c01f40 70%, #5a0818; }
+[data-frame='frame:bronze'] { --hues: #6a3a14, #f0b878 18%, #9a5a24 40%, #ffdcae 54%, #a8662c 76%, #6a3a14; }
+[data-frame='frame:vines'] { --hues: #14602c, #8fe05a 18%, #1f8038 36%, #ff9fd0 50%, #2f9a3a 64%, #b8f07a 82%, #14602c; }
+[data-frame='frame:blaze'] { --hues: #a81c04, #ffb02a 16%, #ff5a14 34%, #fff0a0 50%, #ff7a1f 66%, #c02a08 84%, #a81c04; }
+[data-frame='frame:splash'] { --hues: #0a4aa0, #6ad2ff 20%, #ffffff 30%, #1f7ae0 52%, #9ae8ff 76%, #0a4aa0; }
+[data-frame='frame:icicle'] { --hues: #4aa4e4, #ffffff 16%, #8ad4fa 34%, #ffffff 50%, #5ab0ea 68%, #d8f4ff 84%, #4aa4e4; }
+[data-frame='frame:dragon'] { --hues: #0a4a44, #4fe0b8 20%, #0f6a62 40%, #ffd060 52%, #17907c 72%, #0a4a44; }
+[data-frame='frame:mind'] { --hues: #3a1080, #ff8af0 18%, #7a2be0 40%, #ffd0fa 52%, #a040ff 74%, #3a1080; }
+[data-frame='frame:boulder'] { --hues: #4a2e1c, #c0906a 20%, #6b4a34 40%, #ffa040 50%, #94694a 66%, #4a2e1c; }
+[data-frame='frame:gears'] { --hues: #5a3a18, #ffd98a 16%, #8a5a24 34%, #d8dee4 50%, #a87030 68%, #5a3a18; }
+[data-frame='frame:fairy'] { --hues: #ff7ac8, #fff0fa 16%, #d0a8ff 34%, #ffffff 50%, #ffb0e0 68%, #a8d8ff 84%, #ff7ac8; }
+[data-frame='frame:slime'] { --hues: #3a7a08, #c8ff5a 20%, #6ac010 42%, #eaffb0 54%, #58a80c 76%, #3a7a08; }
+[data-frame='frame:wings'] { --hues: #ffffff, #b8d4f4 18%, #ffffff 34%, #ffe49a 50%, #ffffff 66%, #a8c8ee 84%, #ffffff; }
 [data-frame='frame:ember'] { --hues: #ff4d2e, #ffc23a 14%, #ff4d2e 30%, #a81408 48%, #ff7a1f 62%, #ffd34a 76%, #ff4d2e; }
 .avatar[data-ring] { position: relative; box-shadow: none; }
 .avatar[data-ring='3'] { box-shadow: 0 0 0.6em 0.2em var(--frame); }
 .avatar[data-ring]::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: conic-gradient(var(--hues)); -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 82%); mask: radial-gradient(closest-side, transparent 80%, #000 82%); }
 .avatar[data-ring]:has(.drawn-frame) { box-shadow: none; } /* It reaches further out than a ring, so what is in it is smaller: names below it stay clear. */ .avatar:has(.drawn-frame) { scale: 0.78; translate: 0 -7%; } .avatar:has(.drawn-frame)::after { display: none; }
+.avatar[data-ring='2']:has(.drawn-frame) { scale: 0.88; translate: 0 -4%; }
+/* The Prizes page has room for them. */ .looks button > .avatar:has(.drawn-frame) { scale: 0.96; translate: 0 -2%; } .peek > .avatar:has(.drawn-frame) { scale: 1; translate: none; }
 .drawn-frame { position: absolute; z-index: 1; left: -38%; top: -38%; width: 176%; height: 176%; pointer-events: none; }
 .avatar[data-ring='2']::after { animation: ring 6s linear infinite; } .avatar[data-ring='3']::after { animation: ring 3.5s linear infinite; }
 @keyframes ring { to { transform: rotate(1turn); } }
@@ -734,7 +752,7 @@ p { line-height: 1.35; }
 .roomy .packs-main .pack { height: 86cqh; } .roomy.portrait .packs-main .pack b { display: none; } .roomy.portrait .pack-ball { width: 32cqh; border-width: 2px; }
 .kinds button { background: var(--red-deep); padding: 0 4px; white-space: nowrap; } .kinds small { font-weight: 500; opacity: 0.85; }
 .kinds [aria-pressed='true'] { background: var(--glow); }
-.roomy.portrait .peek > :is(.look, .avatar) { width: 68cqh; margin-left: 6px; }
+.roomy.portrait .peek > :is(.look, .avatar) { width: 68cqh; margin-left: 6px; } .roomy.portrait .peek > .avatar:has(.drawn-frame) { width: 62cqh; margin-inline: 16px 12px; }
 
 /* On its side the title and the button share a line, and rows get longer. */
 .short.roomy .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: auto; grid-template-rows: auto; align-items: center; gap: 6px 10px; }

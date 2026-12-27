@@ -40,13 +40,16 @@ const SKINS: Item[] = [
   drawn('hive', 'Honeycomb', 3, '#4a2c08', '#ffd76a'), drawn('dunes', 'Sandstorm', 3, '#6a3a1c', '#f4d49a'), drawn('dojo', 'Dojo', 3, '#5a1414', '#f0dcc0'), drawn('quilt', 'Patchwork', 3, '#5c4030', '#fff1dc'), drawn('eclipse', 'Eclipse', 3, '#12131f', '#9fb0e8'), drawn('cotton', 'Candy Cloud', 3, '#8e4a86', '#fff0fa'),
   shiny('master', 'Master', 3, '#4d1f7a', '30 Dailies in a row'),
 ];
-/** Frames: the common ones plain. The moving colors of the others are in styles.css, by id; firestore.rules lists the ids too. */
+const ringed = (id: string, name: string, tier: Tier, look: string, only?: string): Item => ({ ...item('frame', id, name, tier, look, only), drawn: true });
+/** Frames: the common ones plain, the others drawn. Their colors around caught cards are in styles.css, by id; firestore.rules lists the ids too. */
 const FRAMES: Item[] = [
   item('frame', 'leaf', 'Leaf', 1, '#4cc764'), item('frame', 'wave', 'Wave', 1, '#36a3ff'), item('frame', 'spark', 'Spark', 1, '#ffe04a'), item('frame', 'flame', 'Flame', 1, '#ff7a2b'),
-  item('frame', 'psychic', 'Psychic', 2, '#c77dff'), item('frame', 'silver', 'Silver', 2, '#dfe7ec'), item('frame', 'frost', 'Frost', 2, '#8fe3ff'), item('frame', 'toxic', 'Toxic', 2, '#a6e22e'), item('frame', 'candy', 'Candy', 2, '#ff8ac6'),
-  item('frame', 'gold', 'Gold', 3, '#ffcb1f'), item('frame', 'prism', 'Prism', 3, '#ff6ad5'), item('frame', 'galaxy', 'Galaxy', 3, '#8a5bff'), item('frame', 'aurora', 'Aurora', 3, '#3dffb0'), item('frame', 'thunder', 'Thunder', 3, '#ffe94a'), item('frame', 'shadow', 'Shadow', 3, '#a01fff'),
-  { ...item('frame', 'cotton', 'Cotton Candy', 3, '#ff9ccf'), drawn: true },
-  item('frame', 'ember', 'Ember', 3, '#ff4d2e', '7 Dailies in a row'),
+  ringed('psychic', 'Psychic', 2, '#c77dff'), ringed('silver', 'Silver', 2, '#dfe7ec'), ringed('frost', 'Frost', 2, '#8fe3ff'), ringed('toxic', 'Toxic', 2, '#a6e22e'), ringed('candy', 'Candy', 2, '#ff8ac6'),
+  ringed('tide', 'Tide', 2, '#4ab8f0'), ringed('dusk', 'Dusk', 2, '#ff9a4a'), ringed('jade', 'Jade', 2, '#3fcf94'), ringed('garnet', 'Garnet', 2, '#e0304f'), ringed('bronze', 'Bronze', 2, '#d08a48'),
+  ringed('gold', 'Gold', 3, '#ffcb1f'), ringed('prism', 'Prism', 3, '#ff6ad5'), ringed('galaxy', 'Galaxy', 3, '#8a5bff'), ringed('aurora', 'Aurora', 3, '#3dffb0'), ringed('thunder', 'Thunder', 3, '#ffe94a'), ringed('shadow', 'Shadow', 3, '#a01fff'), ringed('cotton', 'Cotton Candy', 3, '#ff9ccf'),
+  ringed('vines', 'Vines', 3, '#6fd04a'), ringed('blaze', 'Blaze', 3, '#ff7a1f'), ringed('splash', 'Splash', 3, '#3fb4ff'), ringed('icicle', 'Ice Spikes', 3, '#a8e4ff'), ringed('dragon', 'Dragon', 3, '#2fc8a0'), ringed('mind', 'Mind Power', 3, '#d65cff'),
+  ringed('boulder', 'Boulder', 3, '#c08a58'), ringed('gears', 'Gears', 3, '#e0a850'), ringed('fairy', 'Fairy Garden', 3, '#ff9ad8'), ringed('slime', 'Toxic Slime', 3, '#a8f030'), ringed('wings', 'Angel Wings', 3, '#d8ecff'),
+  ringed('ember', 'Ember', 3, '#ff4d2e', '7 Dailies in a row'),
 ];
 /** Very rare cards only: name, id, card and tier. The ids are what saves remember, so they stay when a card changes. */
 const AVATAR_CARDS = `
