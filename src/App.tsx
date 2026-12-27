@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { nextQuestion, warmUp } from './game/cards';
 import { AVATARS, profileOf, reconcile, rememberedEmail } from './game/accounts';
 import { BADGES, badgeFor, GUESSES, playing, RARE_BONUS, rareTier, reduce, STARTERS, timesFor, type Action, type Card, type Save, type Where } from './game/rules';
@@ -16,18 +16,19 @@ import { useBack } from './ui/useBack';
 import { EventMain, EventSide, EventWon, useEvents, type Win } from './ui/Events';
 import type { Making, Tool } from './ui/Admin';
 import { phaseOf, unclaimed, whenText } from './game/events';
-import { Back, Close, Help, SoundOff, SoundOn } from './ui/icons';
+import { Back, Calendar, Cards, Close, DexBook, Gift, Help, Person, SoundOff, SoundOn, Trophy } from './ui/icons';
 import { BootScreen, BootStage, useBoot } from './ui/boot';
 import { BadgeWon, Confetti } from './ui/celebrate';
 import { useLayout } from './ui/layout';
+import { Signs } from './ui/Signs';
 import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
 import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
-import { gotIn, stillWanted, weekOf } from './game/wanted';
+import { stillWanted } from './game/wanted';
 import { WantedMain, WantedSide } from './ui/Wanted';
 import { PlayerCard } from './ui/PlayerCard';
-import { BattleMain, BattleSide, foeOf, useBattle, useVisits, VisitsNews } from './ui/Battle';
+import { BattleMain, BattleSide, foeOf, lacking, useBattle, useVisits, VisitsNews } from './ui/Battle';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
 import { addFound, countFound, regionOf, REGIONS, SPECIES } from './game/dex';
 import { CardsMain, CardsSide, TrainerMain, TrainerSide } from './ui/Pages';
@@ -360,7 +361,7 @@ export default function App() {
       if (!open) {
         const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
         if (!step) return;
-        const items = [...(menuRef.current?.querySelectorAll('button') ?? [])];
+        const items = [...(menuRef.current?.querySelectorAll('button') ?? []), ...document.querySelectorAll<HTMLButtonElement>('.signs button')];
         const at = items.indexOf(document.activeElement as HTMLButtonElement);
         items.at((at + step) % items.length)?.focus();
         return e.preventDefault();
@@ -428,6 +429,17 @@ export default function App() {
   const inARow = streakNow(save, day);
   const dailyNote = today?.marks!.length === 10 ? `${today.score} pts` : today ? `${today.marks!.length} of 10` : inARow > 1 ? `${inARow} days` : `#${day}`;
 
+  const packs = packsLeft(save);
+  /** The smaller buttons on the cover: name, picture, where to, what there is to know. */
+  const tiles: [string, ReactNode, () => void, ReactNode, string?][] = [
+    ['Daily', <Calendar />, () => openMode('daily'), <small className="menu-note">{dailyNote}</small>],
+    ['Pokédex', <DexBook />, () => openTo('dex'), <small>{countFound(save.found)} / {SPECIES.length}</small>],
+    ['My cards', <Cards />, () => openTo('cards'), <small>{save.caught.length || 'None yet'}</small>],
+    ['Prizes', <Gift />, () => openTo('packs'), packs > 0 ? <b aria-label={`${packs} to open`}>{packs}</b> : <small>{save.items.length} unlocked</small>],
+    ['Leaders', <Trophy />, () => openTo('ranks'), <small>Top players</small>, 'Leaderboard'],
+    ['Trainer', <Person />, () => openTo('trainer'), <small>Level {level}</small>, 'Trainer record'],
+  ];
+
   const menu = (
     <>
       {boot.on ? <BootScreen fed={boot.fed} progress={boot.progress} /> : <nav className={`menu ${canContinue ? 'has-run' : ''}`}>
@@ -437,14 +449,7 @@ export default function App() {
         </button>
         {canContinue && <button className="menu-new" onClick={() => openMode(mode === 'daily' ? modeOf(save) : mode)}><span>New run</span></button>}
         {event && <button className="menu-event" onClick={() => openTo('events')}><span>{phaseOf(event, day) === 'over' ? event.title : `Win: ${event.prizes[0]}`}</span><small>{whenText(event, day)}</small></button>}
-        <button className="menu-daily menu-third" onClick={() => openMode('daily')}><span>Daily</span><small>{dailyNote}</small></button>
-        <button className="menu-third" onClick={() => openTo('wanted')}><span>Wanted</span><small>{gotIn(save, weekOf(day)).length} / 3</small></button>
-        <button className="menu-third" onClick={() => openTo('battle')}><span>Battle</span><small>{save.battles?.won ? `${save.battles.won} won` : ''}</small></button>
-        <button className="menu-dex menu-third" onClick={() => openTo('dex')}><span>Pokédex</span><small>{countFound(save.found)} / {SPECIES.length}</small></button>
-        <button className="menu-third" onClick={() => openTo('cards')}><span>My cards</span><small>{save.caught.length || ''}</small></button>
-        <button className="menu-packs menu-third" onClick={() => openTo('packs')}><span>Prizes</span>{packsLeft(save) > 0 ? <b aria-label={`${packsLeft(save)} to open`}>{packsLeft(save)}</b> : <small>{save.items.length ? `${save.items.length} unlocked` : ''}</small>}</button>
-        <button onClick={() => openTo('ranks')}><span>Leaderboard</span></button>
-        <button onClick={() => openTo('trainer')}><span>Trainer record</span><small>Level {level}</small></button>
+        {tiles.map(([name, icon, to, note, label]) => <button key={name} className="menu-tile" onClick={to} aria-label={label}>{icon}<span>{name}</span>{note}</button>)}
       </nav>}
     </>
   );
@@ -489,7 +494,7 @@ export default function App() {
     play: <PlaySide save={view} day={day} say={setToast} dispatch={act} restart={() => begin(run ?? {})} close={shut} join={() => join(run?.over && !run.day ? 'ranks' : 'play')} showRanks={(kind) => { setBoard(kind); go('ranks'); }} avatar={account?.avatar ?? null} wear={wear} openPacks={showPacks} />,
     modes: <ModesSide openPacks={showPacks} {...{ save, mode, region, setRegion, set, setSet, day, begin, beginDaily }} say={setToast} />,
     wanted: <WantedSide {...{ save, day }} openPacks={showPacks} classic={() => { setMode('classic'); go('modes'); }} sets={() => { setMode('sets'); go('modes'); }} />,
-    battle: <BattleSide {...{ save, battle, day, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} toRanks={() => { setBoard('best'); go('ranks'); }} done={() => { play('tap'); if (battle.foe?.player && trail.length) back(); else battle.leave(); }} />,
+    battle: <BattleSide {...{ save, battle, day, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} toRanks={() => { setBoard('best'); go('ranks'); }} toPlay={() => { setMode('classic'); go('modes'); }} done={() => { play('tap'); if (battle.foe?.player && trail.length) back(); else battle.leave(); }} />,
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,
@@ -513,10 +518,11 @@ export default function App() {
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
       {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, strip, roomy: grip ?? browsing, setRoomy: (on: boolean) => { setGrip(on); play('tap'); }, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && !boot.on && <Signs {...{ save, day }} at={layout.signs} away={open} toWanted={() => openTo('wanted')} toBattle={() => openTo('battle')} />}
       {/* Out of the way while playing, and where it isn't needed. An event being made is still there. */}
       {layout && happening.admin && !boot.on && !(open && (page === 'play' || page === 'admin')) && (
-        <button className="admin-button" data-at={!open ? 'home' : layout.portrait ? 'header' : 'corner'} onClick={() => { setTool(making ? 'events' : null); openTo('admin'); }}
-          style={{ '--from-middle': `${(2 * layout.height - layout.high + layout.hinge - layout.low) / 2}px` } as CSSProperties}>Admin</button>
+        <button className="admin-button" data-at={!layout.portrait ? 'corner' : open ? 'header' : 'home'} onClick={() => { setTool(making ? 'events' : null); openTo('admin'); }}
+          style={{ '--from-middle': `${(2 * layout.height - layout.high + layout.hinge - layout.low) / 2}px`, '--home': `${layout.height / 2 - layout.shutShift}px` } as CSSProperties}>Admin</button>
       )}
       {boot.on && <p className="boot-skip">Tap to skip</p>}
       {soundAt && (
@@ -531,7 +537,7 @@ export default function App() {
       {open && page === 'battle' && battle.match?.won && battle.match.step >= 5 && <Confetti />}
       {win && <EventWon key={win.event.id} win={win} avatar={account?.avatar ?? null} done={() => setWin(null)} show={() => openTo('packs')} />}
       {visits.length > 0 && !open && !win && <VisitsNews visits={visits} short={(save.team ?? []).length < STARTERS} done={seen} toCards={() => { if (!save.caught.length) return openTo('cards'); openTo('battle'); battle.setPicking(true); }} />}
-      {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} done={() => setPlayer(null)} battle={(p) => { setPlayer(null); openTo('battle'); battle.start(foeOf(p)); }} />}
+      {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} lacking={lacking(save)} done={() => setPlayer(null)} battle={(p) => { setPlayer(null); openTo('battle'); battle.start(foeOf(p)); }} />}
       {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>

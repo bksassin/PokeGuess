@@ -75,6 +75,19 @@ const ORDERS: number[][] = [];
   left.forEach((x) => fill([...order, x], left.filter((y) => y !== x)));
 })([], [0, 1, 2, 3, 4]);
 
+/** How well a card suits a round whoever it meets, from 0 to 1. */
+function suits(f: Fighter, c: Challenge): number {
+  const share = { big: f.hp / 340, small: (130 - f.hp) / 100, old: (2026 - f.year) / 27, rare: (f.rank - 1) / 4, type: BEATS[f.type] ? 0.45 : 0.1 }[c];
+  return Math.max(0, Math.min(1, share));
+}
+/** The round one card suits best. */
+export const roleOf = (f: Fighter) => ORDER.reduce((best, c) => (suits(f, c) > suits(f, best) ? c : best));
+/** Which card of a team suits which round, one each. A round nobody is left for stays open. */
+export function rolesIn(team: Fighter[]): (Fighter | undefined)[] {
+  const total = (order: number[]) => order.reduce((sum, card, round) => sum + (team[card] ? suits(team[card], ORDER[round]) : 0), 0);
+  return ORDERS.reduce((best, order) => (total(order) > total(best) ? order : best)).map((card) => team[card]);
+}
+
 /** Sends every card where it does best on the whole: for each round, which card. The more `luck`, the less it is thought through. */
 export function planFor(team: Fighter[], others: Fighter[], rounds: Challenge[], luck = 0, rng = Math.random): number[] {
   const values = team.map((f) => rounds.map((c) => worth(f, others, c) + (rng() - 0.5) * luck));

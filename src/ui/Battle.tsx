@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cardIdOf, type Account, type Profile } from '../game/accounts';
-import { advice, balanced, BATTLE_XP, battleXp, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, ORDER, paidLeft, planFor, playOut, ROUNDS, story, tally, BOTS, type Challenge, type Fighter, type Round } from '../game/battle';
+import { advice, balanced, BATTLE_XP, battleXp, bestFor, CHALLENGES, fighterOf, fillUp, isWon, noBattles, ORDER, paidLeft, roleOf, rolesIn, planFor, playOut, ROUNDS, story, tally, BOTS, type Challenge, type Fighter, type Round } from '../game/battle';
 import { cardsOf } from '../game/cards';
 import type { Visit } from '../game/online';
 import { packsBetween, levelOf } from '../game/rewards';
@@ -21,7 +21,10 @@ export const foeOf = (p: Account & Profile): Foe => ({ name: p.name, about: p.le
 interface Match { mine: Fighter[]; theirs: Fighter[]; rounds: Challenge[]; /** For each round, which of the five goes; null while open. */ plan: (number | null)[]; at: number; played: Round[] | null; /** The round being shown; past the last one is the result. */ step: number; won: boolean; xp: number; level: string }
 
 /** The player's own cards for a battle, borrowed ones filling the gaps. */
-const teamOf = (save: Save) => fillUp((save.team ?? []).filter((id) => save.caught.some((c) => c.id === id)));
+const startersOf = (save: Save) => (save.team ?? []).filter((id) => save.caught.some((c) => c.id === id));
+/** How many starters are missing. Real players can only be battled with all five; bots lend the rest. */
+export const lacking = (save: Save) => Math.max(0, STARTERS - startersOf(save).length);
+const teamOf = (save: Save) => fillUp(startersOf(save));
 async function load(ids: string[], save?: Save): Promise<Fighter[]> {
   const cards = await Promise.all(ids.map(async (id) => {
     const caught = save?.caught.find((c) => c.id === id);
@@ -46,6 +49,7 @@ export function useBattle(save: Save, finish: (won: boolean, rival?: string) => 
 
   const start = useCallback((next: Foe) => {
     const mark = ++asked.current;
+    if (next.player && lacking(save)) { setFoe(null); setMatch(null); return setPicking(true); }
     setFoe(next);
     setMatch(null);
     setFailed(false);
@@ -100,20 +104,20 @@ interface MainProps { save: Save; battle: Playing; me: { avatar: string | null; 
 /** Left page: your team, then their five, then each round. */
 export function BattleMain({ save, battle: { foe, match, failed, start, picking, setPicking }, me, pickTeam }: MainProps) {
   if (!foe && picking) {
-    const team = (save.team ?? []).flatMap((id) => save.caught.find((c) => c.id === id) ?? []);
+    const team = (save.team ?? []).flatMap((id) => save.caught.find((c) => c.id === id) ?? []).map(fighterOf);
     return (
       <div className="screen battle-home battle-picking">
         <h2>Your team</h2>
-        <ul className="five">{Array.from({ length: STARTERS }, (_, i) => { const c = team[i]; return <li key={c?.id ?? i}>{c ? <button onClick={() => pickTeam(team.filter((x) => x !== c).map((x) => x.id))} aria-label={`Take ${c.name} out`}><figure className="slot"><img src={c.image} alt="" /><em>×</em></figure><b>{c.hp} HP</b></button> : <><figure className="slot battle-empty">{i + 1}</figure><b>Empty</b></>}</li>; })}</ul>
+        <ul className="five">{rolesIn(team).map((f, i) => { const what = CHALLENGES[ORDER[i]]; return <li key={ORDER[i]}>{f ? <button onClick={() => pickTeam(team.filter((x) => x !== f).map((x) => x.id))} aria-label={`${what.name}: ${f.name}, ${what.value(f)}. Tap to take it out`}><figure className="slot"><img src={f.image} alt="" /><em>×</em></figure><b>{what.name}</b></button> : <><figure className="slot battle-empty">?</figure><b>{what.name}</b></>}</li>; })}</ul>
       </div>
     );
   }
   if (!foe) {
-    const own = (save.team ?? []).filter((id) => save.caught.some((c) => c.id === id)), record = save.battles ?? noBattles;
+    const own = startersOf(save), record = save.battles ?? noBattles;
     return (
       <div className="screen battle-home">
         <h2>Your team {!picking && save.caught.length > 0 && <button className="battle-change" onClick={() => { play('tap'); setPicking(true); }}>{own.length ? 'Change' : 'Pick'}</button>}</h2>
-        <ul className="five">{teamOf(save).map((id) => { const c = save.caught.find((x) => x.id === id); return <li key={id}><figure className="slot"><img src={c?.image ?? faceOf(id)} alt="" /></figure><b>{own.includes(id) ? 'Starter' : 'Lent'}</b></li>; })}</ul>
+        <ul className="five">{Array.from({ length: STARTERS }, (_, i) => own[i] ? <li key={own[i]}><figure className="slot"><img src={save.caught.find((c) => c.id === own[i])!.image} alt="" /></figure><b>Starter</b></li> : <li key={i}><figure className="slot battle-empty">{i + 1}</figure><b>Empty</b></li>)}</ul>
         <dl className="player-facts">{([['Won', record.won], ['Lost', record.lost], ['Best streak', record.best]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
     );
@@ -156,24 +160,26 @@ const Score = ({ mine, theirs, foe, me }: { mine: number; theirs: number; foe: F
   <div className="battle-score"><div><Avatar src={me.avatar ?? faceOf('base1-58')} frame={me.avatar ? me.frame : undefined} />You</div><b aria-label={`${mine} to ${theirs}`}>{mine} : {theirs}</b><div><Avatar src={foe.avatar} frame={foe.frame} /><span>{foe.name}</span></div></div>
 );
 
-interface SideProps extends MainProps { day: number; toRanks: () => void; done: () => void }
+interface SideProps extends MainProps { day: number; toRanks: () => void; toPlay: () => void; done: () => void }
 
 /** Right page: whom to battle, the plan with its hints, and how it went. */
-export function BattleSide({ save, battle, me, day, pickTeam, toRanks, done }: SideProps) {
+export function BattleSide({ save, battle, me, day, pickTeam, toRanks, toPlay, done }: SideProps) {
   const { foe, match } = battle;
-  if (!foe && battle.picking) return <TeamSide save={save} change={pickTeam} done={() => { play('hint'); battle.setPicking(false); }} />;
+  if (!foe && battle.picking) return <TeamSide save={save} change={pickTeam} done={() => { if (lacking(save)) pickTeam(save.team ?? [], `${lacking(save)} more to go`); else play('hint'); battle.setPicking(false); }} />;
   if (!foe) {
-    const own = (save.team ?? []).length, left = paidLeft(save.battles, day);
+    const missing = lacking(save), toCatch = STARTERS - save.caught.length, left = paidLeft(save.battles, day);
     return (
       <div className="panel battle-pick">
         <h2>Battle</h2>
         <div className="scroll" tabIndex={0}>
-          <p>{left ? `Win the most of five rounds. ${BATTLE_XP.won} XP, ${left} left today.` : "You've earned all of today's battle XP. Battle on for your record!"}</p>
-          {own < STARTERS && <p className="battle-tip">{save.caught.length ? <><button onClick={() => { play('tap'); battle.setPicking(true); }}>Pick your five starters</button> to be battle ready.</> : "Catch cards to build your own team."}</p>}
+          {!missing && <p>{left ? `Win the most of five rounds. ${BATTLE_XP.won} XP, ${left} left today.` : "You've earned all of today's battle XP. Battle on for your record!"}</p>}
+          {missing > 0 && <p className="battle-tip"><strong>You need 5 starters to battle real players.</strong> You have {STARTERS - missing}. {save.owner ? 'Bots lend you the rest.' : 'Sign in to catch cards.'}</p>}
           <h3>Practice with a bot</h3>
           <ul>{FOES.map((f, i) => <li key={f.name}><button onClick={() => { play('tap'); battle.start(f); }} aria-label={`Practice against the ${f.name}`}><Avatar src={f.avatar} /><span>{BOTS[i].level}</span></button></li>)}</ul>
         </div>
-        <div className="actions"><button className="key key-yellow" onClick={toRanks}>Battle a real player</button></div>
+        <div className="actions">{!missing ? <button className="key key-yellow" onClick={toRanks}>Battle a real player</button>
+          : toCatch > 0 ? <button className="key key-yellow" onClick={toPlay}>Catch {toCatch} more {toCatch === 1 ? 'card' : 'cards'}</button>
+            : <button className="key key-yellow" onClick={() => { play('tap'); battle.setPicking(true); }}>Pick {missing} more {missing === 1 ? 'starter' : 'starters'}</button>}</div>
       </div>
     );
   }
@@ -229,15 +235,18 @@ export function BattleSide({ save, battle, me, day, pickTeam, toRanks, done }: S
 /** Puts the five starters together with one tap a card. */
 function TeamSide({ save, change, done }: { save: Save; change: (ids: string[], note?: string) => void; done: () => void }) {
   const team = save.team ?? [], full = team.length >= STARTERS;
+  const own = save.caught.filter((c) => team.includes(c.id)).map(fighterOf);
+  /** The round a card has in the team, or would get if it were added. */
+  const roundFor = (f: Fighter, on: boolean) => (full && !on ? roleOf(f) : ORDER[rolesIn(on ? own : [...own, f]).findIndex((p) => p?.id === f.id)]);
   return (
     <div className="panel battle-team">
       <h2>Your cards <small>{team.length} of {STARTERS} picked</small></h2>
-      <p>{full ? 'Your team is ready! Tap a picked card to take it out.' : 'Tap a card to add it. Mix high HP, low HP, old and rare cards.'}</p>
+      <p>{full ? 'Ready! You still choose which card goes to which round in every battle.' : `Pick ${STARTERS - team.length} more to battle real players. Under each card is the round it's for.`}</p>
       <ul className="five scroll" tabIndex={0}>
         {save.caught.map((c) => {
-          const on = team.includes(c.id);
-          return <li key={c.id}><button aria-pressed={on} onClick={() => (on ? change(team.filter((id) => id !== c.id)) : full ? change(team, 'Take one out first') : change([...team, c.id]))} aria-label={`${c.name}, ${c.hp} HP, ${c.year}`}>
-            <figure className="slot"><img src={c.image} alt="" loading="lazy" />{on && <em>✓</em>}</figure><b>{c.hp} HP</b><small>{c.year}</small>
+          const on = team.includes(c.id), f = fighterOf(c), what = CHALLENGES[roundFor(f, on)];
+          return <li key={c.id}><button aria-pressed={on} onClick={() => (on ? change(team.filter((id) => id !== c.id)) : full ? change(team, 'Take one out first') : change([...team, c.id]))} aria-label={`${c.name}, good for ${what.name}, ${what.value(f)}`}>
+            <figure className="slot"><img src={c.image} alt="" loading="lazy" />{on && <em>✓</em>}</figure><b>{what.name}</b><small>{what.value(f)}</small>
           </button></li>;
         })}
       </ul>

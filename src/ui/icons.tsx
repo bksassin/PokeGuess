@@ -13,6 +13,13 @@ export const Close = icon('M6 6l12 12M18 6L6 18');
 export const Help = icon('M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.1');
 export const Enlarge = icon('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7');
 
+export const Calendar = icon('M4 5h16v15H4zM4 10h16M8 2.500v4M16 2.500v4');
+export const DexBook = icon('M5 3h14v18H5zM9.500 14.500h5M9.500 17.500h5M12 6a2.300 2.300 0 1 0 .01 0');
+export const Cards = icon('M4 6h10v15H4zM8.500 3H20v14.500h-2.500');
+export const Gift = icon('M4 12h16v9H4zM3 7.500h18V12H3zM12 7.500V21M12 7.500C8 7.500 6.500 6 7 4.500s4-1.500 5 3c1-4.500 4.500-4.500 5-3s-1 3-5 3');
+export const Trophy = icon('M7 3h10v7a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.500 5 3.800 5M17 5h3.500c0 3.500-1.500 5-3.800 5M12 15v5M8 20.500h8');
+export const Person = icon('M12 3.500a4.300 4.300 0 1 0 .01 0M4 21c.5-5 4-7 8-7s7.500 2 8 7');
+
 export const Star = () => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 1.500l3.200 7 7.600.800-5.700 5.100 1.600 7.500L12 18l-6.700 3.900 1.600-7.500L1.200 9.300l7.600-.800z" /></svg>;
 
 export const Ball = ({ empty = false }: { empty?: boolean }) => (

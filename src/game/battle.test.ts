@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { advice, balanced, bestFor, CHALLENGES, fighterOf, fillUp, isWon, joinBattles, LOANERS, ORDER, PAID_BATTLES, planFor, playOut, story, tally, BOTS, type Challenge, type Fighter } from './battle';
+import { advice, balanced, bestFor, CHALLENGES, fighterOf, fillUp, isWon, joinBattles, LOANERS, ORDER, PAID_BATTLES, roleOf, rolesIn, planFor, playOut, story, tally, BOTS, type Challenge, type Fighter } from './battle';
 import { emptySave, reduce, shuffle } from './rules';
 import { SETS, setIdOf } from './sets';
 import { unpack, type Row } from './stored';
@@ -31,6 +31,15 @@ test('puts together a team with something for every round', () => {
   expect(new Set(team).size).toBe(5);
   expect(team.map((f) => f.id)).toEqual(expect.arrayContaining(['swsh7-215', 'base1-58']));
   expect(balanced(own.slice(0, 2))).toHaveLength(2);
+});
+
+test('tells which round each card is for', () => {
+  expect(roleOf(get('swsh7-215'))).toBe('rare');
+  const own = ['swsh7-188', 'base1-4', 'base1-58', 'base1-2', 'base1-15'].map(get), roles = rolesIn(own);
+  expect(new Set(roles).size).toBe(5);
+  expect(roles[3]?.id).toBe('base1-58');
+  const two = rolesIn([own[0], own[2]]);
+  expect(two.filter(Boolean)).toHaveLength(2);
 });
 
 test('hints at the best card, and says so when nothing can win', () => {

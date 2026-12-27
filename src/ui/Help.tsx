@@ -46,7 +46,7 @@ const TOPICS: [Topic, string, string, ReactNode][] = [
     <>
       <p>Send one of your five starters to each round. Whoever wins the most rounds wins. A coin flip decides a tie.</p>
       <p>A star marks your best card for a round, so you don't need to know the real card game.</p>
-      <p>Tap a player's avatar to battle their starters, even while they're away. Your cards are never lost.</p>
+      <p>With 5 starters you can battle real players: tap an avatar, even while they're away. Your cards are never lost.</p>
     </>
   )],
   ['about', 'About', 'About', (

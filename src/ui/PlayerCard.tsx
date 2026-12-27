@@ -19,7 +19,7 @@ function Starter({ url, frame }: { url: string; frame?: string }) {
 type State = (Account & Profile) | 'loading' | 'failed' | 'gone';
 
 /** A player's highlights in their own Pokédex: its color, their frame, scores and starters. `own` is the player looking, whose latest is on this device. */
-export function PlayerCard({ who, own, done, battle }: { who: Seen; own?: Account & Profile; done: () => void; battle: (player: Account & Profile) => void }) {
+export function PlayerCard({ who, own, lacking, done, battle }: { who: Seen; own?: Account & Profile; /** How many starters the one looking still has to pick. */ lacking: number; done: () => void; battle: (player: Account & Profile) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<State>(own ?? 'loading');
   const [tries, retry] = useState(0);
@@ -61,7 +61,8 @@ export function PlayerCard({ who, own, done, battle }: { who: Seen; own?: Accoun
                 <li><span className="look look-skin" data-fx={skin?.fx} style={{ '--look': skin?.look ?? '#d9232e' } as CSSProperties} /><span><small>Pokédex</small>{skin?.name ?? 'Classic red'}</span></li>
                 <li><Avatar src={null} frame={frame?.id} /><span><small>Frame</small>{frame?.name ?? 'No frame'}</span></li>
               </ul>
-              {!own && team.length > 0 && <button className="key key-yellow player-fight" onClick={() => battle(p)}>Battle {p.name}</button>}
+              {!own && (team.length < STARTERS ? <p className="player-none">Can't battle yet: {p.name} needs 5 starters.</p>
+                : <button className="key key-yellow player-fight" onClick={() => battle(p)}>{lacking ? `Pick ${lacking} more ${lacking === 1 ? 'starter' : 'starters'} to battle` : `Battle ${p.name}`}</button>)}
             </>
           ) : (
             <div className="player-wait" role="status">

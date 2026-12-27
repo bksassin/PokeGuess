@@ -16,7 +16,12 @@ export interface Layout {
   shutShift: number;
   shutScale: number;
   title: { top: number; height: number };
+  /** The Wanted poster and the Battle sign: how wide they are, and where their middles are from the middle of the screen. */
+  signs: { width: number; x: number; y: number };
 }
+
+/** How tall a sign is for its width. */
+export const SIGN = 0.8;
 
 /** How large the Pokédex is during the opening scene, leaving room for cards around it. */
 export const bootScale = (portrait: boolean) => (portrait ? 0.74 : 0.66);
@@ -33,15 +38,23 @@ export function measure(w: number, h: number): Layout {
     const height = Math.min((h - margin * 2 - hinge + high) / 2, 720);
     const width = Math.min(w - margin * 2, height * 1.12);
     const space = (h - height) / 2;
-    const shutShift = Math.min(space * 0.5, 130);
-    // The card fan pokes out this far above the device.
-    const free = space + shutShift - Math.max(0, width * 0.32 - height * 0.04);
+    // The card fan pokes out this far above the device, and the signs hang below it. The title gets what is left.
+    const fan = Math.max(0, width * 0.32 - height * 0.04);
+    const sign = clamp(96, (space * 2 - fan - 70) / SIGN, Math.min(width * 0.43, 220));
+    const shutShift = Math.min(space * 0.4, 130, space - sign * SIGN - 4);
+    const free = space + shutShift - fan;
     const titleHeight = clamp(36, Math.min(free - 20, width * 0.27), 150);
     return {
       portrait, short: false, width, height, low: headerGuess, high, hinge, unit: Math.min(width / 100, height / 118),
       shutShift, shutScale: 1, title: { top: Math.max(6, (free - titleHeight) / 2), height: titleHeight },
+      signs: { width: sign, x: width * 0.25, y: shutShift + height / 2 + (sign * SIGN) / 2 - 10 },
     };
   }
+  /** On wide screens the signs hang on the sides, near the bottom. */
+  const beside = (across: number, tall: number, shift: number) => {
+    const width = Math.min(((w - across) / 2) * 0.86, tall * 0.48, 230);
+    return { width, x: across / 2 + width * 0.42, y: shift + tall / 2 - (width * SIGN) / 2 - 12 };
+  };
   const short = h < 365;
   const height = Math.min(h - margin * 2, 780);
   if (short) {
@@ -50,6 +63,7 @@ export function measure(w: number, h: number): Layout {
     return {
       portrait, short, width, height, low: 48, high: 42, hinge, unit: Math.min(width / 100, height / 125),
       shutShift: 0, shutScale: 1, title: { top: 8, height: Math.min(44, ((w - width) / 2 - 16) / 5.03) },
+      signs: beside(width, height, 0),
     };
   }
   const low = clamp(56, height * 0.135, 104);
@@ -58,9 +72,10 @@ export function measure(w: number, h: number): Layout {
   const shutScale = 0.84;
   const zone = h - margin - height * shutScale;
   const titleHeight = zone * 0.76;
+  const shutShift = h / 2 - margin - (height * shutScale) / 2;
   return {
     portrait, short, width, height, low, high, hinge, unit: Math.min(width / 100, height / 125),
-    shutShift: h / 2 - margin - (height * shutScale) / 2, shutScale,
+    shutShift, shutScale, signs: beside(width * shutScale, height * shutScale, shutShift),
     title: { top: (zone - titleHeight) / 2, height: titleHeight },
   };
 }
