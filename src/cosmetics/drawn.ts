@@ -3,7 +3,8 @@ import { GROUPS } from './groups';
 import type { Case, Frame, Point, Skin } from './kit';
 
 export { calm, drawFace, drawFrame, drawTrim } from './kit';
-export { once, play } from './stage';
+export { fit, once, play, still } from './stage';
+export { compose } from './glide';
 
 /** What has arrived so far. */
 export const SKINS = new Map<string, Skin>();

@@ -93,16 +93,23 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, strip, roo
   }, [arrived, spread, sideRef]);
   const outside = coverPoints(layout);
   const mirrored = (points: [number, number][], w: number, h: number) => points.map(([x, y]): [number, number] => (portrait ? [x, h - y] : [w - x, y]));
-  const inside = mirrored(coverPoints({ ...layout, width: width + gx, height: height + gy }), width + gx, coverHeight + gy);
   const radius = Math.max(12, unit * 4);
-  const body = roundedPath([[0, 0], [width - gx, 0], [width - gx, height - gy], [0, height - gy]], radius);
+  /** The outlines of both halves once the list has grown by this much. */
+  const halves = (by: number) => {
+    const [x, y] = portrait ? [0, by] : [by, 0], w = width + x, h = coverHeight + y;
+    return {
+      body: { d: roundedPath([[0, 0], [width - x, 0], [width - x, height - y], [0, height - y]], radius), w: width - x, h: height - y },
+      inner: { d: roundedPath(mirrored(coverPoints({ ...layout, width: w, height: height + y }), w, h), radius), w, h },
+    };
+  };
+  const shape = halves(grow), body = shape.body.d;
   const outPath = roundedPath(outside, radius);
-  const inPath = roundedPath(inside, radius);
+  const inPath = shape.inner.d;
   const edgePath = roundedPath(mirrored(outside, width, coverHeight), radius);
 
   const fx = skin?.fx;
   const at = { low, high, open };
-  const art = useDrawnDex(skin, { ...at, body: { d: body, w: width - gx, h: height - gy }, inner: { d: inPath, w: width + gx, h: coverHeight + gy }, resting: arrived });
+  const art = useDrawnDex(skin, { ...at, ...shape, to: halves(spread ? room : 0), other: canGrow ? halves(spread ? 0 : room) : null, portrait, resting: arrived });
 
   const vars = {
     '--w': `${width}px`, '--h': `${height}px`, '--low': `${low}px`, '--high': `${high}px`,
@@ -112,7 +119,7 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, strip, roo
   } as CSSProperties;
 
   return (
-    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${layout.short ? 'short' : ''} ${spread ? 'roomy' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} style={vars}>
+    <div className={`dex ${portrait ? 'portrait' : 'landscape'} ${open ? 'is-open' : 'is-shut'} ${height - low < 330 ? 'compact' : ''} ${layout.short ? 'short' : ''} ${width < 420 ? 'narrow' : ''} ${spread ? 'roomy' : ''} ${booting ? 'booting' : ''}`} data-light={light} data-heat={heat} data-jolt={jolt} data-skin={skin && ''} style={vars}>
       <div className="fan" aria-hidden="true">
         {FAN.map((src) => <img key={src} src={src} alt="" draggable={false} />)}
       </div>

@@ -22,56 +22,142 @@ const reach = (low: number) => Math.round(low * 0.8);
 
 export interface DexArt { face: Canvas; trim: Canvas }
 interface Part { d: string; w: number; h: number }
-interface Shape { body: Part; inner: Part; low: number; high: number; open: boolean; /** The parts are not changing size. */ resting: boolean }
+export interface Halves { body: Part; inner: Part }
+interface Shape extends Halves {
+  /** The sizes they are growing or shrinking to, and the other ones they can have, if any. */ to: Halves; other: Halves | null;
+  low: number; high: number; open: boolean; portrait: boolean; /** The parts are not changing size. */ resting: boolean;
+}
+type Pictures = Record<'body' | 'inner', { face: HTMLCanvasElement; trim: HTMLCanvasElement }>;
+const HALVES = ['body', 'inner'] as const, LAYERS = ['face', 'trim'] as const;
+const dense = () => Math.min(2, devicePixelRatio || 1);
+const copyOf = (from: HTMLCanvasElement, w = from.width, h = from.height) => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d')!.drawImage(from, 0, 0); return q; };
 
 /** Plays a drawn color on the Pokédex, on the canvases of `DrawnPart`. The side that can't be seen stands still. */
-export function useDrawnDex(item: Item | undefined, { body, inner, low, high, open, resting }: Shape): Record<'body' | 'inner' | 'outer', DexArt> | undefined {
+export function useDrawnDex(item: Item | undefined, { body, inner, to, other, low, high, open, portrait, resting }: Shape): Record<'body' | 'inner' | 'outer', DexArt> | undefined {
   const lib = useArt(item), skin = item && lib?.SKINS.get(item.id);
   const canvas = () => useRef<HTMLCanvasElement>(null);
   const parts = { body: { face: canvas(), trim: canvas() }, inner: { face: canvas(), trim: canvas() }, outer: { face: canvas(), trim: canvas() } };
-  // While the list grows its canvas is only stretched; it is drawn anew once it has its size.
-  const held = useRef({ body, inner });
-  if (resting) held.current = { body, inner };
-  const shape = held.current;
+  const m = reach(low), look = { low, open, id: item?.id ?? '' };
+  /** What the canvases show now. */
+  const shown = useRef<(Halves & typeof look) | null>(null);
+  const glide = useRef<{ from: Halves; to: Halves; a: Pictures; b: Pictures } | null>(null);
+  const ready = useRef<{ key: string; pics: Pictures } | null>(null);
+  const keyOf = (s: Halves) => [look.id, low, open, s.body.d, s.inner.d].join('|');
+
+  // Following an outline takes a moment, and there are only a few.
+  const cases = useRef(new Map<string, ReturnType<Art['caseOf']>>());
+  const caseFor = (s: Halves, p: 'body' | 'inner') => {
+    const key = [p, low, open, s[p].d].join('|'), had = cases.current.get(key);
+    if (had) return had;
+    if (cases.current.size > 11) cases.current.clear();
+    const k = lib!.caseOf(s[p].d, s[p].w, s[p].h, low, p === 'body' ? 'body' : 'in', !open);
+    cases.current.set(key, k);
+    return k;
+  };
+  type Paint = Parameters<Art['play']>[3];
+  const paints = (s: Halves, p: 'body' | 'inner'): Record<'face' | 'trim', Paint> => {
+    const k = caseFor(s, p);
+    return {
+      face: (c, t) => { c.save(); lib!.drawFace(c, skin!, k, t, p === 'body' ? 'body' : 'in'); c.restore(); },
+      trim: (c, t) => { c.save(); c.translate(m, m); lib!.drawTrim(c, skin!, k, t); c.restore(); },
+    };
+  };
+  const sizeOf = (s: Halves, p: 'body' | 'inner', l: 'face' | 'trim'): [number, number] => { const e = l === 'trim' ? m * 2 : 0; return [s[p].w + e, s[p].h + e]; };
+  /** The size of a canvas, on the page and in pixels. */
+  const size = (el: HTMLCanvasElement, [w, h]: [number, number]) => { el.style.width = `${w}px`; el.style.height = `${h}px`; lib!.fit(el, w, h, dense()); };
+  const picture = (s: Halves, p: 'body' | 'inner', l: 'face' | 'trim') => { const el = document.createElement('canvas'); lib!.once(el, ...sizeOf(s, p, l), paints(s, p)[l]); return el; };
+  const each = (one: (p: 'body' | 'inner', l: 'face' | 'trim') => HTMLCanvasElement): Pictures => ({ body: { face: one('body', 'face'), trim: one('body', 'trim') }, inner: { face: one('inner', 'face'), trim: one('inner', 'trim') } });
+
+  // Growing or shrinking: one picture for every step.
+  useLayoutEffect(() => {
+    if (!skin || !lib || resting || !shown.current || shown.current.id !== look.id || shown.current.low !== low) return;
+    const r = dense(), along = portrait ? 'h' : 'w' as const;
+    if (!glide.current || glide.current.to.body.d !== to.body.d) {
+      const from = shown.current, a = each((p, l) => { const [w, h] = sizeOf(from, p, l); return copyOf(parts[p][l].current!, Math.round(w * r), Math.round(h * r)); });
+      const b = ready.current?.key === keyOf(to) ? ready.current.pics : each((p, l) => picture(to, p, l));
+      // Going back, it is what was there before.
+      if (!glide.current && from.open === open) ready.current = { key: keyOf(from), pics: a };
+      glide.current = { from: { body: from.body, inner: from.inner }, to, a, b };
+      for (const p of HALVES) for (const l of LAYERS) { const x = sizeOf(from, p, l), y = sizeOf(to, p, l); size(parts[p][l].current!, [Math.max(x[0], y[0]), Math.max(x[1], y[1])]); }
+    }
+    const { from, to: end, a, b } = glide.current;
+    for (const p of HALVES) {
+      const now = p === 'body' ? body : inner, way = end[p][along] - from[p][along], done = way ? Math.min(1, Math.max(0, (now[along] - from[p][along]) / way)) : 1;
+      for (const l of LAYERS) lib.compose(parts[p][l].current!, a[p][l], b[p][l], Math.round((now[along] + (l === 'trim' ? m * 2 : 0)) * r), done, portrait, portrait ? 0 : Math.round((low - high) * 1.6 * r));
+    }
+    shown.current = { ...look, body, inner };
+  });
+
   const before = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const changed = open && before.current !== undefined && before.current !== (item?.id ?? '');
-    before.current = item?.id ?? '';
-    if (!skin || !lib) return;
-    const m = reach(low), look = { reveal: changed }, stops: (() => void)[] = [];
-    const k = lib.caseOf(shape.body.d, shape.body.w, shape.body.h, low, 'body', !open), i = lib.caseOf(shape.inner.d, shape.inner.w, shape.inner.h, low, 'in', !open);
+  useLayoutEffect(() => {
+    const changed = open && before.current !== undefined && before.current !== look.id;
+    before.current = look.id;
+    if (!skin || !lib) { shown.current = null; return; }
+    if (!resting) return;
+    const how = { reveal: changed }, stops: (() => void)[] = [], here = { body, inner };
+    const last = shown.current?.id === look.id ? glide.current?.b : undefined, was = shown.current, moved = !!glide.current;
+    glide.current = null; shown.current = { ...look, body, inner };
     /** The shut cover carries on what is on the body, so that is copied and not drawn twice. */
-    const copy = (from: Canvas, to: Canvas, more?: (c: CanvasRenderingContext2D) => void) => {
+    const copy = (from: Canvas, to: Canvas, extra: number, more?: (c: CanvasRenderingContext2D) => void) => {
       const a = from.current!, b = to.current, c = b?.getContext('2d');
       if (!b || !c) return;
-      const r = Math.min(2, devicePixelRatio || 1), tall = a.height - Math.round(high * r);
+      const r = dense(), tall = a.height - Math.round(high * r);
       if (b.width !== a.width || b.height !== tall) { b.width = a.width; b.height = tall; }
+      b.style.width = `${body.w + extra}px`; b.style.height = `${body.h - high + extra}px`;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, b.width, b.height); c.drawImage(a, 0, tall - a.height);
       if (more) { c.setTransform(r, 0, 0, r, 0, -high * r); more(c); }
     };
-    const { face, trim } = parts.body, ins = parts.inner, out = parts.outer;
-    stops.push(
-      lib.play(face.current!, k.w, k.h, (c, t) => { c.save(); lib.drawFace(c, skin, k, t, 'body'); c.restore(); if (!open) copy(face, out.face, (o) => lib.calm(o, skin, k, 'out')); }, look),
-      lib.play(trim.current!, k.w + m * 2, k.h + m * 2, (c, t) => { c.save(); c.translate(m, m); lib.drawTrim(c, skin, k, t); c.restore(); if (!open) copy(trim, out.trim); }, look),
-    );
-    const inFace = (c: CanvasRenderingContext2D, t: Parameters<typeof lib.drawFace>[3]) => lib.drawFace(c, skin, i, t, 'in');
-    const inTrim = (c: CanvasRenderingContext2D, t: Parameters<typeof lib.drawFace>[3]) => { c.translate(m, m); lib.drawTrim(c, skin, i, t); };
-    if (open) stops.push(lib.play(ins.face.current!, i.w, i.h, inFace, look), lib.play(ins.trim.current!, i.w + m * 2, i.h + m * 2, inTrim, look));
+    /** Starts from what was there and fades into what is new, so nothing jumps. */
+    const start = (p: 'body' | 'inner', l: 'face' | 'trim', draw: Paint) => {
+      const el = parts[p][l].current!, [w, h] = sizeOf(here, p, l), r = dense();
+      const same = !!last || (!moved && was?.id === look.id && was[p].d === here[p].d && el.width === Math.round(w * r) && el.height === Math.round(h * r));
+      const old = lib.still() || changed || !same ? undefined : last ? last[p][l] : copyOf(el);
+      size(el, [w, h]);
+      if (last) { const c = el.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, el.width, el.height); c.drawImage(last[p][l], 0, 0); }
+      const from = performance.now();
+      return lib.play(el, w, h, (c, t) => {
+        draw(c, t);
+        const q = old ? (performance.now() - from) / 280 : 1;
+        if (old && q < 1) {
+          c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${q})`; c.fillRect(0, 0, el.width, el.height);
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.drawImage(old, 0, 0); c.restore();
+        }
+        if (p === 'body' && !open) { if (l === 'face') { const k = shutCase!; copy(parts.body.face, parts.outer.face, 0, (o) => lib.calm(o, skin, k, 'out')); } else copy(parts.body.trim, parts.outer.trim, m * 2); }
+      }, how);
+    };
+    const shutCase = open ? null : caseFor(here, 'body'), onBody = paints(here, 'body'), onInner = paints(here, 'inner');
+    stops.push(start('body', 'face', onBody.face), start('body', 'trim', onBody.trim));
+    if (open) stops.push(start('inner', 'face', onInner.face), start('inner', 'trim', onInner.trim));
     else {
       // The inside is ready before the Pokédex opens.
-      const soon = setTimeout(() => { if (!ins.face.current || !ins.trim.current) return; lib.once(ins.face.current, i.w, i.h, inFace); lib.once(ins.trim.current, i.w + m * 2, i.h + m * 2, inTrim); }, 900);
+      const soon = setTimeout(() => { for (const l of LAYERS) { const el = parts.inner[l].current; if (!el) return; size(el, sizeOf(here, 'inner', l)); lib.once(el, ...sizeOf(here, 'inner', l), onInner[l]); } }, 900);
       stops.push(() => clearTimeout(soon));
     }
     return () => stops.forEach((stop) => stop());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lib, skin, item?.id, open, low, high, shape.body.d, shape.inner.d]);
+  }, [lib, skin, item?.id, open, low, high, resting, resting && body.d, resting && inner.d]);
+
+  // The other size is drawn beforehand, so that growing starts at once.
+  const next = other && keyOf(other);
+  useEffect(() => {
+    if (!skin || !lib || !resting || !next || !other || ready.current?.key === next) return;
+    // One picture at a time, so that nothing waits for them.
+    const got = {} as Record<string, HTMLCanvasElement>, todo = HALVES.flatMap((p) => LAYERS.map((l) => [p, l] as const));
+    let timer = setTimeout(function step() {
+      const [p, l] = todo.shift()!;
+      got[p + l] = picture(other, p, l);
+      if (todo.length) timer = setTimeout(step, 60); else ready.current = { key: next, pics: each((a, b) => got[a + b]) };
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lib, skin, resting, next]);
   return skin ? parts : undefined;
 }
 
 const area = (points: [number, number][]) => `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
 
 /** The surface of one part, cut to its shape, and over it the edge with what holds on to it. Both lie under every word and button. */
-export function DrawnPart({ art: { face, trim }, d, w, h, low, high, part, open }: { art: DexArt; low: number; high: number; part: 'body' | 'inner' | 'outer'; open: boolean } & Part) {
+export function DrawnPart({ art: { face, trim }, d, w, low, high, part, open }: { art: DexArt; low: number; high: number; part: 'body' | 'inner' | 'outer'; open: boolean } & Part) {
   const m = reach(low), step = low - high, far = 4000;
   // Shut, the body only shows the edge above the cover, and the cover the rest: they are not equally far away.
   const top = part === 'outer' ? 0 : high, y = part === 'body' && open ? far : m + top;
@@ -79,8 +165,8 @@ export function DrawnPart({ art: { face, trim }, d, w, h, low, high, part, open 
   const cut = part === 'inner' ? undefined : area(part === 'body' ? [[-far, -far], [far, -far], ...slope] : [[-far, far], [far, far], ...slope]);
   return (
     <div className="drawn" aria-hidden="true">
-      <canvas ref={face} style={{ width: w, height: h, clipPath: `path("${d}")` }} />
-      <canvas ref={trim} className="drawn-trim" style={{ left: -m, top: -m, width: w + m * 2, height: h + m * 2, clipPath: cut }} />
+      <canvas ref={face} style={{ clipPath: `path("${d}")` }} />
+      <canvas ref={trim} className="drawn-trim" style={{ left: -m, top: -m, clipPath: cut }} />
     </div>
   );
 }

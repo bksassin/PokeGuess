@@ -7,7 +7,8 @@ import type { C, Moment } from './kit';
 interface Player { draw: (c: C, m: Moment) => void; small: boolean; w: number; h: number; k: number; seen: boolean; last: number; shown: number; replay: number; dirty: boolean }
 const players = new Map<HTMLCanvasElement, Player>();
 let running = false, paused = false, clock = 7, before = 0, eye: IntersectionObserver | undefined;
-const still = typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-reduced-motion: reduce)'), calm = () => !!still?.matches;
+export const still = () => calm();
+const reduced = typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-reduced-motion: reduce)'), calm = () => !!reduced?.matches;
 /** On a slow phone the pictures come less often, so the game itself stays quick. */
 let strain = 0;
 /** What a frame costs, for the test pages. */
@@ -29,7 +30,7 @@ const wake = () => { if (!running && !document.hidden) { running = true; before 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', wake);
 
 /** Setting the size wipes a canvas, so only when it changes. */
-const fit = (el: HTMLCanvasElement, w: number, h: number, k: number) => { const W = Math.round(w * k), H = Math.round(h * k); if (el.width !== W || el.height !== H) { el.width = W; el.height = H; } };
+export const fit = (el: HTMLCanvasElement, w: number, h: number, k: number) => { const W = Math.round(w * k), H = Math.round(h * k); if (el.width !== W || el.height !== H) { el.width = W; el.height = H; } };
 /** One still picture. */
 export function once(el: HTMLCanvasElement, w: number, h: number, draw: Player['draw']) {
   const k = Math.min(2, devicePixelRatio || 1), c = el.getContext('2d')!; fit(el, w, h, k); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);

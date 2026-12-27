@@ -58,7 +58,7 @@ p { line-height: 1.35; }
 .shell-shine { fill: none; stroke: var(--red-shine, #ff7a78); stroke-width: 2.5; opacity: 0.75; transform: translate(0, 1px); }
 .shell-out .shell-fill { filter: drop-shadow(0 -2px 3px #5d060e88); }
 
-.head { position: absolute; inset: 0 0 auto; height: var(--low); display: flex; align-items: center; padding: 0 calc(var(--low) * 0.16); gap: calc(var(--low) * 0.14); }
+.head { position: absolute; inset: 0 0 auto; height: var(--low); display: flex; align-items: center; padding: 0 max(14px, calc(var(--low) * 0.18)) 0 calc(var(--low) * 0.16); gap: calc(var(--low) * 0.14); }
 .lens { width: calc(var(--low) * 0.74); aspect-ratio: 1; border-radius: 50%; background: #f6f9fa; display: grid; place-items: center; box-shadow: 0 3px 0 var(--red-dark), 0 4px 8px #0005; }
 .lens i { width: 78%; height: 78%; border-radius: 50%; background: radial-gradient(circle at 33% 30%, #e8faff 0 11%, #7fd6fb 13% 24%, #2b9fe3 50%, #125d9d); box-shadow: inset 0 0 0 2px #0d4a80; transition: filter 0.3s; }
 .leds { display: flex; gap: calc(var(--low) * 0.09); align-self: flex-start; margin-top: calc(var(--low) * 0.16); }
@@ -468,6 +468,7 @@ p { line-height: 1.35; }
 /* A long trainer name gives way to the lens and the buttons. */
 .lens, .leds, .controls .knob { flex: none; }
 .controls, .chip { min-width: 0; }
+/* On a small shut Pokédex the account button needs the room of the little lights. */ .narrow.is-shut:not(.booting) .leds { display: none; }
 .chip span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .key-google { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .avatars .text-link { grid-column: 1 / -1; border-radius: 4px; min-height: 44px; padding: 0 12px; color: inherit; text-decoration: underline; }

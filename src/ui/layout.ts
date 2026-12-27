@@ -33,8 +33,9 @@ export function measure(w: number, h: number): Layout {
   const margin = Math.min(w, h) < 600 ? 8 : 24;
   const hinge = clamp(10, Math.min(w, h) * 0.03, 22);
   if (portrait) {
-    const headerGuess = clamp(56, h * 0.075, 96);
-    const high = Math.max(48, Math.round(headerGuess * 0.74));
+    // The buttons need 44 px, and room around them for the drawn edges.
+    const headerGuess = clamp(h < 600 ? 60 : 68, h * 0.075, 96);
+    const high = Math.max(h < 600 ? 52 : 56, Math.round(headerGuess * 0.74));
     const height = Math.min((h - margin * 2 - hinge + high) / 2, 720);
     const width = Math.min(w - margin * 2, height * 1.12);
     const space = (h - height) / 2;
@@ -61,13 +62,13 @@ export function measure(w: number, h: number): Layout {
     // As wide as fits, and full size while shut: the title moves beside it.
     const width = Math.min((w - margin * 2 - hinge) / 2, height * 1.5);
     return {
-      portrait, short, width, height, low: 48, high: 42, hinge, unit: Math.min(width / 100, height / 125),
+      portrait, short, width, height, low: 56, high: 50, hinge, unit: Math.min(width / 100, height / 125),
       shutShift: 0, shutScale: 1, title: { top: 8, height: Math.min(44, ((w - width) / 2 - 16) / 5.03) },
       signs: beside(width, height, 0),
     };
   }
-  const low = clamp(56, height * 0.135, 104);
-  const high = Math.max(48, Math.round(low * 0.72));
+  const low = clamp(72, height * 0.135, 104);
+  const high = Math.max(62, Math.round(low * 0.72));
   const width = Math.min((w - margin * 2 - hinge) / 2, Math.max(height * 0.76, Math.min(height * 1.15, 460)));
   const shutScale = 0.84;
   const zone = h - margin - height * shutScale;
