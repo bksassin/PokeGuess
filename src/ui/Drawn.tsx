@@ -2,18 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { Item } from '../game/rewards';
 
 type Art = typeof import('../cosmetics/drawn');
-let art: Art | undefined, coming: Promise<void> | undefined;
-/** The drawing code, once it is needed and here. Without it everything still has its plain color. */
-function useArt(needed: boolean | undefined): Art | undefined {
-  const [, tell] = useState(false);
+let art: Art | undefined;
+/** The drawing code of an item, once it is needed and here. Without it everything still has its plain color. */
+function useArt(item: Item | undefined): Art | undefined {
+  const [, tell] = useState('');
+  const id = item?.drawn && item.id, ready = !!id && !!art && (art.SKINS.has(id) || art.FRAMES.has(id));
   useEffect(() => {
-    if (!needed || art) return;
+    if (!id || ready) return;
     let here = true;
-    coming ??= import('../cosmetics/drawn').then((a) => { art = a; }, () => { coming = undefined; });
-    void coming.then(() => here && tell(true));
+    import('../cosmetics/drawn').then(async (a) => { await a.fetchArt(id); art = a; }).then(() => here && tell(id), () => {});
     return () => { here = false; };
-  }, [needed]);
-  return needed ? art : undefined;
+  }, [id, ready]);
+  return ready ? art : undefined;
 }
 
 type Canvas = RefObject<HTMLCanvasElement | null>;
@@ -26,7 +26,7 @@ interface Shape { body: Part; inner: Part; low: number; high: number; open: bool
 
 /** Plays a drawn color on the Pokédex, on the canvases of `DrawnPart`. The side that can't be seen stands still. */
 export function useDrawnDex(item: Item | undefined, { body, inner, low, high, open, resting }: Shape): Record<'body' | 'inner' | 'outer', DexArt> | undefined {
-  const lib = useArt(item?.drawn), skin = item && lib?.SKINS.get(item.id);
+  const lib = useArt(item), skin = item && lib?.SKINS.get(item.id);
   const canvas = () => useRef<HTMLCanvasElement>(null);
   const parts = { body: { face: canvas(), trim: canvas() }, inner: { face: canvas(), trim: canvas() }, outer: { face: canvas(), trim: canvas() } };
   // While the list grows its canvas is only stretched; it is drawn anew once it has its size.
@@ -87,7 +87,7 @@ export function DrawnPart({ art: { face, trim }, d, w, h, low, high, part, open 
 
 /** A drawn color on a player's card, whose shape follows from what is in it. */
 export function DrawnCard({ item }: { item: Item }) {
-  const lib = useArt(item.drawn), skin = lib?.SKINS.get(item.id), ref = useRef<HTMLCanvasElement>(null);
+  const lib = useArt(item), skin = lib?.SKINS.get(item.id), ref = useRef<HTMLCanvasElement>(null);
   const [[w, h, low], setSize] = useState([0, 0, 0]);
   useLayoutEffect(() => {
     const el = ref.current!.parentElement!, see = () => setSize([el.clientWidth, el.clientHeight, el.querySelector('header')?.clientHeight ?? 58]);
@@ -106,7 +106,7 @@ export function DrawnCard({ item }: { item: Item }) {
 
 /** A Pokédex color as a round sample. Small ones stand still. */
 export function SkinLook({ item, plain = '#d9232e' }: { item?: Item; plain?: string }) {
-  const lib = useArt(item?.drawn), skin = item && lib?.SKINS.get(item.id), ref = useRef<HTMLCanvasElement>(null);
+  const lib = useArt(item), skin = item && lib?.SKINS.get(item.id), ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState(0);
   const drawn = !!item?.drawn;
   useLayoutEffect(() => {
@@ -123,7 +123,11 @@ export function SkinLook({ item, plain = '#d9232e' }: { item?: Item; plain?: str
     const low = 96, wide = 300, z = size / low, k = lib.caseOf(`M0 0H${wide}V${wide}H0Z`, wide, wide, low, 'body', false), x = wide * 0.45 - low / 2;
     const draw = (c: CanvasRenderingContext2D, m: Parameters<typeof lib.drawFace>[3]) => { c.scale(z, z); c.translate(-x, 0); c.save(); lib.drawFace(c, skin, k, m, 'body'); c.restore(); lib.drawTrim(c, skin, k, m); };
     if (size > 90) return lib.play(ref.current!, size, size, draw);
-    lib.once(ref.current!, size, size, draw);
+    // The Prizes page has many: each waits until it is scrolled into view.
+    let leave = () => {};
+    const watch = new IntersectionObserver((seen) => { if (seen.some((s) => s.isIntersecting)) { watch.disconnect(); leave = lib.queue(() => { if (ref.current) lib.once(ref.current, size, size, draw); }); } }, { rootMargin: '80px' });
+    watch.observe(ref.current!);
+    return () => { watch.disconnect(); leave(); };
   }, [lib, skin, size]);
   const style = { '--look': item?.look ?? plain } as CSSProperties;
   return drawn ? <canvas className="look look-skin look-drawn" ref={ref} style={style} aria-hidden="true" /> : <span className="look look-skin" data-fx={item?.fx} style={style} aria-hidden="true" />;
@@ -131,7 +135,7 @@ export function SkinLook({ item, plain = '#d9232e' }: { item?: Item; plain?: str
 
 /** A drawn frame around the avatar it is put in. */
 export function DrawnFrame({ item }: { item: Item }) {
-  const lib = useArt(item.drawn), frame = lib?.FRAMES.get(item.id), ref = useRef<HTMLCanvasElement>(null);
+  const lib = useArt(item), frame = lib?.FRAMES.get(item.id), ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current!.parentElement!, see = () => setSize(el.clientWidth);

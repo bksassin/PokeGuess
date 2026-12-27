@@ -1,13 +1,25 @@
-/** The drawn cosmetics the game has, loaded only once one is in sight. The names and rarities are in game/rewards.ts. */
-import { COTTON_FRAMES, COTTON_SKINS } from './cotton';
-import type { Case, Point } from './kit';
-import { TYPE_SKINS } from './types';
+/** Draws cosmetics in the game, loaded only once one is in sight. Their names and rarities are in game/rewards.ts. */
+import { GROUPS } from './groups';
+import type { Case, Frame, Point, Skin } from './kit';
 
 export { calm, drawFace, drawFrame, drawTrim } from './kit';
 export { once, play } from './stage';
 
-export const SKINS = new Map([...TYPE_SKINS, ...COTTON_SKINS].map((s) => [`skin:${s.id}`, s]));
-export const FRAMES = new Map(COTTON_FRAMES.map((f) => [`frame:${f.id}`, f]));
+/** What has arrived so far. */
+export const SKINS = new Map<string, Skin>();
+export const FRAMES = new Map<string, Frame>();
+export async function fetchArt(id: string) {
+  const g = await GROUPS.find(({ ids }) => ids.includes(id))?.load();
+  g?.skins?.forEach((s) => SKINS.set(`skin:${s.id}`, s));
+  g?.frames?.forEach((f) => FRAMES.set(`frame:${f.id}`, f));
+}
+
+/** Samples are drawn one per picture, so a page full of them doesn't hold up the game. */
+const line: (() => void)[] = [];
+export function queue(draw: () => void): () => void {
+  if (line.push(draw) === 1) requestAnimationFrame(function step() { line[0]?.(); line.shift(); if (line.length) requestAnimationFrame(step); });
+  return () => { const at = line.indexOf(draw); if (at >= 0) line[at] = () => {}; };
+}
 
 /** A part of the Pokédex to draw on, from the outline the game cuts it to. */
 export function caseOf(d: string, w: number, h: number, low: number, p: Case['p'], shut: boolean): Case {

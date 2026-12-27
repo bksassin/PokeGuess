@@ -559,8 +559,6 @@ p { line-height: 1.35; }
 [data-fx='coral'] { --fx: linear-gradient(#117a8c, #0f5c80 50%, #0d3f66); }
 [data-fx='candy'] { --fx: linear-gradient(125deg, #b04583, #7a4fb5 33%, #2f70ae 60%, #7a4fb5 80%, #b04583); }
 [data-fx='neon'] { --fx: radial-gradient(circle at 26% 28%, #c4148c, transparent 30%), radial-gradient(circle at 74% 66%, #0a7f9c, transparent 34%), radial-gradient(circle at 30% 85%, #4a1fd0, transparent 30%), linear-gradient(#120a26, #120a26); }
-[data-fx='shadow'] { --fx: radial-gradient(circle at 70% 30%, #5a1a8c, transparent 34%), radial-gradient(circle at 28% 74%, #7a1230, transparent 32%), linear-gradient(#0f0a16, #1d1426); }
-[data-fx='thunder'] { --fx: radial-gradient(circle at 65% 30%, #4c57a0, transparent 38%), radial-gradient(circle at 25% 75%, #7a6108, transparent 28%), linear-gradient(#141833, #262d5c); }
 [data-fx='holo'] { --fx: linear-gradient(115deg, #3f7a86, #5b64a8 16%, #93508f 32%, #4d6f99 48%, #3a7d6d 64%, #6a5aa6 80%, #3f7a86); }
 [data-fx='sunset'] { --fx: linear-gradient(160deg, #6a1d5c, #a8322f 45%, #b8590c); }
 [data-fx='frost'] { --fx: linear-gradient(150deg, #17476f, #2f77a8 50%, #1d5480); }
@@ -569,9 +567,7 @@ p { line-height: 1.35; }
 [data-fx='midnight'] { --fx: linear-gradient(170deg, #0f1430, #2a3468 70%, #3d3a78); }
 [data-fx='aurora'] { --fx: linear-gradient(100deg, #0a1f3a, #0f5f55 28%, #0d3f55 48%, #45307a 72%, #0a1f3a); }
 [data-fx='magma'] { --fx: radial-gradient(circle at 25% 75%, #c23a08, transparent 32%), radial-gradient(circle at 70% 30%, #a82a06, transparent 34%), radial-gradient(circle at 80% 85%, #b84a06, transparent 26%), linear-gradient(#2a0a0c, #2a0a0c); }
-[data-fx='galaxy'] { --fx: radial-gradient(circle at 25% 30%, #9b2f8f, transparent 38%), radial-gradient(circle at 72% 62%, #2f56b8, transparent 42%), radial-gradient(circle at 45% 88%, #7a2bb5, transparent 34%), linear-gradient(#150d33, #150d33); }
 [data-fx='prism'] { --fx: linear-gradient(115deg, #a3264a, #a04e10 17%, #6f6a0c 33%, #1d7443 50%, #1f5f9e 67%, #6335a8 83%, #a3264a); }
-[data-fx='gold'] { --fx: linear-gradient(115deg, #6b4a04, #866409 30%, #946f12 42%, #7a5808 55%, #866409 75%, #6b4a04); }
 [data-fx='master'] { --fx: linear-gradient(120deg, #2d0f52, #6a2ba8 40%, #97338f 55%, #3d1770 75%, #2d0f52); }
 .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: visibility 0s; }
 /* The side that can't be seen stands still. */
@@ -594,14 +590,10 @@ p { line-height: 1.35; }
 [data-fx='coral'] { --out: linear-gradient(#3fdce0, #1796cc 60%, #0f6fb0); }
 [data-fx='candy'] { --out: linear-gradient(120deg, #ff8fcb, #c99bff 38%, #7fc6ff 70%, #ff9fd4); }
 [data-fx='neon'] { --out: linear-gradient(#0b0524, #3a0a5e); }
-[data-fx='shadow'] { --out: radial-gradient(circle at 70% 30%, #6a1fb0, transparent 42%), radial-gradient(circle at 25% 60%, #8a1238, transparent 40%), linear-gradient(#0a0610, #1a1024); }
-[data-fx='thunder'] { --out: linear-gradient(#232a78, #5a5fd0); }
 [data-fx='holo'] { --out: linear-gradient(115deg, #8fe8f0, #b0b8ff 16%, #ffb0ec 32%, #fff0b0 48%, #a8ffd8 64%, #c0b0ff 80%, #8fe8f0); }
 [data-fx='aurora'] { --out: linear-gradient(#050f2c, #0f3a5a); }
 [data-fx='magma'] { --out: radial-gradient(circle at 50% 100%, #c23a08, transparent 60%), linear-gradient(#240604, #5a1208); }
-[data-fx='galaxy'] { --out: radial-gradient(circle at 30% 30%, #b8329f, transparent 40%), radial-gradient(circle at 72% 60%, #2f62e0, transparent 44%), linear-gradient(#170c40, #170c40); }
 [data-fx='prism'] { --out: linear-gradient(115deg, #ff3d6d, #ff9a2a 17%, #ffe03a 33%, #35d873 50%, #2fa8ff 67%, #a04fff 83%, #ff3d6d); }
-[data-fx='gold'] { --out: linear-gradient(115deg, #c08a14, #ffd95a 30%, #fff0a8 42%, #dba01c 55%, #ffd24a 75%, #c08a14); }
 [data-fx='master'] { --out: linear-gradient(120deg, #5a1fb0, #9a3fe0 40%, #e84fc0 55%, #6a28c8 75%, #5a1fb0); }
 .body .fx-glow, .face-out .fx-glow { background: var(--out); }
 .dex:has(.fx, .drawn) .chip { padding: 0 9px 0 6px; } .dex:has(.fx, .drawn) .chip > span:last-child { background: #0b1418b0; border-radius: 9px; padding: 3px 8px; }

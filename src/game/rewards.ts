@@ -3,7 +3,7 @@
  * earned, never sold, and nothing in them changes the score or fills the Pokédex.
  */
 export type Tier = 1 | 2 | 3;
-export type Fx = 'toxic' | 'coral' | 'candy' | 'neon' | 'shadow' | 'thunder' | 'holo' | 'sunset' | 'frost' | 'blossom' | 'storm' | 'midnight' | 'aurora' | 'magma' | 'galaxy' | 'prism' | 'gold' | 'master';
+export type Fx = 'toxic' | 'coral' | 'candy' | 'neon' | 'holo' | 'sunset' | 'frost' | 'blossom' | 'storm' | 'midnight' | 'aurora' | 'magma' | 'prism' | 'master';
 export interface Item {
   id: string;
   kind: 'avatar' | 'skin' | 'frame';
@@ -25,16 +25,19 @@ const item = (kind: Item['kind'], id: string, name: string, tier: Tier, look: st
 
 const shiny = (id: Fx, name: string, tier: Tier, look: string, only?: string) => ({ ...item('skin', id, name, tier, look, only), fx: id });
 
-const drawn = (id: string, name: string, look: string, plate: string): Item => ({ ...item('skin', id, name, 3, look), drawn: true, plate });
+const drawn = (id: string, name: string, tier: Tier, look: string, plate = '#e6eaeb'): Item => ({ ...item('skin', id, name, tier, look), drawn: true, plate });
 
 /** Colors for the Pokédex. White text sits on them, so none may be light. The common ones are plain, so the moving ones stay special. */
 const SKINS: Item[] = [
   item('skin', 'ocean', 'Ocean', 1, '#1c4f96'), item('skin', 'forest', 'Forest', 1, '#24703d'), item('skin', 'teal', 'Lagoon', 1, '#12706b'), item('skin', 'graphite', 'Graphite', 1, '#4a5059'), item('skin', 'rose', 'Rose', 1, '#b8326f'), item('skin', 'violet', 'Violet', 1, '#6a3fb0'),
   shiny('sunset', 'Sunset', 2, '#a8431a'), shiny('frost', 'Frost', 2, '#2a5f8f'), shiny('blossom', 'Blossom', 2, '#a23a68'), shiny('storm', 'Storm', 2, '#39424f'), shiny('midnight', 'Midnight', 2, '#232a4d'),
   shiny('toxic', 'Toxic', 2, '#43205f'), shiny('coral', 'Coral Reef', 2, '#0f5c80'), shiny('candy', 'Cotton Candy', 2, '#8a3f8f'),
-  shiny('aurora', 'Aurora', 3, '#11504f'), shiny('magma', 'Magma', 3, '#551212'), shiny('galaxy', 'Galaxy', 3, '#38206b'), shiny('prism', 'Prism', 3, '#6b2a6b'), shiny('gold', 'Solid Gold', 3, '#84600a'),
-  shiny('neon', 'Neon', 3, '#1a1033'), shiny('shadow', 'Shadow', 3, '#1d1426'), shiny('thunder', 'Thunder', 3, '#1f2547'), shiny('holo', 'Hologram', 3, '#4b5f86'),
-  drawn('hive', 'Honeycomb', '#4a2c08', '#ffd76a'), drawn('dunes', 'Sandstorm', '#6a3a1c', '#f4d49a'), drawn('dojo', 'Dojo', '#5a1414', '#f0dcc0'), drawn('quilt', 'Patchwork', '#5c4030', '#fff1dc'), drawn('eclipse', 'Eclipse', '#12131f', '#9fb0e8'), drawn('cotton', 'Candy Cloud', '#8e4a86', '#fff0fa'),
+  drawn('ruby', 'Ruby', 2, '#6a0a1e', '#e9c98c'), drawn('sapphire', 'Sapphire', 2, '#12266e', '#dfe7f2'), drawn('emerald', 'Emerald', 2, '#0b4a2e', '#e9c98c'), drawn('amethyst', 'Amethyst', 2, '#3c1674', '#e3daf2'), drawn('topaz', 'Topaz', 2, '#6e3f06', '#f0d9a8'), drawn('rosegold', 'Rose Gold', 2, '#7d4248', '#f0cdbf'), drawn('bronze', 'Bronze', 2, '#4e2e14', '#c89a62'), drawn('titanium', 'Titanium', 2, '#3a434c', '#b9c4cd'), drawn('turquoise', 'Turquoise', 2, '#0c5a5e', '#d8c49a'), drawn('obsidian', 'Obsidian', 2, '#15141b', '#55525f'),
+  drawn('balls', 'Poké Balls', 2, '#8e1a27', '#f2f4f5'), drawn('camo', 'Camo', 2, '#3b4826', '#8e9169'), drawn('tiger', 'Tiger Stripes', 2, '#7a3a08', '#3a2618'), drawn('leopard', 'Leopard', 2, '#6b4214', '#e6c583'), drawn('scales', 'Dragon Scales', 2, '#0a4f48', '#e0b85a'), drawn('checkers', 'Checkers', 2, '#22262c', '#d4342f'), drawn('dots', 'Polka Dots', 2, '#8c2257', '#fff3f8'), drawn('retro', 'Retro Stripes', 2, '#173f52', '#f2e3c0'), drawn('carbon', 'Carbon Fiber', 2, '#1a1d22', '#49525c'), drawn('marble', 'Marble', 2, '#4a5560', '#d9b55c'),
+  shiny('aurora', 'Aurora', 3, '#11504f'), shiny('magma', 'Magma', 3, '#551212'), drawn('galaxy', 'Galaxy', 3, '#23125a'), shiny('prism', 'Prism', 3, '#6b2a6b'), drawn('gold', 'Solid Gold', 3, '#6e4604'),
+  shiny('neon', 'Neon', 3, '#1a1033'), drawn('shadow', 'Shadow', 3, '#2a1548'), drawn('thunder', 'Thunder', 3, '#1c2360'), shiny('holo', 'Hologram', 3, '#4b5f86'),
+  drawn('vines', 'Vines', 3, '#0d4526'), drawn('blaze', 'Blaze', 3, '#5a1506'), drawn('splash', 'Splash', 3, '#0a3c74'), drawn('ice', 'Ice Spikes', 3, '#1f4a70'), drawn('dragon', 'Dragon', 3, '#0b4744'), drawn('mind', 'Mind Power', 3, '#4a1580'), drawn('boulder', 'Boulder', 3, '#4a3020'), drawn('gears', 'Gears', 3, '#3a2210'), drawn('fairy', 'Fairy Garden', 3, '#8e2f74'), drawn('slime', 'Toxic Slime', 3, '#33560c'), drawn('wings', 'Angel Wings', 3, '#35659a'), drawn('crystal', 'Rainbow Crystal', 3, '#3a2a6e'),
+  drawn('hive', 'Honeycomb', 3, '#4a2c08', '#ffd76a'), drawn('dunes', 'Sandstorm', 3, '#6a3a1c', '#f4d49a'), drawn('dojo', 'Dojo', 3, '#5a1414', '#f0dcc0'), drawn('quilt', 'Patchwork', 3, '#5c4030', '#fff1dc'), drawn('eclipse', 'Eclipse', 3, '#12131f', '#9fb0e8'), drawn('cotton', 'Candy Cloud', 3, '#8e4a86', '#fff0fa'),
   shiny('master', 'Master', 3, '#4d1f7a', '30 Dailies in a row'),
 ];
 /** Frames: the common ones plain. The moving colors of the others are in styles.css, by id; firestore.rules lists the ids too. */
