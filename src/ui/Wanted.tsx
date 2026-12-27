@@ -40,8 +40,9 @@ export function WantedSide({ save, day, classic, sets, openPacks }: SideProps) {
       <h2>Wanted <small>{left === 1 ? 'Last day' : `${left} days left`}</small></h2>
       <div className="wanted-text scroll" tabIndex={0}>
         <p>{done ? <><strong>You found all three!</strong> The next ones are up on Monday.</>
-          : <>Name all three for <strong>{WANTED_PACKS === 1 ? 'a pack' : `${WANTED_PACKS} packs`}</strong>. They're out there in Classic, but turn up sooner in their own set. Do you know which?</>}</p>
+          : <>Find these cards while you play and guess them right. Get all three to win <strong>{WANTED_PACKS === 1 ? 'a pack' : `${WANTED_PACKS} packs`}</strong>!</>}</p>
         <ul>{ids.map((id) => <Row key={id} id={id} got={got.includes(id)} />)}</ul>
+        {!done && <p>Tip: they come up more often in their own set.</p>}
       </div>
       <div className="actions">
         {done && packsLeft(save) > 0 ? <button className="key key-yellow" onClick={openPacks}>Open your pack</button> : (
