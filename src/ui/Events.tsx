@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AVATARS, type Account } from '../game/accounts';
 import { BEST_DAYS, featured, fetchEvents, fetchPhotos, giftsFor, past, phaseOf, showDay, whenText, type GameEvent, type Photos } from '../game/events';
 import type { Item } from '../game/rewards';
 import { Avatar, PlayerButton, Ranking, type BoardState } from './Account';
 import { Confetti } from './celebrate';
+import { SkinLook } from './Drawn';
 import { Look } from './Packs';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -41,7 +42,7 @@ function GiftLook({ items }: { items: Item[] }) {
   const skin = of('skin');
   return (
     <span className="gift-look" aria-hidden="true">
-      <span className="look look-skin" data-fx={skin?.fx} style={{ '--look': skin?.look ?? '#2f555c' } as CSSProperties} />
+      <SkinLook item={skin} plain="#2f555c" />
       {(of('avatar') || of('frame')) && <Avatar src={of('avatar')?.look ?? AVATARS[0]} frame={of('frame')?.id} />}
     </span>
   );

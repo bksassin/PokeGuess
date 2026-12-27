@@ -15,11 +15,17 @@ export interface Item {
   only?: string;
   /** A moving effect on a Pokédex color, drawn by ui/Fx.tsx and styles.css. */
   fx?: Fx;
+  /** Drawn by src/cosmetics, on a canvas. */
+  drawn?: true;
+  /** The rim of the screen on a drawn Pokédex color. */
+  plate?: string;
 }
 
 const item = (kind: Item['kind'], id: string, name: string, tier: Tier, look: string, only?: string): Item => ({ id: `${kind}:${id}`, kind, name, tier, look, ...(only && { only }) });
 
 const shiny = (id: Fx, name: string, tier: Tier, look: string, only?: string) => ({ ...item('skin', id, name, tier, look, only), fx: id });
+
+const drawn = (id: string, name: string, look: string, plate: string): Item => ({ ...item('skin', id, name, 3, look), drawn: true, plate });
 
 /** Colors for the Pokédex. White text sits on them, so none may be light. The common ones are plain, so the moving ones stay special. */
 const SKINS: Item[] = [
@@ -28,13 +34,15 @@ const SKINS: Item[] = [
   shiny('toxic', 'Toxic', 2, '#43205f'), shiny('coral', 'Coral Reef', 2, '#0f5c80'), shiny('candy', 'Cotton Candy', 2, '#8a3f8f'),
   shiny('aurora', 'Aurora', 3, '#11504f'), shiny('magma', 'Magma', 3, '#551212'), shiny('galaxy', 'Galaxy', 3, '#38206b'), shiny('prism', 'Prism', 3, '#6b2a6b'), shiny('gold', 'Solid Gold', 3, '#84600a'),
   shiny('neon', 'Neon', 3, '#1a1033'), shiny('shadow', 'Shadow', 3, '#1d1426'), shiny('thunder', 'Thunder', 3, '#1f2547'), shiny('holo', 'Hologram', 3, '#4b5f86'),
+  drawn('hive', 'Honeycomb', '#4a2c08', '#ffd76a'), drawn('dunes', 'Sandstorm', '#6a3a1c', '#f4d49a'), drawn('dojo', 'Dojo', '#5a1414', '#f0dcc0'), drawn('quilt', 'Patchwork', '#5c4030', '#fff1dc'), drawn('eclipse', 'Eclipse', '#12131f', '#9fb0e8'), drawn('cotton', 'Candy Cloud', '#8e4a86', '#fff0fa'),
   shiny('master', 'Master', 3, '#4d1f7a', '30 Dailies in a row'),
 ];
 /** Frames: the common ones plain. The moving colors of the others are in styles.css, by id; firestore.rules lists the ids too. */
-const FRAMES = [
+const FRAMES: Item[] = [
   item('frame', 'leaf', 'Leaf', 1, '#4cc764'), item('frame', 'wave', 'Wave', 1, '#36a3ff'), item('frame', 'spark', 'Spark', 1, '#ffe04a'), item('frame', 'flame', 'Flame', 1, '#ff7a2b'),
   item('frame', 'psychic', 'Psychic', 2, '#c77dff'), item('frame', 'silver', 'Silver', 2, '#dfe7ec'), item('frame', 'frost', 'Frost', 2, '#8fe3ff'), item('frame', 'toxic', 'Toxic', 2, '#a6e22e'), item('frame', 'candy', 'Candy', 2, '#ff8ac6'),
   item('frame', 'gold', 'Gold', 3, '#ffcb1f'), item('frame', 'prism', 'Prism', 3, '#ff6ad5'), item('frame', 'galaxy', 'Galaxy', 3, '#8a5bff'), item('frame', 'aurora', 'Aurora', 3, '#3dffb0'), item('frame', 'thunder', 'Thunder', 3, '#ffe94a'), item('frame', 'shadow', 'Shadow', 3, '#a01fff'),
+  { ...item('frame', 'cotton', 'Cotton Candy', 3, '#ff9ccf'), drawn: true },
   item('frame', 'ember', 'Ember', 3, '#ff4d2e', '7 Dailies in a row'),
 ];
 /** Very rare cards only: name, id, card and tier. The ids are what saves remember, so they stay when a card changes. */

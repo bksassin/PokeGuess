@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FRAMES, SKINS } from '../cosmetics/drawn';
 import { completeSave, mergeSaves, reconcile } from './accounts';
 import { addXp, costOf, dailyReward, drawPack, ITEMS, itemById, levelOf, nextBigDay, nextPack, openPack, packsLeft, XP } from './rewards';
 import { seeded } from './daily';
@@ -30,7 +32,18 @@ describe('levels', () => {
     expect(addXp(emptySave, s.xp).packs.earned).toBe(4); // all at once is the same
   });
   it('moves only what is rare', () => {
-    for (const i of ITEMS) if (i.kind === 'skin') expect(!!i.fx).toBe(i.tier > 1);
+    for (const i of ITEMS) if (i.kind === 'skin') expect(!!(i.fx || i.drawn)).toBe(i.tier > 1);
+  });
+  it('has a drawing for everything that is drawn, and allows it on a profile', () => {
+    const rules = readFileSync('firestore.rules', 'utf8'), drawn = ITEMS.filter((i) => i.drawn);
+    expect(drawn.map((i) => i.id).sort()).toEqual([...SKINS.keys(), ...FRAMES.keys()].sort());
+    for (const i of drawn) {
+      expect(i).toMatchObject({ name: (SKINS.get(i.id) ?? FRAMES.get(i.id))!.name, tier: 3 });
+      if (i.kind === 'skin') expect([i.look, i.plate]).toEqual([SKINS.get(i.id)!.red, SKINS.get(i.id)!.plate]);
+    }
+    for (const i of ITEMS) if (i.kind !== 'avatar') expect(rules).toContain(`'${i.id}'`);
+    expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
+    expect(new Set(ITEMS.filter((i) => i.kind === 'skin').map((i) => i.name)).size).toBe(ITEMS.filter((i) => i.kind === 'skin').length);
   });
   it('gives experience for every card, right or wrong', () => {
     const at = (names: string[]) => names.reduce<Save>((s, name) => reduce(s, { type: 'answer', name, date }), reduce(reduce(emptySave, { type: 'start', date }), { type: 'load', question })).xp;

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AVATARS } from '../game/accounts';
 import { drawPack, itemById, ITEMS, levelOf, nextPack, packsLeft, PACK_SIZE, XP, type Item } from '../game/rewards';
 import type { Save } from '../game/rules';
 import { play } from '../sound';
 import { Avatar } from './Account';
 import { ComingUp, type Ways } from './Ahead';
+import { SkinLook } from './Drawn';
 import { Lock } from './icons';
 
 const packs = (n: number) => `${n} ${n === 1 ? 'pack' : 'packs'}`;
@@ -53,16 +55,29 @@ export function usePackOpening(save: Save, open: (got: string[]) => void) {
 }
 export type Opening = ReturnType<typeof usePackOpening>;
 
+const RARITY = { 1: 'Common', 2: 'Rare', 3: 'Very rare' };
 const KIND = { avatar: 'Avatar', skin: 'Pokédex color', frame: 'Frame' };
 /** What something looks like; a frame is shown around the player's own avatar. */
 export function Look({ item, avatar }: { item: Item; avatar: string | null }) {
   if (item.kind === 'avatar') return <Avatar src={item.look} />;
   if (item.kind === 'frame') return <Avatar src={avatar} frame={item.id} />;
-  return <span className={`look look-${item.kind}`} data-fx={item.fx} style={{ '--look': item.look } as CSSProperties} aria-hidden="true" />;
+  return <SkinLook item={item} />;
+}
+
+/** An avatar that only fetches its picture once it is scrolled into view: there are many. */
+function LateAvatar({ src }: { src: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver((seen) => { if (seen.some((s) => s.isIntersecting)) { setNear(true); watch.disconnect(); } });
+    watch.observe(ref.current!);
+    return () => watch.disconnect();
+  }, []);
+  return <span className="late" ref={ref}><Avatar src={near ? src : null} /></span>;
 }
 
 /** Left page: the pack, and what was in it. */
-export function PacksMain({ save, opening, use, avatar }: { save: Save; opening: Opening; use: (item: Item) => void; avatar: string | null }) {
+export function PacksMain({ save, opening, use, avatar, peek }: { save: Save; opening: Opening; use: (item: Item) => void; avatar: string | null; /** A prize not unlocked yet, being looked at. */ peek: Item | null }) {
   const left = packsLeft(save);
   const { reveal, tearing, start } = opening;
   if (reveal) {
@@ -89,6 +104,18 @@ export function PacksMain({ save, opening, use, avatar }: { save: Save; opening:
       </div>
     );
   }
+  if (peek && !tearing) {
+    return (
+      <div className="screen packs-main peek" key={peek.id} aria-live="polite">
+        <Look item={peek} avatar={avatar ?? AVATARS[0]} />
+        <div>
+          <h2>{peek.name}</h2>
+          <p>{RARITY[peek.tier]} {peek.kind === 'skin' ? 'Pokédex color' : peek.kind}</p>
+          <p className="peek-how">{peek.kind === 'skin' && 'Trying it on! '}{peek.only ? `Get it: ${peek.only}.` : 'Find it in packs.'}</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="screen packs-main">
       <button className={`pack ${tearing ? 'is-tearing' : ''} ${left || tearing ? '' : 'is-empty'}`} disabled={!left || tearing} onClick={start} aria-label="Open a pack">
@@ -99,26 +126,38 @@ export function PacksMain({ save, opening, use, avatar }: { save: Save; opening:
   );
 }
 
-interface PacksSideProps { save: Save; opening: Opening; use: (item: Item) => void; reset: (what: 'skin' | 'frame') => void; avatar: string | null; dailyDone: boolean; day: number; ways: Ways }
+interface PacksSideProps { save: Save; opening: Opening; use: (item: Item) => void; reset: (what: 'skin' | 'frame') => void; avatar: string | null; dailyDone: boolean; day: number; ways: Ways; peek: Item | null; setPeek: (item: Item | null) => void }
 
 /** Right page: everything there is to find, and what is being used. */
-export function PacksSide({ save, opening, use, reset, avatar, dailyDone, day, ways }: PacksSideProps) {
+export function PacksSide({ save, opening, use, reset, avatar, dailyDone, day, ways, peek, setPeek }: PacksSideProps) {
   const left = packsLeft(save);
   const next = nextPack(save.xp);
   const has = (item: Item) => save.items.includes(item.id) && !opening.unseen.includes(item.id);
   const [tab, setTab] = useState<Item['kind'] | 'next'>(left > 0 || opening.busy ? 'skin' : 'next');
-  const list = (kind: Item['kind'], title: string) => {
-    // What is unlocked comes first.
-    const items = ITEMS.filter((i) => i.kind === kind).sort((a, b) => +has(b) - +has(a));
+  /** Every prize of a kind: the player's own first, then what is still to find, the rarest first. */
+  const list = (kind: Item['kind']) => {
+    const all = ITEMS.filter((i) => i.kind === kind), own = all.filter(has);
+    const cell = (item: Item) => {
+      const mine = has(item);
+      return (
+        <button key={item.id} className={mine ? '' : 'is-locked'} aria-label={mine ? item.name : `${item.name}, not unlocked yet. Preview it`}
+          aria-pressed={mine ? kind === 'avatar' ? item.look === avatar : save[kind] === item.id : peek?.id === item.id}
+          onClick={() => { setPeek(mine || peek?.id === item.id ? null : item); if (mine) use(item); else play('tap'); }}>
+          {kind === 'avatar' ? <LateAvatar src={item.look} /> : <Look item={item} avatar={avatar ?? AVATARS[0]} />}<span>{item.name}</span>{!mine && <em><Lock /></em>}
+        </button>
+      );
+    };
+    const group = (title: string, items: ReactNode[]) => items.length > 0 && <Fragment key={title}><h3>{title}</h3>{items}</Fragment>;
     return (
-        <div className="looks" role="group" aria-label={title}>
-          {kind !== 'avatar' && <button aria-label={kind === 'skin' ? 'Classic red' : 'No frame'} aria-pressed={!save[kind]} onClick={() => reset(kind)}>{kind === 'skin' ? <span className="look look-skin" style={{ '--look': '#d9232e' } as CSSProperties} /> : <Avatar src={avatar} />}</button>}
-          {items.map((item) => (has(item) ? (
-            <button key={item.id} aria-label={item.name} title={item.name} aria-pressed={kind === 'avatar' ? item.look === avatar : save[kind] === item.id} onClick={() => use(item)}><Look item={item} avatar={avatar} /></button>
-          ) : (
-            <span key={item.id} className="look look-locked" role="img" aria-label={`Not found yet${item.only ? `: ${item.only}` : ''}`} title={item.only}><Lock /></span>
-          )))}
-        </div>
+      <div className="looks">
+        {group('Yours', [
+          ...(kind === 'avatar' ? [] : [<button key="none" aria-pressed={!save[kind]} onClick={() => { setPeek(null); reset(kind); }}>
+            {kind === 'skin' ? <SkinLook /> : <Avatar src={avatar ?? AVATARS[0]} />}<span>{kind === 'skin' ? 'Classic red' : 'No frame'}</span>
+          </button>]),
+          ...own.map(cell),
+        ])}
+        {([3, 2, 1] as const).map((tier) => group(`${RARITY[tier]}, still to find`, all.filter((i) => i.tier === tier && !has(i)).map(cell)))}
+      </div>
     );
   };
   return (
@@ -126,21 +165,21 @@ export function PacksSide({ save, opening, use, reset, avatar, dailyDone, day, w
       <h2>Prizes {left > 0 && <small>{packs(left)} to open</small>}</h2>
       <LevelBar xp={save.xp} ahead />
       <div className="books kinds" role="group" aria-label="Kind of prize">
-        <button aria-pressed={tab === 'next'} onClick={() => setTab('next')}>Next up</button>
+        <button aria-pressed={tab === 'next'} onClick={() => { setTab('next'); setPeek(null); }}>Next up</button>
         {([['skin', 'Colors'], ['frame', 'Frames'], ['avatar', 'Avatars']] as const).map(([kind, name]) => {
           const all = ITEMS.filter((i) => i.kind === kind);
-          return <button key={kind} aria-pressed={tab === kind} onClick={() => setTab(kind)}>{name} <small>{all.filter(has).length}/{all.length}</small></button>;
+          return <button key={kind} aria-pressed={tab === kind} onClick={() => { setTab(kind); setPeek(null); }}>{name} <small>{all.filter(has).length}/{all.length}</small></button>;
         })}
       </div>
       <div className="wardrobe scroll" tabIndex={0} key={tab}>
         {tab === 'next' ? <ComingUp {...{ save, day, ways }} /> : <>
-        <p>{tab === 'skin' ? 'Tap a color to change your Pokédex.' : tab === 'frame' ? 'Tap a frame to put it on your avatar and caught cards.' : avatar ? 'Tap a picture to make it your avatar.' : 'Sign in to use one as your avatar.'}</p>
-        {tab === 'skin' ? list('skin', 'Pokédex colors') : tab === 'frame' ? list('frame', 'Frames') : list('avatar', 'Avatars')}
+        <p>{tab === 'skin' ? 'Tap a color to use it, or a locked one to try it on.' : tab === 'frame' ? 'Frames go around your avatar and caught cards. Tap a locked one to see it up close.' : avatar ? 'Tap one of yours to make it your avatar, or a locked one to see it up close.' : 'Tap one to see it up close. Sign in to use one as your avatar.'}</p>
+        {list(tab)}
         {tab !== 'avatar' && <p><strong>Special prize, not found in packs:</strong> {tab === 'skin' ? 'finish the Daily Challenge 30 days in a row for the Master color.' : 'finish the Daily Challenge 7 days in a row for the Ember frame.'}</p>}
         </>}
       </div>
       {left > 0 || opening.busy
-        ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>
+        ? <button className="key key-yellow" disabled={opening.busy} onClick={() => { setPeek(null); opening.start(); }}>{opening.reveal ? 'Open another' : 'Open a pack'}</button>
         : dailyDone ? <p>Next pack at level {next.level}: {next.left} XP to go, or play tomorrow's Daily.</p>
         : <button className="key key-yellow" onClick={ways.daily}>Play the Daily for a pack</button>}
     </div>

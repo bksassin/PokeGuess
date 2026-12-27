@@ -25,9 +25,9 @@ import { ModesMain, ModesSide, type Mode } from './ui/Modes';
 import { SetsMain, SetsSide } from './ui/Sets';
 import { streakNow } from './ui/Daily';
 import { PacksMain, PacksSide, usePackOpening } from './ui/Packs';
-import { stillWanted, weekOf } from './game/wanted';
+import { gotIn, stillWanted, weekOf } from './game/wanted';
 import { duePrize, type RegionPrize } from './game/regions';
-import { WantedMain, WantedSide } from './ui/Wanted';
+import { WantedFound, WantedMain, WantedSide } from './ui/Wanted';
 import { PlayerCard } from './ui/PlayerCard';
 import { BattleMain, BattleSide, foeOf, lacking, useBattle, useVisits, VisitsNews } from './ui/Battle';
 import { Books, PokedexMain, PokedexSide, type Book } from './ui/Pokedex';
@@ -142,11 +142,13 @@ export default function App() {
     // Only a new card or another mode asks again; what has been found is read along the way.
   }, [needsCard, run?.region, run?.set, run?.day]);
 
+  /** The Wanted card just found. Other news waits until its message is closed. */
+  const [bounty, setBounty] = useState<string | null>(null);
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || bounty) return;
     const timer = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, bounty]);
 
   useEffect(() => {
     if (!soundAt) return;
@@ -188,12 +190,12 @@ export default function App() {
     // Only a change of badge matters here.
   }, [badge, save.owner]);
   useEffect(() => {
-    if (!won) return;
+    if (!won || bounty) return;
     // Let the "correct" sound finish first.
     const fanfare = setTimeout(() => play('badge'), 1100);
     const timer = setTimeout(() => setWon(null), 4200);
     return () => { clearTimeout(fanfare); clearTimeout(timer); };
-  }, [won]);
+  }, [won, bounty]);
 
   useEffect(() => {
     if (!party) return;
@@ -204,8 +206,12 @@ export default function App() {
   /** A region prize being celebrated. Prizes for what was found before there were any arrive the same way. */
   const [reached, setReached] = useState<RegionPrize | null>(null);
   const [sharing, setSharing] = useState(false);
+  /** A locked prize being looked at. A Pokédex color is tried on for as long as that lasts. */
+  const [peek, setPeek] = useState<Item | null>(null);
+  useEffect(() => setPeek(null), [open, page]);
+  const skin = itemById(open && page === 'packs' && peek?.kind === 'skin' ? peek.id : save.skin);
   const due = duePrize(save);
-  const readyForPrize = !!due && !boot.on && !reached && !won && (account?.uid ?? null) === save.owner;
+  const readyForPrize = !!due && !boot.on && !reached && !won && !bounty && (account?.uid ?? null) === save.owner;
   useEffect(() => {
     if (!readyForPrize) return;
     // Let the "correct" sound finish first.
@@ -246,17 +252,12 @@ export default function App() {
         const stepUp = !run.day && times > timesFor(run.streak);
         play('right', streak, tier);
         if (stepUp) setTimeout(() => play('power'), 500);
-        const done = completes(save, card), bounty = stillWanted(save);
-        if (bounty.includes(card.id)) {
-          const last = bounty.length === 1;
-          setToast(last ? 'All three! You won a pack' : `Wanted card found! ${bounty.length - 1} to go`);
-          setTimeout(() => play('badge'), 1100);
-          setParty(Date.now());
-        }
-        else if (done) { setToast(`${done} complete!`); setTimeout(() => play('badge'), 1100); }
+        const done = completes(save, card), found = stillWanted(save).includes(card.id);
+        if (found) setBounty(card.id);
+        if (done) { setToast(`${done} complete!`); if (!found) setTimeout(() => play('badge'), 1100); }
         else if (stepUp) setToast(`${streak} in a row: ${times === 3 ? 'triple' : 'double'} points!`);
         else if (tier) setToast(`${rarityName(card.rarity)}!${run.day ? '' : ` +${RARE_BONUS[tier]}`}`);
-        if (done || tier === 3) setParty(Date.now());
+        if (!found && (done || tier === 3)) setParty(Date.now());
       } else {
         if (run.wrong.length + 1 >= GUESSES && run.streak >= 5) { setToast(`Your streak of ${run.streak} is over`); setTimeout(() => play('streakLost'), 900); }
         play(!run.wrong.length ? 'miss' : run.lives > 1 || run.day ? 'lifeLost' : 'gameOver');
@@ -360,6 +361,7 @@ export default function App() {
   }, []);
   /** One step back: out of what is opened on this page first, then to the page before. */
   const inner = page === 'battle' ? ((battle.foe ? !battle.foe.player : battle.picking) && battle.leave) : page === 'dex' ? (book === 'pokemon' ? species && (() => setSpecies(null)) : setCard ? () => setSetCard(null) : openedSet && (() => setOpenedSet(null)))
+    : page === 'packs' ? peek && (() => setPeek(null))
     : page === 'admin' && tool && !making && trail.at(-1) !== 'events' && (() => setTool(null));
   const canBack = open && (!!inner || trail.length > 0);
   const back = () => {
@@ -371,7 +373,7 @@ export default function App() {
     setTrail(trail.slice(0, -1));
   };
   useBack(open, shut);
-  useBack(canBack, back, `${trail.length} ${page} ${species} ${openedSet} ${setCard} ${tool} ${battle.foe?.name} ${battle.picking}`);
+  useBack(canBack, back, `${trail.length} ${page} ${species} ${openedSet} ${setCard} ${tool} ${battle.foe?.name} ${battle.picking} ${!!peek}`);
   useBack(!!soundAt, () => setSoundAt(null));
 
   useEffect(() => {
@@ -498,7 +500,7 @@ export default function App() {
   // Leaderboards and events are side by side, so changing between them isn't a step.
   const tabs = <BoardTabs at={page === 'events' ? 'events' : board} go={(to) => { if (to !== 'events') setBoard(to); setPage(to === 'events' ? 'events' : 'ranks'); play('tap'); }} />;
   const main = {
-    play: <PlayMain thrown={thrown} run={run} failed={failed} retry={() => setFailed(false)} />,
+    play: <PlayMain bounty={gotIn(save, weekOf(day))} thrown={thrown} run={run} failed={failed} retry={() => setFailed(false)} />,
     modes: <ModesMain {...{ mode, setMode }} />,
     wanted: <WantedMain save={save} day={day} />,
     battle: <BattleMain {...{ save, battle, pickTeam }} me={{ avatar: account?.avatar ?? null, frame: save.frame }} />,
@@ -510,7 +512,7 @@ export default function App() {
         </Books>
       ),
     cards: <CardsMain card={chosen} frame={save.frame} />,
-    packs: <PacksMain {...{ save, opening, use }} avatar={account?.avatar ?? null} />,
+    packs: <PacksMain {...{ save, opening, use, peek }} avatar={account?.avatar ?? null} />,
     trainer: <TrainerMain save={save} />,
     help: <HelpMain topic={topic} />,
     account: <AccountMain {...{ save, draft }} making={!!account || !!user.newcomer} uid={account?.uid} />,
@@ -526,7 +528,7 @@ export default function App() {
     dex: book === 'sets' ? <SetsSide {...{ found: save.found, set: openedSet, cardId: setCard }} choose={setSetCard} openSet={(id) => { setOpenedSet(id); setSetCard(null); }}
       hunt={() => { setSet(openedSet!); setMode('sets'); go('modes'); }} /> : <PokedexSide {...{ found: save.found, won: save.won, region, chosen: species, choose: setSpecies }} hunt={() => { setMode('generation'); go('modes'); }} />,
     cards: <CardsSide save={save} card={chosen} pick={setPicked} release={(id) => act({ type: 'release', id })} avatar={account?.avatar ?? null} wear={wear} favor={favor} />,
-    packs: <PacksSide {...{ save, opening, use }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} day={day}
+    packs: <PacksSide {...{ save, opening, use, peek, setPeek }} reset={(what) => { dispatch({ type: 'equip', what, id: undefined }); play('tap'); }} avatar={account?.avatar ?? null} dailyDone={today?.marks!.length === 10} day={day}
       ways={{ play: () => { setMode('classic'); go('modes'); }, daily: () => { setMode('daily'); go('modes'); }, wanted: () => go('wanted'), region: (i) => { setRegion(i); setBook('pokemon'); setSpecies(null); go('dex'); } }} />,
     trainer: <TrainerSide save={save} share={() => { play('tap'); setSharing(true); }} />,
     help: <HelpSide topic={topic} setTopic={(t) => { setTopic(t); play('tap'); }} />,
@@ -546,7 +548,7 @@ export default function App() {
         </h1>
       )}
       {layout && boot.staged && <BootStage layout={layout} ready={boot.ready} leaving={!boot.on} onFed={boot.setFed} onDone={boot.finish} />}
-      {layout && <Dex {...{ skin: itemById(save.skin)?.look, fx: itemById(save.skin)?.fx, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, strip, roomy: grip ?? browsing, setRoomy: (on: boolean) => { setGrip(on); play('tap'); }, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
+      {layout && <Dex {...{ skin, heat: open && page === 'play' && active ? heatOf(run.streak) : 0, jolt: run?.result === 'wrong' ? 'hard' : run?.wrong.length && !run.result ? 'soft' : undefined, layout, open, strip, roomy: grip ?? browsing, setRoomy: (on: boolean) => { setGrip(on); play('tap'); }, booting: boot.on, light, controls, menu, main, side, menuRef, sideRef }} />}
       {layout && !boot.on && <Signs {...{ save, day }} at={layout.signs} away={open} toWanted={() => openTo('wanted')} toBattle={() => openTo('battle')} />}
       {/* Out of the way while playing, and where it isn't needed. An event being made is still there. */}
       {layout && happening.admin && !boot.on && !(open && (page === 'play' || page === 'admin')) && (
@@ -569,7 +571,8 @@ export default function App() {
       {player && <PlayerCard key={player.id} who={player} own={player.id === account?.uid ? { ...account, ...profileOf(save) } : undefined} lacking={lacking(save)} done={() => setPlayer(null)} battle={(p) => { setPlayer(null); openTo('battle'); battle.start(foeOf(p)); }} />}
       {reached && <RegionWon key={reached.id} prize={reached} />}
       {sharing && <Suspense><TrainerCard {...{ save, account }} done={() => setSharing(false)} /></Suspense>}
-      {won && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
+      {bounty && <WantedFound key={bounty} id={bounty} {...{ save, day }} done={() => setBounty(null)} openPacks={showPacks} />}
+      {won && !bounty && <BadgeWon badge={BADGES.find((b) => b.name === won)!} />}
       <div className="toast" role="status" data-on={!!toast} data-low={!!layout?.portrait && open}>{toast}</div>
     </main>
     </SeePlayer>

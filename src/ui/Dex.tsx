@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import type { Fx as FxName } from '../game/rewards';
+import type { Item } from '../game/rewards';
+import { DrawnPart, useDrawnDex } from './Drawn';
 import { Fx } from './Fx';
 import { Chevron } from './icons';
 import { bootScale, coverPoints, roundedPath, type Layout } from './layout';
@@ -18,8 +19,7 @@ interface Props {
   jolt?: 'soft' | 'hard';
   light: Light;
   /** Color chosen from packs. */
-  skin?: string;
-  fx?: FxName;
+  skin?: Item;
   /** Pages with a long list can give it most of the room, leaving a strip this tall of the main screen. */
   strip: number | null;
   roomy: boolean;
@@ -64,7 +64,7 @@ function useGlide(target: number, ms: number): number {
 }
 
 /** The device: a body with the lens and main screen, and a cover hinged to it. */
-export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, strip, roomy, setRoomy, controls, menu, main, side, menuRef, sideRef }: Props) {
+export function Dex({ layout, open, booting, heat, jolt, light, skin, strip, roomy, setRoomy, controls, menu, main, side, menuRef, sideRef }: Props) {
   const { width, height, low, high, hinge, unit, portrait, shutShift, shutScale } = layout;
   const coverHeight = height - high;
   // The list only spreads out once the cover has swung open.
@@ -100,11 +100,15 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, strip,
   const inPath = roundedPath(inside, radius);
   const edgePath = roundedPath(mirrored(outside, width, coverHeight), radius);
 
+  const fx = skin?.fx;
+  const at = { low, high, open };
+  const art = useDrawnDex(skin, { ...at, body: { d: body, w: width - gx, h: height - gy }, inner: { d: inPath, w: width + gx, h: coverHeight + gy }, resting: arrived });
+
   const vars = {
     '--w': `${width}px`, '--h': `${height}px`, '--low': `${low}px`, '--high': `${high}px`,
     '--hinge': `${hinge}px`, '--u': `${unit}px`, '--step': `${low - high}px`,
     '--shift': `${shutShift}px`, '--shut': shutScale, '--boot': bootScale(portrait), '--gx': `${gx}px`, '--gy': `${gy}px`,
-    ...(skin && { '--red': skin }),
+    ...(skin && { '--red': skin.look }), ...(skin?.plate && { '--plate': skin.plate }),
   } as CSSProperties;
 
   return (
@@ -116,6 +120,7 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, strip,
       <section className="body" aria-label="Pokédex">
         <Shell d={body} width={width - gx} height={height - gy} tone="in" />
         {fx && <Fx name={fx} d={body} />}
+        {art && <DrawnPart key={skin!.id} art={art.body} part="body" d={body} w={width - gx} h={height - gy} {...at} />}
         <header className="head">
           <div className="lens" aria-hidden="true"><i /></div>
           <div className="leds" aria-hidden="true"><i /><i /><i /></div>
@@ -133,11 +138,13 @@ export function Dex({ layout, open, booting, heat, jolt, light, skin, fx, strip,
         <div className="face face-in" inert={!open} ref={sideRef} tabIndex={-1}>
           <Shell d={inPath} width={width + gx} height={coverHeight + gy} tone="in" />
           {fx && <Fx name={fx} d={inPath} />}
+          {art && <DrawnPart key={skin!.id} art={art.inner} part="inner" d={inPath} w={width + gx} h={coverHeight + gy} {...at} />}
           <div className="page page-side">{side}</div>
         </div>
         <div className="face face-out" inert={open} ref={menuRef}>
           <Shell d={outPath} width={width} height={coverHeight} tone="out" />
           {fx && <Fx name={fx} d={outPath} />}
+          {art && <DrawnPart key={skin!.id} art={art.outer} part="outer" d={outPath} w={width} h={coverHeight} {...at} />}
           <div className="page page-menu">{menu}</div>
         </div>
       </div>

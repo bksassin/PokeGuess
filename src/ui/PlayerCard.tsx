@@ -5,6 +5,7 @@ import { itemById } from '../game/rewards';
 import { badgeFor, STARTERS } from '../game/rules';
 import { Avatar, type Seen } from './Account';
 import { framed, useCard } from './CardDetails';
+import { DrawnCard, SkinLook } from './Drawn';
 import { Fx } from './Fx';
 import { Close } from './icons';
 import { Zoom } from './Zoom';
@@ -39,9 +40,10 @@ export function PlayerCard({ who, own, lacking, done, battle }: { who: Seen; own
   const team = p?.team ?? [];
   return (
     <dialog className="player" ref={ref} aria-labelledby="player" onClose={(e) => { if (e.target === ref.current) done(); }} onClick={(e) => { if (e.target === ref.current) ref.current!.close(); }}
-      data-skin={skin && ''} style={skin && ({ '--red': skin.look } as CSSProperties)}>
+      data-skin={skin && ''} style={skin && ({ '--red': skin.look, ...(skin.plate && { '--plate': skin.plate }) } as CSSProperties)}>
       <div className="player-shell">
         {skin?.fx && <Fx name={skin.fx} />}
+        {skin?.drawn && <DrawnCard key={skin.id} item={skin} />}
         <header><i className="lens" aria-hidden="true"><i /></i><span className="leds" aria-hidden="true"><i /><i /><i /></span><button className="knob" onClick={() => ref.current!.close()} aria-label="Close"><Close /></button></header>
         <div className="player-screen">
           <div className="player-who">
@@ -58,7 +60,7 @@ export function PlayerCard({ who, own, lacking, done, battle }: { who: Seen; own
               {team.length ? <ul className="player-team">{team.slice(0, STARTERS).map((url) => <Starter key={url} url={url} frame={frame?.id} />)}</ul>
                 : <p className="player-none">{own ? 'None yet. Pick up to five of your caught cards in My cards.' : 'None picked yet.'}</p>}
               <ul className="player-wears">
-                <li><span className="look look-skin" data-fx={skin?.fx} style={{ '--look': skin?.look ?? '#d9232e' } as CSSProperties} /><span><small>Pokédex</small>{skin?.name ?? 'Classic red'}</span></li>
+                <li><SkinLook item={skin} /><span><small>Pokédex</small>{skin?.name ?? 'Classic red'}</span></li>
                 <li><Avatar src={null} frame={frame?.id} /><span><small>Frame</small>{frame?.name ?? 'No frame'}</span></li>
               </ul>
               {!own && (team.length < STARTERS ? <p className="player-none">Can't battle yet: {p.name} needs 5 starters.</p>

@@ -17,9 +17,9 @@ service cloud.firestore {
         && url.matches('^https://images[.](pokemontcg[.]io/[A-Za-z0-9]+/[A-Za-z0-9_!-]+[.]png|scrydex[.]com/pokemon/[A-Za-z0-9_-]+/small)$');
     }
     // A frame around the avatar, if any. A test keeps the list the same as in src/game/rewards.ts.
-    function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:frost', 'frame:toxic', 'frame:candy', 'frame:gold', 'frame:prism', 'frame:galaxy', 'frame:aurora', 'frame:thunder', 'frame:shadow', 'frame:ember']; }
+    function goodFrame(d) { return !('frame' in d) || d.frame in ['frame:leaf', 'frame:wave', 'frame:spark', 'frame:flame', 'frame:psychic', 'frame:silver', 'frame:frost', 'frame:toxic', 'frame:candy', 'frame:gold', 'frame:prism', 'frame:galaxy', 'frame:aurora', 'frame:thunder', 'frame:shadow', 'frame:cotton', 'frame:ember']; }
     // The color of a Pokédex, checked the same way.
-    function goodSkin(d) { return !('skin' in d) || d.skin in ['skin:ocean', 'skin:forest', 'skin:teal', 'skin:graphite', 'skin:rose', 'skin:violet', 'skin:sunset', 'skin:frost', 'skin:blossom', 'skin:storm', 'skin:midnight', 'skin:toxic', 'skin:coral', 'skin:candy', 'skin:aurora', 'skin:magma', 'skin:galaxy', 'skin:prism', 'skin:gold', 'skin:neon', 'skin:shadow', 'skin:thunder', 'skin:holo', 'skin:master']; }
+    function goodSkin(d) { return !('skin' in d) || d.skin in ['skin:ocean', 'skin:forest', 'skin:teal', 'skin:graphite', 'skin:rose', 'skin:violet', 'skin:sunset', 'skin:frost', 'skin:blossom', 'skin:storm', 'skin:midnight', 'skin:toxic', 'skin:coral', 'skin:candy', 'skin:aurora', 'skin:magma', 'skin:galaxy', 'skin:prism', 'skin:gold', 'skin:neon', 'skin:shadow', 'skin:thunder', 'skin:holo', 'skin:hive', 'skin:dunes', 'skin:dojo', 'skin:quilt', 'skin:eclipse', 'skin:cotton', 'skin:master']; }
     // Pictures of up to five caught cards.
     function goodTeam(d) {
       return !('team' in d) || (d.team is list && d.team.size() <= 5

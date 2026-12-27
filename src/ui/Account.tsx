@@ -4,6 +4,7 @@ import type { Board, Rank } from '../game/online';
 import { itemById, levelOf } from '../game/rewards';
 import { badgeFor, type Save } from '../game/rules';
 import { daysLeft } from '../game/wanted';
+import { DrawnFrame } from './Drawn';
 import { Crown, Google } from './icons';
 
 /** A round picture, with the player's frame around it. */
@@ -15,7 +16,7 @@ export function Avatar({ src, frame }: { src: string | null; frame?: string }) {
   return (
     <span className="avatar" data-ring={ring?.kind === 'frame' ? ring.tier : undefined} data-frame={ring?.id} aria-hidden="true"
       style={{ '--pic': src ? `url("${src}")` : 'none', ...(ring && { '--frame': ring.look }) } as CSSProperties}>
-      {ring?.kind === 'frame' && ring.tier > 1 && <Sparks />}
+      {ring?.drawn ? <DrawnFrame key={ring.id} item={ring} /> : ring?.kind === 'frame' && ring.tier > 1 && <Sparks />}
     </span>
   );
 }

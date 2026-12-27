@@ -22,7 +22,7 @@ const dexNo = (n: number) => String(n).padStart(4, '0');
 /** The card a ball was just thrown at, and when. */
 export interface Thrown { id: string; at: number }
 
-export function PlayMain({ run, failed, retry, thrown }: { run: Run | null; failed: boolean; retry: () => void; thrown: Thrown | null }) {
+export function PlayMain({ run, failed, retry, thrown, bounty }: { /** This week's Wanted cards that were found. */ bounty: string[]; run: Run | null; failed: boolean; retry: () => void; thrown: Thrown | null }) {
   const q = run?.question;
   const [readingId, setReadingId] = useState<string | null>(null);
   /** The card whose ball has shut. */
@@ -67,6 +67,7 @@ export function PlayMain({ run, failed, retry, thrown }: { run: Run | null; fail
         {/* The real picture is only on the page once the answer is in. */}
         {shown && <img className="card-face card-reveal" src={card.image} alt={`${card.name} card`} draggable={false} />}
         {shown && <Zoom card={card} />}
+        {run.result === 'right' && bounty.includes(card.id) && <b className="wanted-tag">Wanted!</b>}
       </figure>
       {flying && <Catch key={`catch-${card.id}`} done={() => setGotId(card.id)} />}
       <strong className="message" role="status">{message}</strong>
